@@ -292,6 +292,8 @@ class Privacy(unittest.TestCase):
         import server
         cls.server = server
         os.environ["PREVIEW_KEY"] = "localtest-byl-key-000000000001"
+        # Ed t584u: these are the private-mode (PUBLIC_BYL off) guarantees; flag-on behavior is in test_byl_public.
+        cls._prev_flag = os.environ.pop("PUBLIC_BYL", None)
         cls.httpd = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler) if hasattr(server, "Handler") else None
         if cls.httpd is None:
             raise unittest.SkipTest("no handler")
@@ -302,6 +304,9 @@ class Privacy(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.httpd.shutdown()
+        import os
+        if cls._prev_flag is not None:
+            os.environ["PUBLIC_BYL"] = cls._prev_flag
 
     def status(self, path, cookie=None):
         req = urllib.request.Request(self.base + path, headers={"Cookie": cookie} if cookie else {})

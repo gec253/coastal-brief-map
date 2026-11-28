@@ -54,7 +54,8 @@ class RobotsAndSitemap(unittest.TestCase):
             os.environ.pop(k, None)
 
     def setUp(self):
-        for k in ("MORNING_BRIEF_ENABLED", "FRESHWATER_ENABLED", "PREVIEW_KEY"):
+        # PUBLIC_BYL (Ed t584u) is popped too: these assert the default sitemap; flag-on is in test_byl_public.
+        for k in ("MORNING_BRIEF_ENABLED", "FRESHWATER_ENABLED", "PREVIEW_KEY", "PUBLIC_BYL"):
             os.environ.pop(k, None)
 
     def _get(self, path):
