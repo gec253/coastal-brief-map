@@ -206,3 +206,26 @@ svg.chart.loc{overflow:hidden;border-radius:8px;display:block;width:100%;height:
 .loc-sea{fill:#bcd8e6}.loc-enc{fill:#efe7d6;stroke:#7fa9bf;stroke-width:.6}
 html.dark .loc-sea{fill:#24506b}html.dark .loc-enc{fill:#13293a;stroke:#3d7393}
 .cmp-l text{font:700 11px "Barlow Condensed",sans-serif;fill:var(--ink)}
+
+/* Refinement pass (Ed t578u): quieter unavailable cards, no heading or badge crowding, map names, one-line sources */
+.sec h2{flex-wrap:wrap;row-gap:2px}.sec h2::after{min-width:24px}
+.rd .top,.un .top{flex-wrap:wrap;row-gap:5px}
+.grid2 .rd .top,.grid2 .un .top{flex-direction:column;align-items:flex-start;gap:5px}
+.lbl{overflow-wrap:anywhere}
+.un{border:1px dashed var(--hair);background:transparent;box-shadow:none;padding:10px 12px}
+.un .lbl{font-weight:500}
+.un p{font-size:13.5px;line-height:1.35}
+.t-unav{background:none;border-color:var(--hair);font-weight:500}
+.srcd{display:block}.srcd summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;margin-top:-4px}
+.srcd summary::-webkit-details-marker{display:none}
+.srcd .srcx{font-style:normal;font-size:12.5px;color:var(--ink2);font-weight:600;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.srcd .srcx::after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .15s}
+.srcd[open] .srcx::after{transform:rotate(-135deg) translateY(-2px)}
+.srcd .kv{margin-top:4px}
+.loc .nm-w{font:italic 500 10.5px "Source Sans 3",Georgia,serif;fill:#1a4a69;paint-order:stroke;stroke:rgba(188,216,230,.8);stroke-width:2.6px;stroke-linejoin:round;letter-spacing:.02em}
+.loc .nm-p{font:500 10.5px "Source Sans 3",Arial,sans-serif;fill:#4a3d22;paint-order:stroke;stroke:rgba(239,231,214,.85);stroke-width:2.6px;stroke-linejoin:round}
+.loc .nm-d{fill:#4a3d22}
+html.dark .loc .nm-w{fill:#d3e9f5;stroke:rgba(36,80,107,.85)}
+html.dark .loc .nm-p{fill:#e0d5bc;stroke:rgba(19,41,58,.9)}html.dark .loc .nm-d{fill:#e0d5bc}
+.grid2>.card{min-width:0}.srcd summary{flex-wrap:wrap;row-gap:0}.srcd summary>span{min-width:0}
+.lk2s{color:var(--carolina);font-weight:600;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}

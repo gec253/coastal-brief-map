@@ -1,0 +1,1984 @@
+{
+ "note": "Verified, sourced access details. Official listings and published schedules only; none of this states whether a ramp is open or closed now.",
+ "retrieved": "2026-11-28",
+ "ramps": {
+  "baa-avalon-beach": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "2"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "No"
+     ],
+     [
+      "Parking surface",
+      "Paved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-beaufort": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "4"
+     ],
+     [
+      "Restroom",
+      "Yes"
+     ],
+     [
+      "Lighting",
+      "Yes"
+     ],
+     [
+      "Parking surface",
+      "Paved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-bowsertown-road": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "2"
+     ],
+     [
+      "Restroom",
+      "Yes"
+     ],
+     [
+      "Lighting",
+      "No"
+     ],
+     [
+      "Parking surface",
+      "Unpaved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-brices-creek": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "1"
+     ],
+     [
+      "Restroom",
+      "Yes"
+     ],
+     [
+      "Lighting",
+      "No"
+     ],
+     [
+      "Parking surface",
+      "Unpaved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-bridgeton": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "1"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "Yes"
+     ],
+     [
+      "Parking surface",
+      "Unpaved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-castle-hayne": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "4"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "Yes"
+     ],
+     [
+      "Parking surface",
+      "Unpaved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-cedar-island": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "2"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "Yes"
+     ],
+     [
+      "Parking surface",
+      "Paved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-cool-springs": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "1"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "No"
+     ],
+     [
+      "Parking surface",
+      "Unpaved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-cow-pen-landing": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "2"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "Yes"
+     ],
+     [
+      "Parking surface",
+      "Paved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-coxs-ferry": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "1"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "Yes"
+     ],
+     [
+      "Parking surface",
+      "Unpaved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-dawson-creek": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "1"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "No"
+     ],
+     [
+      "Parking surface",
+      "Unpaved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-dram-tree-park": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "2"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "Yes"
+     ],
+     [
+      "Parking surface",
+      "Paved"
+     ],
+     [
+      "NCWRC phone",
+      "910-341-7852"
+     ]
+    ]
+   }
+  ],
+  "baa-emerald-isle": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "4"
+     ],
+     [
+      "Restroom",
+      "Yes"
+     ],
+     [
+      "Lighting",
+      "Yes"
+     ],
+     [
+      "Parking surface",
+      "Paved"
+     ],
+     [
+      "NCWRC phone",
+      "252-354-6350"
+     ]
+    ]
+   }
+  ],
+  "baa-eno-river": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "1"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "No"
+     ],
+     [
+      "Parking surface",
+      "Paved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-farrington-point": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "6"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "No"
+     ],
+     [
+      "Parking surface",
+      "Paved"
+     ],
+     [
+      "NCWRC caution",
+      "Two left side ramp channels are very shallow and not suitable for large boats."
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-federal-point": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "2"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "Yes"
+     ],
+     [
+      "Parking surface",
+      "Paved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-goldsboro": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "1"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "No"
+     ],
+     [
+      "Parking surface",
+      "Unpaved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-gordon-s-myers-at-cedar-point": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "2"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "Yes"
+     ],
+     [
+      "Parking surface",
+      "Paved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-great-lake": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "1"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "Yes"
+     ],
+     [
+      "Parking surface",
+      "Unpaved"
+     ],
+     [
+      "NCWRC caution",
+      "Jon boat type vessel recommended."
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-hampstead": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "3"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "Yes"
+     ],
+     [
+      "Parking surface",
+      "Paved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-haywood-landing": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "1"
+     ],
+     [
+      "Restroom",
+      "Yes"
+     ],
+     [
+      "Lighting",
+      "No"
+     ],
+     [
+      "Parking surface",
+      "Unpaved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-hickory-hill": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "4"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "Yes"
+     ],
+     [
+      "Parking surface",
+      "Paved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-holly-shelter": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "2"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "No"
+     ],
+     [
+      "Parking surface",
+      "Unpaved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-kinston": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "2"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "No"
+     ],
+     [
+      "Parking surface",
+      "Paved"
+     ]
+    ]
+   }
+  ],
+  "baa-ledge-rock": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "4"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "Yes"
+     ],
+     [
+      "Parking surface",
+      "Paved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-lees-landing": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "1"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "No"
+     ],
+     [
+      "Parking surface",
+      "Unpaved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-manns-harbor": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "3"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "Yes"
+     ],
+     [
+      "Parking surface",
+      "Paved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-maple-cypress": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "2"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "Yes"
+     ],
+     [
+      "Parking surface",
+      "Unpaved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-mashoes": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "1"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "No"
+     ],
+     [
+      "Parking surface",
+      "Unpaved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-morehead-city": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "3"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "Yes"
+     ],
+     [
+      "Parking surface",
+      "Paved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-newport": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "1"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "Yes"
+     ],
+     [
+      "Parking surface",
+      "Unpaved"
+     ],
+     [
+      "NCWRC caution",
+      "Very shallow canal."
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-oriental": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "2"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "Yes"
+     ],
+     [
+      "Parking surface",
+      "Unpaved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-oyster-creek": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "2"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "Yes"
+     ],
+     [
+      "Parking surface",
+      "Paved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-percy-berry": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "1"
+     ],
+     [
+      "Restroom",
+      "Yes"
+     ],
+     [
+      "Lighting",
+      "No"
+     ],
+     [
+      "Parking surface",
+      "Unpaved"
+     ],
+     [
+      "NCWRC caution",
+      "Low tide at sw wind"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-pollocksville": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "2"
+     ],
+     [
+      "Restroom",
+      "Yes"
+     ],
+     [
+      "Lighting",
+      "Yes"
+     ],
+     [
+      "Parking surface",
+      "Paved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-prices-landing": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "1"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "No"
+     ],
+     [
+      "Parking surface",
+      "Unpaved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-rices-creek": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "1"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "No"
+     ],
+     [
+      "Parking surface",
+      "Unpaved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-richardsons-bridge": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "1"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "No"
+     ],
+     [
+      "Parking surface",
+      "Unpaved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-rodanthe": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "2"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "Yes"
+     ],
+     [
+      "Parking surface",
+      "Paved"
+     ],
+     [
+      "NCWRC phone",
+      "252.475.5650"
+     ]
+    ]
+   }
+  ],
+  "baa-salters-creek": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "1"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "No"
+     ],
+     [
+      "Parking surface",
+      "Unpaved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-seven-springs": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "1"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "No"
+     ],
+     [
+      "Parking surface",
+      "Unpaved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-shell-rock-landing": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "2"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "Yes"
+     ],
+     [
+      "Parking surface",
+      "Unpaved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-slocum-creek": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "1"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "No"
+     ],
+     [
+      "Parking surface",
+      "Unpaved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-smithfield": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "1"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "No"
+     ],
+     [
+      "Parking surface",
+      "Unpaved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-sneads-ferry": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "2"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "Yes"
+     ],
+     [
+      "Parking surface",
+      "Paved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-snows-cut": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "5"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "Yes"
+     ],
+     [
+      "Parking surface",
+      "Paved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-spring-garden": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "2"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "Yes"
+     ],
+     [
+      "Parking surface",
+      "Unpaved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-stevens-mill": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "1"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "No"
+     ],
+     [
+      "Parking surface",
+      "Unpaved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-straits-landing": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "2"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "Yes"
+     ],
+     [
+      "Parking surface",
+      "Paved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-stumpy-point": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "1"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "Yes"
+     ],
+     [
+      "Parking surface",
+      "Paved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-surf-city": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "2"
+     ],
+     [
+      "Restroom",
+      "Yes"
+     ],
+     [
+      "Lighting",
+      "Yes"
+     ],
+     [
+      "Parking surface",
+      "Unpaved"
+     ],
+     [
+      "NCWRC caution",
+      "Closed for renovation until may 2025."
+     ],
+     [
+      "NCWRC phone",
+      "910-328-4131"
+     ]
+    ]
+   }
+  ],
+  "baa-sutton-lake": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "2"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "Yes"
+     ],
+     [
+      "Parking surface",
+      "Unpaved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-trails-end": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "1"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Parking surface",
+      "Unpaved"
+     ],
+     [
+      "NCWRC phone",
+      "910-798-7620"
+     ]
+    ]
+   }
+  ],
+  "baa-trenton": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "1"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "No"
+     ],
+     [
+      "Parking surface",
+      "Unpaved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-turkey-creek": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "2"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "Yes"
+     ],
+     [
+      "Parking surface",
+      "Paved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-upper-bartons-creek": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "4"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "Yes"
+     ],
+     [
+      "Parking surface",
+      "Paved"
+     ],
+     [
+      "NCWRC caution",
+      "Use caution during low water due to rocky shoals along river."
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-washington-baum-bridge": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "5"
+     ],
+     [
+      "Restroom",
+      "Yes"
+     ],
+     [
+      "Lighting",
+      "Yes"
+     ],
+     [
+      "Parking surface",
+      "Paved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-west-beaufort": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "4"
+     ],
+     [
+      "Restroom",
+      "Yes"
+     ],
+     [
+      "Lighting",
+      "Yes"
+     ],
+     [
+      "Parking surface",
+      "Paved"
+     ],
+     [
+      "NCWRC phone",
+      "252-808-3301"
+     ]
+    ]
+   }
+  ],
+  "baa-west-onslow-beach": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "2"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "Yes"
+     ],
+     [
+      "Parking surface",
+      "Paved"
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-willis-landing": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "1"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "No"
+     ],
+     [
+      "Parking surface",
+      "Paved"
+     ],
+     [
+      "NCWRC caution",
+      "Very limited parking. no turn radius."
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "baa-wrightsville-beach": [
+   {
+    "source": "NCWRC Boating Access Areas feature service",
+    "url": "https://www.ncwildlife.gov/boating/boating-access-areas",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Launch lanes",
+      "5"
+     ],
+     [
+      "Restroom",
+      "No"
+     ],
+     [
+      "Lighting",
+      "Yes"
+     ],
+     [
+      "Parking surface",
+      "Paved"
+     ],
+     [
+      "NCWRC caution",
+      "Closed for renovation until march 2025."
+     ],
+     [
+      "NCWRC phone",
+      "919-707-0150"
+     ]
+    ]
+   }
+  ],
+  "parks-falls-rolling-view": [
+   {
+    "source": "N.C. State Parks, Falls Lake SRA operating season",
+    "url": "https://www.ncparks.gov/state-parks/falls-lake-state-recreation-area",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Published season",
+      "Rolling View day-use area, including the boat ramp: Open year-round (2026 operating season schedule). A schedule, not a live status."
+     ],
+     [
+      "Day-use hours",
+      "N.C. State Parks day-use hours: 8 a.m. to 6 p.m. in winter (winter hours through Feb. 28, 2027). The park is closed Christmas Day."
+     ]
+    ]
+   }
+  ],
+  "parks-falls-highway-50": [
+   {
+    "source": "N.C. State Parks, Falls Lake SRA operating season",
+    "url": "https://www.ncparks.gov/state-parks/falls-lake-state-recreation-area",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Published season",
+      "Highway 50 day-use area boat ramp: Open year-round (2026 operating season schedule). A schedule, not a live status."
+     ],
+     [
+      "Day-use hours",
+      "N.C. State Parks day-use hours: 8 a.m. to 6 p.m. in winter (winter hours through Feb. 28, 2027). The park is closed Christmas Day."
+     ]
+    ]
+   }
+  ],
+  "parks-falls-beaverdam": [
+   {
+    "source": "N.C. State Parks, Falls Lake SRA operating season",
+    "url": "https://www.ncparks.gov/state-parks/falls-lake-state-recreation-area",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Published season",
+      "Beaverdam day-use area, including the boat ramp (non-gas only): Open year-round (2026 operating season schedule). A schedule, not a live status."
+     ],
+     [
+      "Motors",
+      "Gas-motored boats are prohibited on Beaverdam Lake (N.C. State Parks, Plan Your Visit)."
+     ]
+    ]
+   }
+  ],
+  "parks-falls-bw-wells-campers": [
+   {
+    "source": "N.C. State Parks, Falls Lake SRA Plan Your Visit",
+    "url": "https://www.ncparks.gov/state-parks/falls-lake-state-recreation-area/plan-your-visit",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Who may use it",
+      "B.W. Wells boat ramp is marked for campers only in the park's amenities table."
+     ]
+    ]
+   }
+  ],
+  "parks-falls-holly-point-campers": [
+   {
+    "source": "N.C. State Parks, Falls Lake SRA Plan Your Visit",
+    "url": "https://www.ncparks.gov/state-parks/falls-lake-state-recreation-area/plan-your-visit",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Who may use it",
+      "Holly Point boat ramp is marked for campers only in the park's amenities table."
+     ]
+    ]
+   }
+  ],
+  "parks-jordan-ebenezer": [
+   {
+    "source": "N.C. State Parks, Jordan Lake SRA",
+    "url": "https://www.ncparks.gov/state-parks/jordan-lake-state-recreation-area",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Published season",
+      "Ebenezer Church day-use area: Open year-round (2026 and 2027 operating season schedules). A schedule, not a live status."
+     ],
+     [
+      "State Parks says",
+      "Highlights at this access: 24-hour boat ramp (Ebenezer Church Access page)."
+     ]
+    ]
+   }
+  ],
+  "parks-jordan-new-hope": [
+   {
+    "source": "N.C. State Parks, Jordan Lake SRA",
+    "url": "https://www.ncparks.gov/state-parks/jordan-lake-state-recreation-area",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Published season",
+      "New Hope Overlook trail and boat ramp: Open year-round (2026 and 2027 operating season schedules). A schedule, not a live status."
+     ]
+    ]
+   }
+  ],
+  "parks-jordan-seaforth": [
+   {
+    "source": "N.C. State Parks, Jordan Lake SRA",
+    "url": "https://www.ncparks.gov/state-parks/jordan-lake-state-recreation-area",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Published season",
+      "Seaforth boat ramp: March 2 to Nov. 30, 2026 (2026 operating season schedule). A schedule, not a live status."
+     ]
+    ]
+   }
+  ],
+  "usace-jordan-poes-ridge": [
+   {
+    "source": "U.S. Army Corps of Engineers, Wilmington District, B. Everett Jordan Lake recreation",
+    "url": "https://www.saw.usace.army.mil/Locations/District-Lakes-and-Dams/B-Everett-Jordan/Recreation/",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "USACE hours",
+      "Poe's Ridge Boat Ramp: open 24 hours, 7 days a week. The same page says: except for periods of high or low water, the ramp is open 24 hours per day every day."
+     ]
+    ]
+   }
+  ],
+  "local-newbern-union-point": [
+   {
+    "source": "City of New Bern, Union Point Park Complex (RecDesk)",
+    "url": "https://newbern.recdesk.com/Community/Facility/Detail?facilityId=50",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "City hours",
+      "Union Point Park Complex, which includes the boat launch: 8:00 AM to 8:00 PM, every day. Hours listed for the park complex, not for the ramp alone."
+     ]
+    ]
+   }
+  ],
+  "local-atlantic-beach-moonlight-drive": [
+   {
+    "source": "Town of Atlantic Beach, public beach accesses",
+    "url": "https://atlanticbeach-nc.com/play/beach-access/",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Parking",
+      "Moonlight Drive Ramp: parking for 3 vehicles with trailers (town page: parking is limited)."
+     ]
+    ]
+   }
+  ],
+  "local-atlantic-beach-west-bogue-sound": [
+   {
+    "source": "Town of Atlantic Beach, public beach accesses",
+    "url": "https://atlanticbeach-nc.com/play/beach-access/",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "Parking",
+      "West Bogue Sound Drive Ramp: no parking (town page)."
+     ]
+    ]
+   }
+  ],
+  "local-morehead-south-10th": [
+   {
+    "source": "City of Morehead City, South 10th Street Beach Access & Boat Ramp",
+    "url": "https://www.moreheadcitync.gov/Facilities/Facility/Details/South-10th-Street-Beach-Access-Boat-Ramp-24",
+    "checked": "2026-11-28",
+    "rows": [
+     [
+      "City page",
+      "Boat launch (1) for boats 16 feet or less; floating day dock with a 90-minute limit; parking; pier; kayak launch."
+     ]
+    ]
+   }
+  ]
+ }
+}

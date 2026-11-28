@@ -1,0 +1,1929 @@
+{
+"source":"USGS National Map Gazetteer (GNIS), https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer; layers 1, 2 and 7; points as published (NAD83/WGS84 degrees). U.S. Geological Survey, public domain.",
+"areas_note":"areas: names from U.S. Census TIGER/Line areal hydrography (TIGERweb Hydro layer 1, public domain); the point is the interior point of that official polygon inside the page's map frame, farthest from its edges (computed, not placed by eye).",
+"retrieved":"2026-11-28",
+"labels":[
+{
+"id":980116,
+"n":"Allen Slough",
+"c":"Bay",
+"k":"wat",
+"la":34.702391,
+"lo":-76.717989
+},
+{
+"id":980521,
+"n":"Banks Channel",
+"c":"Channel",
+"k":"wat",
+"la":34.201844,
+"lo":-77.802484
+},
+{
+"id":980964,
+"n":"Bells Lake",
+"c":"Reservoir",
+"k":"wat",
+"la":35.654723,
+"lo":-78.546158
+},
+{
+"id":981770,
+"n":"Bowensville Creek",
+"c":"Gut",
+"k":"wat",
+"la":33.916848,
+"lo":-77.978602
+},
+{
+"id":981973,
+"n":"Brooks Creek",
+"c":"Bay",
+"k":"wat",
+"la":34.710725,
+"lo":-76.583261
+},
+{
+"id":982306,
+"n":"Burriss Creek",
+"c":"Gut",
+"k":"wat",
+"la":33.905459,
+"lo":-77.975546
+},
+{
+"id":982427,
+"n":"Calico Creek",
+"c":"Bay",
+"k":"wat",
+"la":34.728501,
+"lo":-76.722157
+},
+{
+"id":982806,
+"n":"Cedar Creek",
+"c":"Gut",
+"k":"wat",
+"la":33.89907,
+"lo":-77.976379
+},
+{
+"id":983691,
+"n":"Crab Point Bay",
+"c":"Bay",
+"k":"wat",
+"la":34.737112,
+"lo":-76.71799
+},
+{
+"id":983693,
+"n":"Crab Point Thorofare",
+"c":"Channel",
+"k":"wat",
+"la":34.73239,
+"lo":-76.703267
+},
+{
+"id":984014,
+"n":"Davis Pond",
+"c":"Lake",
+"k":"wat",
+"la":35.940292,
+"lo":-75.797814
+},
+{
+"id":984209,
+"n":"Ditch Cove",
+"c":"Bay",
+"k":"wat",
+"la":34.794058,
+"lo":-76.474646
+},
+{
+"id":984668,
+"n":"Efland Millpond",
+"c":"Lake",
+"k":"wat",
+"la":36.008945,
+"lo":-78.562037
+},
+{
+"id":984997,
+"n":"False Channel",
+"c":"Channel",
+"k":"wat",
+"la":33.909903,
+"lo":-77.989158
+},
+{
+"id":985111,
+"n":"Fishing Creek",
+"c":"Gut",
+"k":"wat",
+"la":34.704058,
+"lo":-76.695766
+},
+{
+"id":985322,
+"n":"Fort Macon Creek",
+"c":"Bay",
+"k":"wat",
+"la":34.699336,
+"lo":-76.68271
+},
+{
+"id":985508,
+"n":"Gable Creek",
+"c":"Bay",
+"k":"wat",
+"la":34.738779,
+"lo":-76.660209
+},
+{
+"id":985552,
+"n":"Gar Gut",
+"c":"Gut",
+"k":"wat",
+"la":35.943783,
+"lo":-75.806017
+},
+{
+"id":985810,
+"n":"Goose Bay",
+"c":"Bay",
+"k":"wat",
+"la":34.739058,
+"lo":-76.580206
+},
+{
+"id":986121,
+"n":"Greenville Sound",
+"c":"Bay",
+"k":"wat",
+"la":34.189344,
+"lo":-77.822207
+},
+{
+"id":986382,
+"n":"Harbor Channel",
+"c":"Channel",
+"k":"wat",
+"la":34.719335,
+"lo":-76.710489
+},
+{
+"id":986400,
+"n":"Hardy Millpond",
+"c":"Reservoir",
+"k":"wat",
+"la":35.210784,
+"lo":-77.803926
+},
+{
+"id":988316,
+"n":"Lees Cut",
+"c":"Channel",
+"k":"wat",
+"la":34.219066,
+"lo":-77.800818
+},
+{
+"id":989287,
+"n":"Manns Harbor",
+"c":"Bay",
+"k":"wat",
+"la":35.889064,
+"lo":-75.76018
+},
+{
+"id":989436,
+"n":"Masonboro Channel",
+"c":"Channel",
+"k":"wat",
+"la":34.175455,
+"lo":-77.827763
+},
+{
+"id":989438,
+"n":"Masonboro Inlet",
+"c":"Bay",
+"k":"wat",
+"la":34.1849,
+"lo":-77.812207
+},
+{
+"id":989439,
+"n":"Masonboro Sound",
+"c":"Bay",
+"k":"wat",
+"la":34.147956,
+"lo":-77.846931
+},
+{
+"id":989769,
+"n":"Middle Creek",
+"c":"Gut",
+"k":"wat",
+"la":33.918514,
+"lo":-77.976657
+},
+{
+"id":990097,
+"n":"Mitchell Millpond",
+"c":"Reservoir",
+"k":"wat",
+"la":35.974833,
+"lo":-78.854446
+},
+{
+"id":990138,
+"n":"Money Island Bay",
+"c":"Bay",
+"k":"wat",
+"la":34.706002,
+"lo":-76.727712
+},
+{
+"id":990217,
+"n":"Morehead City Channel",
+"c":"Channel",
+"k":"wat",
+"la":34.705447,
+"lo":-76.684655
+},
+{
+"id":990301,
+"n":"Motts Channel",
+"c":"Channel",
+"k":"wat",
+"la":34.213233,
+"lo":-77.809707
+},
+{
+"id":990767,
+"n":"Muddy Slough",
+"c":"Gut",
+"k":"wat",
+"la":33.912403,
+"lo":-77.975268
+},
+{
+"id":991265,
+"n":"North River Channel",
+"c":"Channel",
+"k":"wat",
+"la":34.702114,
+"lo":-76.60854
+},
+{
+"id":991267,
+"n":"North River Thorofare",
+"c":"Channel",
+"k":"wat",
+"la":34.717391,
+"lo":-76.604929
+},
+{
+"id":991766,
+"n":"Oyster Creek",
+"c":"Bay",
+"k":"wat",
+"la":34.822392,
+"lo":-76.455756
+},
+{
+"id":992056,
+"n":"Perry Pond",
+"c":"Reservoir",
+"k":"wat",
+"la":35.91327,
+"lo":-78.818452
+},
+{
+"id":992737,
+"n":"Poster Gut",
+"c":"Gut",
+"k":"wat",
+"la":35.952116,
+"lo":-75.816018
+},
+{
+"id":994407,
+"n":"Scarboro Creek",
+"c":"Bay",
+"k":"wat",
+"la":35.901289,
+"lo":-75.660731
+},
+{
+"id":994455,
+"n":"Seaforth Lake",
+"c":"Lake",
+"k":"wat",
+"la":35.735712,
+"lo":-79.031958
+},
+{
+"id":994526,
+"n":"Shad Cove",
+"c":"Bay",
+"k":"wat",
+"la":35.155723,
+"lo":-77.078562
+},
+{
+"id":994571,
+"n":"Shallowbag Bay",
+"c":"Bay",
+"k":"wat",
+"la":35.906845,
+"lo":-75.656564
+},
+{
+"id":994645,
+"n":"Shellbed Creek",
+"c":"Gut",
+"k":"wat",
+"la":33.917403,
+"lo":-77.971379
+},
+{
+"id":994731,
+"n":"Shinn Creek",
+"c":"Gut",
+"k":"wat",
+"la":34.189899,
+"lo":-77.819707
+},
+{
+"id":995360,
+"n":"Spring Valley Lake",
+"c":"Lake",
+"k":"wat",
+"la":36.037668,
+"lo":-78.69903
+},
+{
+"id":995458,
+"n":"Steep Point Channel",
+"c":"Channel",
+"k":"wat",
+"la":34.715169,
+"lo":-76.617707
+},
+{
+"id":995459,
+"n":"Steep Point Channel",
+"c":"Channel",
+"k":"wat",
+"la":34.73878,
+"lo":-76.613819
+},
+{
+"id":995513,
+"n":"Still Creek",
+"c":"Gut",
+"k":"wat",
+"la":33.907959,
+"lo":-77.970824
+},
+{
+"id":995710,
+"n":"Sunset Lake",
+"c":"Reservoir",
+"k":"wat",
+"la":35.613983,
+"lo":-78.506556
+},
+{
+"id":995855,
+"n":"Tar Landing Bay",
+"c":"Bay",
+"k":"wat",
+"la":34.701002,
+"lo":-76.702433
+},
+{
+"id":995955,
+"n":"The Basin",
+"c":"Bay",
+"k":"wat",
+"la":33.953514,
+"lo":-77.943045
+},
+{
+"id":996664,
+"n":"Wading Creek",
+"c":"Bay",
+"k":"wat",
+"la":34.749613,
+"lo":-76.656598
+},
+{
+"id":997218,
+"n":"White Spring Ponds",
+"c":"Lake",
+"k":"wat",
+"la":33.988193,
+"lo":-78.018175
+},
+{
+"id":997388,
+"n":"Williams Pond",
+"c":"Reservoir",
+"k":"wat",
+"la":35.767146,
+"lo":-79.121513
+},
+{
+"id":997409,
+"n":"Willis Creek",
+"c":"Bay",
+"k":"wat",
+"la":34.736279,
+"lo":-76.711045
+},
+{
+"id":997674,
+"n":"Yacht Basin",
+"c":"Bay",
+"k":"wat",
+"la":34.722668,
+"lo":-76.703822
+},
+{
+"id":998351,
+"n":"Brock Pond",
+"c":"Reservoir",
+"k":"wat",
+"la":35.060659,
+"lo":-77.356391
+},
+{
+"id":998662,
+"n":"Sleepy Creek Lake Lower",
+"c":"Reservoir",
+"k":"wat",
+"la":35.251837,
+"lo":-77.956377
+},
+{
+"id":998669,
+"n":"Sleepy Creek Lake Upper",
+"c":"Reservoir",
+"k":"wat",
+"la":35.258281,
+"lo":-77.968316
+},
+{
+"id":998785,
+"n":"Spring Lake",
+"c":"Reservoir",
+"k":"wat",
+"la":35.311836,
+"lo":-77.866373
+},
+{
+"id":998983,
+"n":"Lake Lauderdale",
+"c":"Reservoir",
+"k":"wat",
+"la":35.421493,
+"lo":-78.14867
+},
+{
+"id":999024,
+"n":"Tar Heel Farm Pond",
+"c":"Reservoir",
+"k":"wat",
+"la":35.50245,
+"lo":-78.508593
+},
+{
+"id":999083,
+"n":"Johnson County Wildlife Pond",
+"c":"Reservoir",
+"k":"wat",
+"la":35.579706,
+"lo":-78.491678
+},
+{
+"id":999091,
+"n":"W I Rowland Pond",
+"c":"Reservoir",
+"k":"wat",
+"la":35.506163,
+"lo":-78.256004
+},
+{
+"id":999093,
+"n":"Langdon Pond",
+"c":"Reservoir",
+"k":"wat",
+"la":35.56237,
+"lo":-78.48597
+},
+{
+"id":999103,
+"n":"Powell Lake",
+"c":"Reservoir",
+"k":"wat",
+"la":35.542502,
+"lo":-78.457119
+},
+{
+"id":999137,
+"n":"Browns Pond",
+"c":"Reservoir",
+"k":"wat",
+"la":35.62347,
+"lo":-78.469519
+},
+{
+"id":999149,
+"n":"Bright Pond",
+"c":"Reservoir",
+"k":"wat",
+"la":35.605157,
+"lo":-79.184743
+},
+{
+"id":999153,
+"n":"Uzzles Pond",
+"c":"Reservoir",
+"k":"wat",
+"la":35.611831,
+"lo":-78.374726
+},
+{
+"id":999160,
+"n":"Evans Pond",
+"c":"Reservoir",
+"k":"wat",
+"la":35.616829,
+"lo":-78.853071
+},
+{
+"id":999166,
+"n":"Ramsey Mill Pond",
+"c":"Reservoir",
+"k":"wat",
+"la":35.620158,
+"lo":-79.099741
+},
+{
+"id":999181,
+"n":"Reeves Lake",
+"c":"Reservoir",
+"k":"wat",
+"la":35.635155,
+"lo":-79.21141
+},
+{
+"id":999193,
+"n":"Flowers Pond Number One",
+"c":"Reservoir",
+"k":"wat",
+"la":35.631273,
+"lo":-78.218309
+},
+{
+"id":999215,
+"n":"Smith Pond Number Two",
+"c":"Reservoir",
+"k":"wat",
+"la":35.668103,
+"lo":-78.417263
+},
+{
+"id":999218,
+"n":"Atkinson Mill Pond",
+"c":"Reservoir",
+"k":"wat",
+"la":35.667921,
+"lo":-78.254609
+},
+{
+"id":999263,
+"n":"Webster Poultry Company Pond",
+"c":"Reservoir",
+"k":"wat",
+"la":35.692788,
+"lo":-79.169049
+},
+{
+"id":999284,
+"n":"Upper Pittsboro Water Supply Pond",
+"c":"Reservoir",
+"k":"wat",
+"la":35.713764,
+"lo":-79.185328
+},
+{
+"id":999314,
+"n":"Grey Pond",
+"c":"Reservoir",
+"k":"wat",
+"la":35.730159,
+"lo":-78.859733
+},
+{
+"id":999340,
+"n":"Gerringer-Goodman Pond",
+"c":"Reservoir",
+"k":"wat",
+"la":35.745158,
+"lo":-78.9164
+},
+{
+"id":999369,
+"n":"Castlebury Lake",
+"c":"Reservoir",
+"k":"wat",
+"la":35.763319,
+"lo":-78.938267
+},
+{
+"id":999409,
+"n":"Odell Pond",
+"c":"Reservoir",
+"k":"wat",
+"la":35.776819,
+"lo":-79.149738
+},
+{
+"id":999415,
+"n":"King Pond",
+"c":"Reservoir",
+"k":"wat",
+"la":35.779094,
+"lo":-79.089114
+},
+{
+"id":999427,
+"n":"Turfgrass Lake Number Three",
+"c":"Reservoir",
+"k":"wat",
+"la":35.824365,
+"lo":-78.845054
+},
+{
+"id":999437,
+"n":"Emily Babcock Lake",
+"c":"Reservoir",
+"k":"wat",
+"la":35.82535,
+"lo":-78.825427
+},
+{
+"id":999484,
+"n":"Il Penseroso Acres Lake",
+"c":"Reservoir",
+"k":"wat",
+"la":35.807899,
+"lo":-79.161583
+},
+{
+"id":999530,
+"n":"Baldwin Mill Pond",
+"c":"Reservoir",
+"k":"wat",
+"la":35.826816,
+"lo":-79.23474
+},
+{
+"id":999734,
+"n":"Stonebridge Lake",
+"c":"Reservoir",
+"k":"wat",
+"la":35.928871,
+"lo":-78.75728
+},
+{
+"id":999741,
+"n":"Ragsdale Pond",
+"c":"Reservoir",
+"k":"wat",
+"la":35.913436,
+"lo":-78.545876
+},
+{
+"id":999742,
+"n":"Mitchell Pond",
+"c":"Reservoir",
+"k":"wat",
+"la":35.973199,
+"lo":-78.726456
+},
+{
+"id":999744,
+"n":"Lake Elton",
+"c":"Reservoir",
+"k":"wat",
+"la":35.926465,
+"lo":-78.899942
+},
+{
+"id":999747,
+"n":"Lake Shore",
+"c":"Reservoir",
+"k":"wat",
+"la":35.928608,
+"lo":-78.810405
+},
+{
+"id":999767,
+"n":"Allen Lake",
+"c":"Reservoir",
+"k":"wat",
+"la":35.943309,
+"lo":-78.855407
+},
+{
+"id":999788,
+"n":"Marshalls Pond Number One",
+"c":"Reservoir",
+"k":"wat",
+"la":35.948492,
+"lo":-78.504725
+},
+{
+"id":999798,
+"n":"Wakefield Pond Number One",
+"c":"Reservoir",
+"k":"wat",
+"la":35.953491,
+"lo":-78.579727
+},
+{
+"id":999806,
+"n":"Holdings Pond",
+"c":"Reservoir",
+"k":"wat",
+"la":35.957476,
+"lo":-78.510364
+},
+{
+"id":999856,
+"n":"Jones Pond",
+"c":"Reservoir",
+"k":"wat",
+"la":35.982845,
+"lo":-78.524141
+},
+{
+"id":999870,
+"n":"Camp Kanata Lake Number Two",
+"c":"Reservoir",
+"k":"wat",
+"la":35.996841,
+"lo":-78.570839
+},
+{
+"id":999872,
+"n":"Twin Lake Number One",
+"c":"Reservoir",
+"k":"wat",
+"la":35.993727,
+"lo":-78.798995
+},
+{
+"id":999878,
+"n":"Camp Kanata Lake Number One",
+"c":"Reservoir",
+"k":"wat",
+"la":36.024463,
+"lo":-78.760792
+},
+{
+"id":999885,
+"n":"Calvin Ray Pond",
+"c":"Reservoir",
+"k":"wat",
+"la":36.013792,
+"lo":-78.581773
+},
+{
+"id":999954,
+"n":"Rivins Lake",
+"c":"Reservoir",
+"k":"wat",
+"la":35.994084,
+"lo":-78.759035
+},
+{
+"id":999960,
+"n":"Lake Hughes",
+"c":"Reservoir",
+"k":"wat",
+"la":36.06531,
+"lo":-78.820673
+},
+{
+"id":999986,
+"n":"Noname",
+"c":"Reservoir",
+"k":"wat",
+"la":36.024072,
+"lo":-78.845934
+},
+{
+"id":1000023,
+"n":"Newcombs Lake",
+"c":"Reservoir",
+"k":"wat",
+"la":36.059235,
+"lo":-78.809064
+},
+{
+"id":1000029,
+"n":"Willowhaven Lake Number One",
+"c":"Reservoir",
+"k":"wat",
+"la":36.046772,
+"lo":-78.65764
+},
+{
+"id":1000117,
+"n":"Eden Lakes",
+"c":"Reservoir",
+"k":"wat",
+"la":36.102407,
+"lo":-78.777636
+},
+{
+"id":1002388,
+"n":"Otis Cove",
+"c":"Bay",
+"k":"wat",
+"la":35.944064,
+"lo":-75.7024
+},
+{
+"id":1002740,
+"n":"Calico Bay",
+"c":"Bay",
+"k":"wat",
+"la":34.730724,
+"lo":-76.712156
+},
+{
+"id":1002741,
+"n":"Oilles Creek",
+"c":"Bay",
+"k":"wat",
+"la":34.741835,
+"lo":-76.724101
+},
+{
+"id":1002742,
+"n":"Dennis Bay",
+"c":"Bay",
+"k":"wat",
+"la":34.737946,
+"lo":-76.719379
+},
+{
+"id":1002791,
+"n":"Carrot Island Channel",
+"c":"Channel",
+"k":"wat",
+"la":34.707669,
+"lo":-76.651598
+},
+{
+"id":1004592,
+"n":"Pine Lake",
+"c":"Lake",
+"k":"wat",
+"la":35.298008,
+"lo":-77.797706
+},
+{
+"id":1004808,
+"n":"Denis Creek",
+"c":"Gut",
+"k":"wat",
+"la":33.917403,
+"lo":-78.062216
+},
+{
+"id":1008264,
+"n":"Gallants Channel",
+"c":"Channel",
+"k":"wat",
+"la":34.733779,
+"lo":-76.677155
+},
+{
+"id":1008268,
+"n":"Money Slough",
+"c":"Gut",
+"k":"wat",
+"la":34.701557,
+"lo":-76.731046
+},
+{
+"id":1008280,
+"n":"Battery Island Channel",
+"c":"Channel",
+"k":"wat",
+"la":33.90657,
+"lo":-78.015548
+},
+{
+"id":1008281,
+"n":"Lower Swash Channel Range",
+"c":"Channel",
+"k":"wat",
+"la":33.918792,
+"lo":-78.001658
+},
+{
+"id":1008323,
+"n":"Snow Marsh Channel Range",
+"c":"Channel",
+"k":"wat",
+"la":33.941014,
+"lo":-77.972768
+},
+{
+"id":1008324,
+"n":"Horseshoe Shoal Channel Range",
+"c":"Channel",
+"k":"wat",
+"la":33.961569,
+"lo":-77.953045
+},
+{
+"id":1008326,
+"n":"Bulkhead Channel",
+"c":"Channel",
+"k":"wat",
+"la":34.709335,
+"lo":-76.67771
+},
+{
+"id":1008913,
+"n":"Banks Channel",
+"c":"Channel",
+"k":"wat",
+"la":34.662114,
+"lo":-77.086062
+},
+{
+"id":1009817,
+"n":"Burden Channel",
+"c":"Channel",
+"k":"wat",
+"la":34.669891,
+"lo":-77.081339
+},
+{
+"id":1010976,
+"n":"East Channel",
+"c":"Channel",
+"k":"wat",
+"la":34.683225,
+"lo":-77.113563
+},
+{
+"id":1012157,
+"n":"Hoop Pole Creek",
+"c":"Channel",
+"k":"wat",
+"la":34.707946,
+"lo":-76.759102
+},
+{
+"id":1013293,
+"n":"Main Channel",
+"c":"Channel",
+"k":"wat",
+"la":34.666558,
+"lo":-77.096062
+},
+{
+"id":1014359,
+"n":"Pettiford Creek Bay",
+"c":"Bay",
+"k":"wat",
+"la":34.711835,
+"lo":-77.091896
+},
+{
+"id":1016043,
+"n":"Taylor Bay",
+"c":"Bay",
+"k":"wat",
+"la":34.687947,
+"lo":-77.02217
+},
+{
+"id":1016526,
+"n":"West Channel",
+"c":"Channel",
+"k":"wat",
+"la":34.67878,
+"lo":-77.119396
+},
+{
+"id":1017422,
+"n":"Old Towne Lake",
+"c":"Lake",
+"k":"wat",
+"la":35.089055,
+"lo":-77.062728
+},
+{
+"id":1017432,
+"n":"Cypress Lake",
+"c":"Lake",
+"k":"wat",
+"la":35.086983,
+"lo":-77.109929
+},
+{
+"id":1017506,
+"n":"Hawkins Bay",
+"c":"Bay",
+"k":"wat",
+"la":34.67878,
+"lo":-77.122174
+},
+{
+"id":1018659,
+"n":"Black Hall Bay",
+"c":"Bay",
+"k":"wat",
+"la":35.906565,
+"lo":-75.707122
+},
+{
+"id":1019025,
+"n":"Beaufort Inlet",
+"c":"Channel",
+"k":"wat",
+"la":34.69378,
+"lo":-76.66632
+},
+{
+"id":1023376,
+"n":"Burthen Channel",
+"c":"Channel",
+"k":"wat",
+"la":34.667947,
+"lo":-77.084673
+},
+{
+"id":1025015,
+"n":"Reaves Point Channel Range",
+"c":"Channel",
+"k":"wat",
+"la":33.977125,
+"lo":-77.94749
+},
+{
+"id":1026167,
+"n":"The Cowbone",
+"c":"Lake",
+"k":"wat",
+"la":35.415608,
+"lo":-78.235853
+},
+{
+"id":1027375,
+"n":"Beaufort Channel",
+"c":"Channel",
+"k":"wat",
+"la":34.707113,
+"lo":-76.666321
+},
+{
+"id":2402453,
+"n":"Elroy Census Designated Place",
+"c":"Census",
+"k":"cdp",
+"la":35.330775,
+"lo":-77.922563
+},
+{
+"id":2402469,
+"n":"Fairfield Harbour Census Designated Place",
+"c":"Census",
+"k":"cdp",
+"la":35.068411,
+"lo":-76.957354
+},
+{
+"id":2402476,
+"n":"Fearrington Village Census Designated Place",
+"c":"Census",
+"k":"cdp",
+"la":35.799555,
+"lo":-79.081741
+},
+{
+"id":2402539,
+"n":"Gorman Census Designated Place",
+"c":"Census",
+"k":"cdp",
+"la":36.041736,
+"lo":-78.809173
+},
+{
+"id":2402585,
+"n":"Hightsville Census Designated Place",
+"c":"Census",
+"k":"cdp",
+"la":34.266705,
+"lo":-77.934439
+},
+{
+"id":2402629,
+"n":"James City Census Designated Place",
+"c":"Census",
+"k":"cdp",
+"la":35.056603,
+"lo":-77.008593
+},
+{
+"id":2402672,
+"n":"Bayshore Census Designated Place",
+"c":"Census",
+"k":"cdp",
+"la":34.289275,
+"lo":-77.80255
+},
+{
+"id":2402718,
+"n":"Brogden Census Designated Place",
+"c":"Census",
+"k":"cdp",
+"la":35.296153,
+"lo":-78.025051
+},
+{
+"id":2402752,
+"n":"Castle Hayne Census Designated Place",
+"c":"Census",
+"k":"cdp",
+"la":34.35827,
+"lo":-77.911381
+},
+{
+"id":2402858,
+"n":"Skippers Corner Census Designated Place",
+"c":"Census",
+"k":"cdp",
+"la":34.329247,
+"lo":-77.914055
+},
+{
+"id":2402862,
+"n":"Sneads Ferry Census Designated Place",
+"c":"Census",
+"k":"cdp",
+"la":34.556363,
+"lo":-77.382379
+},
+{
+"id":2403045,
+"n":"Wrightsboro Census Designated Place",
+"c":"Census",
+"k":"cdp",
+"la":34.289539,
+"lo":-77.921689
+},
+{
+"id":2403177,
+"n":"Kings Grant Census Designated Place",
+"c":"Census",
+"k":"cdp",
+"la":34.266474,
+"lo":-77.865884
+},
+{
+"id":2403255,
+"n":"Mar-Mac Census Designated Place",
+"c":"Census",
+"k":"cdp",
+"la":35.334465,
+"lo":-78.054518
+},
+{
+"id":2403320,
+"n":"Murraysville Census Designated Place",
+"c":"Census",
+"k":"cdp",
+"la":34.291934,
+"lo":-77.8429
+},
+{
+"id":2403370,
+"n":"Ogden Census Designated Place",
+"c":"Census",
+"k":"cdp",
+"la":34.265569,
+"lo":-77.796612
+},
+{
+"id":2403521,
+"n":"City of Durham",
+"c":"Civil",
+"k":"inc",
+"la":35.978725,
+"lo":-78.899894
+},
+{
+"id":2403709,
+"n":"City of Goldsboro",
+"c":"Civil",
+"k":"inc",
+"la":35.377793,
+"lo":-77.971807
+},
+{
+"id":2404358,
+"n":"City of New Bern",
+"c":"Civil",
+"k":"inc",
+"la":35.095917,
+"lo":-77.07216
+},
+{
+"id":2404663,
+"n":"City of Havelock",
+"c":"Civil",
+"k":"inc",
+"la":34.90837,
+"lo":-76.89854
+},
+{
+"id":2405157,
+"n":"Town of Apex",
+"c":"Civil",
+"k":"inc",
+"la":35.72464,
+"lo":-78.876979
+},
+{
+"id":2405180,
+"n":"Town of Atlantic Beach",
+"c":"Civil",
+"k":"inc",
+"la":34.701942,
+"lo":-76.74194
+},
+{
+"id":2405222,
+"n":"Town of Beaufort",
+"c":"Civil",
+"k":"inc",
+"la":34.722639,
+"lo":-76.650251
+},
+{
+"id":2405295,
+"n":"Town of Bogue",
+"c":"Civil",
+"k":"inc",
+"la":34.698094,
+"lo":-77.03113
+},
+{
+"id":2405319,
+"n":"Town of Bridgeton",
+"c":"Civil",
+"k":"inc",
+"la":35.134699,
+"lo":-77.015941
+},
+{
+"id":2405376,
+"n":"Town of Cape Carteret",
+"c":"Civil",
+"k":"inc",
+"la":34.697366,
+"lo":-77.057227
+},
+{
+"id":2405498,
+"n":"City of Southport",
+"c":"Civil",
+"k":"inc",
+"la":33.925392,
+"lo":-78.019317
+},
+{
+"id":2405754,
+"n":"City of Wilmington",
+"c":"Civil",
+"k":"inc",
+"la":34.20998,
+"lo":-77.886668
+},
+{
+"id":2405854,
+"n":"Town of Holly Springs",
+"c":"Civil",
+"k":"inc",
+"la":35.652985,
+"lo":-78.842743
+},
+{
+"id":2405944,
+"n":"Town of Kill Devil Hills",
+"c":"Civil",
+"k":"inc",
+"la":36.01675,
+"lo":-75.669859
+},
+{
+"id":2405964,
+"n":"Town of La Grange",
+"c":"Civil",
+"k":"inc",
+"la":35.306423,
+"lo":-77.788894
+},
+{
+"id":2406091,
+"n":"Town of Manteo",
+"c":"Civil",
+"k":"inc",
+"la":35.897972,
+"lo":-75.649895
+},
+{
+"id":2406155,
+"n":"Town of Micro",
+"c":"Civil",
+"k":"inc",
+"la":35.562387,
+"lo":-78.203519
+},
+{
+"id":2406191,
+"n":"Town of Morehead City",
+"c":"Civil",
+"k":"inc",
+"la":34.730191,
+"lo":-76.739234
+},
+{
+"id":2406198,
+"n":"Town of Morrisville",
+"c":"Civil",
+"k":"inc",
+"la":35.815919,
+"lo":-78.839178
+},
+{
+"id":2406229,
+"n":"Town of Cary",
+"c":"Civil",
+"k":"inc",
+"la":35.782055,
+"lo":-78.820109
+},
+{
+"id":2406237,
+"n":"Town of Caswell Beach",
+"c":"Civil",
+"k":"inc",
+"la":33.907465,
+"lo":-78.047172
+},
+{
+"id":2406242,
+"n":"Town of Cedar Point",
+"c":"Civil",
+"k":"inc",
+"la":34.686311,
+"lo":-77.08328
+},
+{
+"id":2406276,
+"n":"Town of Clayton",
+"c":"Civil",
+"k":"inc",
+"la":35.658425,
+"lo":-78.448714
+},
+{
+"id":2406448,
+"n":"Town of Emerald Isle",
+"c":"Civil",
+"k":"inc",
+"la":34.664675,
+"lo":-77.03108
+},
+{
+"id":2406700,
+"n":"Town of Swansboro",
+"c":"Civil",
+"k":"inc",
+"la":34.695148,
+"lo":-77.135992
+},
+{
+"id":2406749,
+"n":"Town of Trent Woods",
+"c":"Civil",
+"k":"inc",
+"la":35.081036,
+"lo":-77.094388
+},
+{
+"id":2406751,
+"n":"Town of Trenton",
+"c":"Civil",
+"k":"inc",
+"la":35.063674,
+"lo":-77.355199
+},
+{
+"id":2406816,
+"n":"Town of Wake Forest",
+"c":"Civil",
+"k":"inc",
+"la":35.961763,
+"lo":-78.470984
+},
+{
+"id":2406893,
+"n":"Town of Wilson's Mills",
+"c":"Civil",
+"k":"inc",
+"la":35.585808,
+"lo":-78.365429
+},
+{
+"id":2406920,
+"n":"Town of Wrightsville Beach",
+"c":"Civil",
+"k":"inc",
+"la":34.21147,
+"lo":-77.796428
+},
+{
+"id":2406927,
+"n":"Town of Youngsville",
+"c":"Civil",
+"k":"inc",
+"la":36.02422,
+"lo":-78.481663
+},
+{
+"id":2406968,
+"n":"Town of Navassa",
+"c":"Civil",
+"k":"inc",
+"la":34.283107,
+"lo":-78.028998
+},
+{
+"id":2407020,
+"n":"Town of Oak Island",
+"c":"Civil",
+"k":"inc",
+"la":33.919307,
+"lo":-78.147564
+},
+{
+"id":2407117,
+"n":"Town of Pine Level",
+"c":"Civil",
+"k":"inc",
+"la":35.503328,
+"lo":-78.248644
+},
+{
+"id":2407130,
+"n":"Town of Pittsboro",
+"c":"Civil",
+"k":"inc",
+"la":35.727648,
+"lo":-79.169476
+},
+{
+"id":2407143,
+"n":"Town of Pollocksville",
+"c":"Civil",
+"k":"inc",
+"la":35.005446,
+"lo":-77.221254
+},
+{
+"id":2407310,
+"n":"Town of Selma",
+"c":"Civil",
+"k":"inc",
+"la":35.5407,
+"lo":-78.293161
+},
+{
+"id":2407314,
+"n":"Town of Seven Springs",
+"c":"Civil",
+"k":"inc",
+"la":35.224839,
+"lo":-77.845139
+},
+{
+"id":2407352,
+"n":"Town of Smithfield",
+"c":"Civil",
+"k":"inc",
+"la":35.513882,
+"lo":-78.349995
+},
+{
+"id":2407566,
+"n":"Village of Walnut Creek",
+"c":"Civil",
+"k":"inc",
+"la":35.304971,
+"lo":-77.871371
+},
+{
+"id":2424932,
+"n":"Town of Butner",
+"c":"Civil",
+"k":"inc",
+"la":36.128551,
+"lo":-78.750081
+},
+{
+"id":2584310,
+"n":"Blue Clay Farms Census Designated Place",
+"c":"Census",
+"k":"cdp",
+"la":34.300467,
+"lo":-77.891638
+},
+{
+"id":2584327,
+"n":"Northchase Census Designated Place",
+"c":"Census",
+"k":"cdp",
+"la":34.304873,
+"lo":-77.875406
+},
+{
+"id":2628620,
+"n":"Davis Census Designated Place",
+"c":"Census",
+"k":"cdp",
+"la":34.799821,
+"lo":-76.464012
+},
+{
+"id":2628641,
+"n":"Manns Harbor Census Designated Place",
+"c":"Census",
+"k":"cdp",
+"la":35.894003,
+"lo":-75.773759
+},
+{
+"id":2628645,
+"n":"Moncure Census Designated Place",
+"c":"Census",
+"k":"cdp",
+"la":35.623907,
+"lo":-79.076832
+},
+{
+"id":2749460,
+"n":"Lake Avocet",
+"c":"Reservoir",
+"k":"wat",
+"la":35.603289,
+"lo":-78.871934
+},
+{
+"id":2812781,
+"n":"Briar Chapel Census Designated Place",
+"c":"Census",
+"k":"cdp",
+"la":35.824168,
+"lo":-79.116835
+},
+{
+"id":2812802,
+"n":"Dudley Census Designated Place",
+"c":"Census",
+"k":"cdp",
+"la":35.266056,
+"lo":-78.038206
+}
+],
+"areas":[
+{
+"page":"baa-coxs-ferry",
+"n":"Quaker Neck Lk",
+"src":"TIGERweb Hydro/MapServer/1 OID 110425973887 H2030",
+"la":35.37569,
+"lo":-78.07895,
+"r":0.0042
+},
+{
+"page":"baa-eno-river",
+"n":"Falls of the Neuse Reservoir",
+"src":"TIGERweb Hydro/MapServer/1 OID 110271378185 H2030",
+"la":36.02759,
+"lo":-78.75146,
+"r":0.0014
+},
+{
+"page":"baa-eno-river",
+"n":"Falls Lk",
+"src":"TIGERweb Hydro/MapServer/1 OID 1105556349759 H2030",
+"la":36.05342,
+"lo":-78.76039,
+"r":0.0048
+},
+{
+"page":"baa-eno-river",
+"n":"Falls Lk",
+"src":"TIGERweb Hydro/MapServer/1 OID 110231009661 H2030",
+"la":36.02759,
+"lo":-78.68896,
+"r":0.0037
+},
+{
+"page":"baa-eno-river",
+"n":"Falls Lk",
+"src":"TIGERweb Hydro/MapServer/1 OID 110231009664 H2030",
+"la":35.98701,
+"lo":-78.63985,
+"r":0.0013
+},
+{
+"page":"baa-eno-river",
+"n":"Falls Lk",
+"src":"TIGERweb Hydro/MapServer/1 OID 110231009662 H2030",
+"la":35.97225,
+"lo":-78.6577,
+"r":0.0015
+},
+{
+"page":"baa-eno-river",
+"n":"Falls of the Neuse Reservoir",
+"src":"TIGERweb Hydro/MapServer/1 OID 1102215596816 H2030",
+"la":36.07556,
+"lo":-78.66663,
+"r":0.002
+},
+{
+"page":"baa-eno-river",
+"n":"Falls Lk",
+"src":"TIGERweb Hydro/MapServer/1 OID 11029558007861 H2030",
+"la":36.03497,
+"lo":-78.71574,
+"r":0.0047
+},
+{
+"page":"baa-farrington-point",
+"n":"B Everett Jordan Lk",
+"src":"TIGERweb Hydro/MapServer/1 OID 11029558007826 H2030",
+"la":35.71157,
+"lo":-79.03834,
+"r":0.0079
+},
+{
+"page":"baa-farrington-point",
+"n":"Shearon Harris Reservoir",
+"src":"TIGERweb Hydro/MapServer/1 OID 11019627626126 H2040",
+"la":35.63118,
+"lo":-78.90751,
+"r":0.0016
+},
+{
+"page":"baa-hickory-hill",
+"n":"Falls Lk",
+"src":"TIGERweb Hydro/MapServer/1 OID 1105556349759 H2030",
+"la":36.01893,
+"lo":-78.74265,
+"r":0.0051
+},
+{
+"page":"baa-hickory-hill",
+"n":"Falls Lk",
+"src":"TIGERweb Hydro/MapServer/1 OID 110231009661 H2030",
+"la":36.04454,
+"lo":-78.67727,
+"r":0.0039
+},
+{
+"page":"baa-hickory-hill",
+"n":"Falls Lk",
+"src":"TIGERweb Hydro/MapServer/1 OID 110231009664 H2030",
+"la":35.98763,
+"lo":-78.64285,
+"r":0.0017
+},
+{
+"page":"baa-hickory-hill",
+"n":"Falls Lk",
+"src":"TIGERweb Hydro/MapServer/1 OID 11029558007861 H2030",
+"la":36.03316,
+"lo":-78.71512,
+"r":0.0053
+},
+{
+"page":"baa-ledge-rock",
+"n":"Falls Lk",
+"src":"TIGERweb Hydro/MapServer/1 OID 1105556349759 H2030",
+"la":35.99681,
+"lo":-78.72133,
+"r":0.0021
+},
+{
+"page":"baa-ledge-rock",
+"n":"Falls Lk",
+"src":"TIGERweb Hydro/MapServer/1 OID 110231009661 H2030",
+"la":36.01599,
+"lo":-78.68157,
+"r":0.0015
+},
+{
+"page":"baa-ledge-rock",
+"n":"Falls Lk",
+"src":"TIGERweb Hydro/MapServer/1 OID 110231009664 H2030",
+"la":35.98586,
+"lo":-78.63519,
+"r":0.0014
+},
+{
+"page":"baa-ledge-rock",
+"n":"Falls Lk",
+"src":"TIGERweb Hydro/MapServer/1 OID 110231009662 H2030",
+"la":35.97216,
+"lo":-78.63519,
+"r":0.0015
+},
+{
+"page":"baa-ledge-rock",
+"n":"Falls Lk",
+"src":"TIGERweb Hydro/MapServer/1 OID 11029558007861 H2030",
+"la":36.01325,
+"lo":-78.69483,
+"r":0.0019
+},
+{
+"page":"baa-prices-landing",
+"n":"Quaker Neck Lk",
+"src":"TIGERweb Hydro/MapServer/1 OID 110425973887 H2030",
+"la":35.37539,
+"lo":-78.07814,
+"r":0.0043
+},
+{
+"page":"baa-richardsons-bridge",
+"n":"Quaker Neck Lk",
+"src":"TIGERweb Hydro/MapServer/1 OID 110425973887 H2030",
+"la":35.374,
+"lo":-78.07368,
+"r":0.0042
+},
+{
+"page":"baa-upper-bartons-creek",
+"n":"Falls Lk",
+"src":"TIGERweb Hydro/MapServer/1 OID 110231009662 H2030",
+"la":35.96913,
+"lo":-78.58788,
+"r":0.0021
+},
+{
+"page":"parks-falls-beaverdam",
+"n":"Falls Lk",
+"src":"TIGERweb Hydro/MapServer/1 OID 11029558007861 H2030",
+"la":36.03098,
+"lo":-78.7104,
+"r":0.0028
+},
+{
+"page":"parks-falls-bw-wells-campers",
+"n":"Falls Lk",
+"src":"TIGERweb Hydro/MapServer/1 OID 110231009662 H2030",
+"la":35.9675,
+"lo":-78.59542,
+"r":0.002
+},
+{
+"page":"parks-falls-highway-50",
+"n":"Falls Lk",
+"src":"TIGERweb Hydro/MapServer/1 OID 1105556349759 H2030",
+"la":35.99654,
+"lo":-78.72113,
+"r":0.0018
+},
+{
+"page":"parks-falls-highway-50",
+"n":"Falls Lk",
+"src":"TIGERweb Hydro/MapServer/1 OID 110231009664 H2030",
+"la":36.00441,
+"lo":-78.63789,
+"r":0.0014
+},
+{
+"page":"parks-falls-highway-50",
+"n":"Falls Lk",
+"src":"TIGERweb Hydro/MapServer/1 OID 110231009662 H2030",
+"la":35.969,
+"lo":-78.63314,
+"r":0.0018
+},
+{
+"page":"parks-falls-holly-point-campers",
+"n":"Falls Lk",
+"src":"TIGERweb Hydro/MapServer/1 OID 110231009662 H2030",
+"la":35.97162,
+"lo":-78.65792,
+"r":0.002
+},
+{
+"page":"parks-falls-rolling-view",
+"n":"Falls Lk",
+"src":"TIGERweb Hydro/MapServer/1 OID 110231009661 H2030",
+"la":36.01289,
+"lo":-78.66609,
+"r":0.0017
+},
+{
+"page":"parks-falls-rolling-view",
+"n":"Falls Lk",
+"src":"TIGERweb Hydro/MapServer/1 OID 110231009664 H2030",
+"la":35.98713,
+"lo":-78.6394,
+"r":0.0016
+},
+{
+"page":"parks-falls-rolling-view",
+"n":"Falls Lk",
+"src":"TIGERweb Hydro/MapServer/1 OID 110231009662 H2030",
+"la":35.96689,
+"lo":-78.61493,
+"r":0.0015
+},
+{
+"page":"parks-jordan-ebenezer",
+"n":"B Everett Jordan Lk",
+"src":"TIGERweb Hydro/MapServer/1 OID 11029558007826 H2030",
+"la":35.69036,
+"lo":-79.07951,
+"r":0.0049
+},
+{
+"page":"parks-jordan-ebenezer",
+"n":"Shearon Harris Reservoir",
+"src":"TIGERweb Hydro/MapServer/1 OID 11019627626126 H2040",
+"la":35.63541,
+"lo":-78.96923,
+"r":0.002
+},
+{
+"page":"parks-jordan-poplar-point-campers",
+"n":"B Everett Jordan Lk",
+"src":"TIGERweb Hydro/MapServer/1 OID 11029558007826 H2030",
+"la":35.70154,
+"lo":-79.03917,
+"r":0.0061
+},
+{
+"page":"parks-jordan-poplar-point-campers",
+"n":"Shearon Harris Reservoir",
+"src":"TIGERweb Hydro/MapServer/1 OID 11019627626126 H2040",
+"la":35.63628,
+"lo":-78.96899,
+"r":0.0019
+},
+{
+"page":"parks-jordan-seaforth",
+"n":"B Everett Jordan Lk",
+"src":"TIGERweb Hydro/MapServer/1 OID 11029558007826 H2030",
+"la":35.69625,
+"lo":-79.05017,
+"r":0.0036
+},
+{
+"page":"parks-jordan-seaforth",
+"n":"Shearon Harris Reservoir",
+"src":"TIGERweb Hydro/MapServer/1 OID 11019627626126 H2040",
+"la":35.63655,
+"lo":-78.96927,
+"r":0.0017
+},
+{
+"page":"parks-jordan-vista-point-sailboat",
+"n":"B Everett Jordan Lk",
+"src":"TIGERweb Hydro/MapServer/1 OID 11029558007826 H2030",
+"la":35.69872,
+"lo":-79.00999,
+"r":0.0023
+}
+]
+}

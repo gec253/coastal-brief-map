@@ -7,7 +7,7 @@
     var dark=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);root.classList.toggle('dark',dark);
     btns.forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.t===t))})}
   btns.forEach(function(b){b.addEventListener('click',function(){apply(b.dataset.t)})});apply(cur());
-  var bar=document.querySelector('.bar');function pad(){if(bar)root.style.setProperty('--barh',bar.offsetHeight+'px')}pad();addEventListener('resize',pad);
+  var bar=document.querySelector('.bar');function pad(){if(bar)root.style.setProperty('--barh',bar.offsetHeight+'px')}pad();addEventListener('resize',pad);addEventListener('load',pad);if(bar&&window.ResizeObserver)new ResizeObserver(pad).observe(bar);
   var main=document.getElementById('main');if(!main||!main.dataset.id)return;
   function fail(){document.querySelectorAll('.skel').forEach(function(s){var l=s.querySelector('.lbl');s.outerHTML='<section class="card un"><div class="top"><span class="lbl">'+(l?l.textContent:'Reading')+'</span><span class="tag t-unav"><i class="g"></i>Unavailable</span></div><p>Readings could not be loaded. Check the official sources before you go.</p></section>'})}
   /* The server answers within about 9 s with what it has and lists slower sources as "pending"; those cards stay

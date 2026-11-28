@@ -37,6 +37,18 @@ def src(b, rest=""):
     return f'<p class="src"><span><b>{E(b)}</b>{" · " + E(rest) if rest else ""}</span></p>'
 
 
+def src_d(b, rest="", kind=None):
+    """Reading-card source line. The short source name and the observation time are always visible; the station
+    name, ids and the rest of the provenance are one tap away. Sources with no long tail stay a plain line."""
+    head, _, tail = b.partition(" · ")
+    if len(tail) < 14:      # a short tail (an office code, a zone id) is not clutter: keep the plain line
+        return src(b, rest)
+    typ = f'<dt>Reading type</dt><dd>{E(byl_data.LABELS.get(kind, kind))}</dd>' if kind else ""
+    return (f'<details class="src srcd"><summary><span><b>{E(head)}</b>{" · " + E(rest) if rest else ""}</span><i class="srcx">Details<span class="sr"> (sources and technical details)</span></i></summary>'
+            f'<dl class="kv"><dt>Source</dt><dd>{E(b)}</dd>{f"<dt>Time</dt><dd>{E(rest)}</dd>" if rest else ""}{typ}'
+            f'<dt>Note</dt><dd>Shown as received from the source. Nothing is estimated or filled in.</dd></dl></details>')
+
+
 def sec(title, body, note=""):
     return f'<section class="sec"><h2>{E(title)}{f"<em>{E(note)}</em>" if note else ""}</h2>{body}</section>'
 
@@ -296,7 +308,7 @@ def card_html(c):
         elif c.get("spark"):
             body += spark_svg(c["spark"], c["label"], c.get("unit") or "")
     note = f'<p class="note">{E(c["note"])}</p>' if c.get("note") else ""
-    return f'<section class="card rd {_slot(key)}{" s-marine-o" if key == "marine" and "ocean" in c["label"].lower() else ""}" data-card="{E(key)}">{head}{body}{stale}{note}{src(c["source"], c["when"])}</section>'
+    return f'<section class="card rd {_slot(key)}{" s-marine-o" if key == "marine" and "ocean" in c["label"].lower() else ""}" data-card="{E(key)}">{head}{body}{stale}{note}{src_d(c["source"], c["when"], k)}</section>'
 
 
 def fragments(data):
@@ -336,6 +348,35 @@ def slots(site, cz=None):
     return water
 
 
+def access_label(rec):
+    """Headline for the recorded access status. A record with no stated status is shown as unverified, never as open or closed."""
+    if (rec.get("st") or "not_stated") in ("not_stated", "unknown", ""):
+        return "Access status unverified"
+    return rec.get("stf") or rec.get("stl") or "Access status unverified"
+
+
+def access_facts(sid):
+    """Verified, sourced access details for the Ramp details panel (stations/byl_access_facts.json). Each block carries its
+    source link and the date it was checked. Official listings and published schedules only; never a live status."""
+    if "facts" not in _GEO:
+        from pathlib import Path
+        _GEO["facts"] = json.loads((Path(__file__).resolve().parent / "stations/byl_access_facts.json").read_text())["ramps"]
+    out = ""
+    for b in _GEO["facts"].get(sid) or []:
+        if not b["rows"]:
+            continue
+        rows = "".join(f"<dt>{E(a)}</dt><dd>{E(t)}</dd>" for a, t in b["rows"])
+        out += (f'<dl class="kv">{rows}</dl><p class="src"><span>Source: <a class="lk2s" href="{E(b["url"])}" rel="noopener">{E(b["source"])}</a> · checked {E(_dmy(b["checked"]))}'
+                f' · official listing, not a live check</span></p>')
+    return out
+
+
+def _dmy(iso):
+    from datetime import date
+    d = date.fromisoformat(iso)
+    return d.strftime("%b ") + str(d.day) + d.strftime(", %Y")
+
+
 def access_card(rec):
     st = rec.get("st") or "not_stated"
     unc = st in ("not_stated", "unknown", "")
@@ -343,9 +384,9 @@ def access_card(rec):
     kv = "".join(f"<dt>{E(a)}</dt><dd>{E(b)}</dd>" for a, b in (("Launch", rec.get("tyl")), ("Fees", rec.get("fs") or "Not stated"),
                                                                      ("Notes", rec.get("rx"))) if b)
     return (f'<section class="card"><div class="acc"><div class="ico {"unc" if unc else "lo"}">{icon}</div><div><div class="row"><span class="lbl">Access</span>{tag("rec")}</div>'
-            f'<h3>{E(rec.get("stf") or rec.get("stl") or "Status not stated")}</h3><p>{E(rec.get("sd") or "")}</p></div></div>'
+            f'<h3>{E(access_label(rec))}</h3><p>{E(rec.get("sd") or "")}</p></div></div>'
             f'<p class="src" style="margin-top:8px"><span><b>{E(rec.get("cs") or "Ramp inventory")}</b> · recorded {E(rec.get("sa"))} · not a live check</span></p>'
-            f'<details class="more"><summary>Ramp details</summary><dl class="kv">{kv}</dl></details></section>')
+            f'<details class="more"><summary>Ramp details</summary><dl class="kv">{kv}</dl>{access_facts(rec.get("id"))}</details></section>')
 
 
 def regs_card(site):
@@ -637,14 +678,9 @@ def locator_points(site, rec, cz):
     return pts
 
 
-def locator_svg(site, rec, cz, W=330, H=210):
+def locator_frame(rec, pts, W=330, H=210):
+    """Lon/lat frame of the station map (x0, y0, x1, y1), plus cos(lat) and the width in degrees-of-latitude units."""
     import math
-    if rec.get("la") is None:
-        return ""
-    pts = locator_points(site, rec, cz)
-    if not pts:
-        return ""
-    water, rivers = _geo()
     lats = [rec["la"]] + [p[3] for p in pts]
     lons = [rec["lo"]] + [p[4] for p in pts]
     k = math.cos(rec["la"] * math.pi / 180)
@@ -655,8 +691,94 @@ def locator_svg(site, rec, cz, W=330, H=210):
         span_x = span_y * W / H
     else:
         span_y = span_x * H / W
-    x0, x1 = cx - span_x / k / 2, cx + span_x / k / 2
-    y0, y1 = cy - span_y / 2, cy + span_y / 2
+    return cx - span_x / k / 2, cy - span_y / 2, cx + span_x / k / 2, cy + span_y / 2, k, span_x
+
+
+# ---------- place and water names (Ed t578u): USGS GNIS names at their published points, shown only where the point
+# lies on the right surface (water names on drawn water, place names on land) and clear of the pins and each other.
+_WRANK = {"Lake": 0, "Reservoir": 0, "Bay": 1, "Sound": 1, "Lagoon": 1, "Harbor": 1, "Estuary": 1, "Inlet": 1, "Channel": 2, "Basin": 2, "Bend": 3, "Gut": 3}
+
+
+def _short(n):
+    for a in ("City of ", "Town of ", "Village of "):
+        if n.startswith(a):
+            n = n[len(a):]
+    return n[:-len(" Census Designated Place")] if n.endswith(" Census Designated Place") else n
+
+
+def map_labels(frame, W, H, water, land, lpath_on, marks, page=None, max_water=3, max_place=3):
+    """SVG text for official names inside the frame. water: TIGER polygons ([rings]) or None; land: ENC land rings or None."""
+    import math
+    if "lab" not in _GEO:
+        from pathlib import Path
+        d = json.loads((Path(__file__).resolve().parent / "stations/byl_map_labels.json").read_text())
+        _GEO["lab"], _GEO["areas"] = d["labels"], d["areas"]
+    x0, y0, x1, y1 = frame
+    X = lambda lo: (lo - x0) / (x1 - x0) * W
+    Y = lambda la: (y1 - la) / (y1 - y0) * H
+    if lpath_on:
+        on_water = lambda lo, la: not _in_polys([([min(p[0] for p in r), min(p[1] for p in r), max(p[0] for p in r), max(p[1] for p in r)], [r]) for r in land], lo, la) if land else False
+    elif water:
+        polys = [([min(p[0] for p in r), min(p[1] for p in r), max(p[0] for p in r), max(p[1] for p in r)], [r]) for f in water for r in f]
+        on_water = lambda lo, la: _in_polys(polys, lo, la)
+    else:
+        return ""
+    cand = []
+    best = {}
+    for a in _GEO["areas"]:
+        if a["page"] == page and not lpath_on and (a["n"] not in best or a["r"] > best[a["n"]]["r"]):
+            best[a["n"]] = a
+    for a in best.values():
+        nm = (a["n"][:-3] + " Lake") if a["n"].endswith(" Lk") else a["n"]
+        if on_water(a["lo"], a["la"]):
+            cand.append((0, -1, {"n": nm, "k": "wat", "c": "area", "la": a["la"], "lo": a["lo"]}))
+    for x in _GEO["lab"]:
+        if not (x0 < x["lo"] < x1 and y0 < x["la"] < y1):
+            continue
+        w = on_water(x["lo"], x["la"])
+        if x["k"] == "wat" and lpath_on and x["c"] in ("Lake", "Reservoir", "Gut"):
+            continue   # ENC land areas do not reliably show ponds and guts, so a point there cannot be checked against the drawing
+        if x["k"] == "wat" and w:
+            cand.append((0, _WRANK.get(x["c"], 4), x))
+        elif x["k"] != "wat" and not w:
+            cand.append((1, 0 if x["k"] == "inc" else 1, x))
+    cand.sort(key=lambda c: (c[0], c[1], math.hypot(X(c[2]["lo"]) - W / 2, Y(c[2]["la"]) - H / 2)))
+    taken = [(px - 14, py - 34, px + 14, py + 12) for px, py in marks]
+    out, n = [], {0: 0, 1: 0}
+    for kind, _, x in cand:
+        if n[kind] >= (max_water if kind == 0 else max_place):
+            continue
+        name = _short(x["n"]) if kind else x["n"]
+        tw = len(name) * 5.6 + 2
+        px, py = X(x["lo"]), Y(x["la"])
+        if kind == 0:
+            box = (px - tw / 2, py - 8, px + tw / 2, py + 4)
+        else:
+            right = px + 6 + tw < W - 4
+            box = (px + 5, py - 8, px + 6 + tw, py + 4) if right else (px - 6 - tw, py - 8, px - 5, py + 4)
+        if box[0] < 4 or box[2] > W - 4 or box[1] < 4 or box[3] > H - 20:
+            continue
+        if any(not (box[2] < t[0] or box[0] > t[2] or box[3] < t[1] or box[1] > t[3]) for t in taken):
+            continue
+        taken.append(box); n[kind] += 1
+        if kind == 0:
+            out.append(f'<text class="nm-w" x="{px:.1f}" y="{py+3:.1f}" text-anchor="middle">{E(name)}</text>')
+        else:
+            tx, anc = (px + 7, "start") if box[0] > px else (px - 7, "end")
+            out.append(f'<circle class="nm-d" cx="{px:.1f}" cy="{py:.1f}" r="2"/><text class="nm-p" x="{tx:.1f}" y="{py+3.5:.1f}" text-anchor="{anc}">{E(name)}</text>')
+    return '<g class="loc-names">' + "".join(out) + "</g>" if out else ""
+
+
+def locator_svg(site, rec, cz, W=330, H=210):
+    import math
+    if rec.get("la") is None:
+        return ""
+    pts = locator_points(site, rec, cz)
+    if not pts:
+        return ""
+    water, rivers = _geo()
+    x0, y0, x1, y1, k, span_x = locator_frame(rec, pts, W, H)
+    span_y = (y1 - y0)
     X = lambda lo: (lo - x0) / (x1 - x0) * W
     Y = lambda la: (y1 - la) / (y1 - y0) * H
 
@@ -689,6 +811,9 @@ def locator_svg(site, rec, cz, W=330, H=210):
         x, y = X(lo), Y(la)
         marks += (f'<g class="lm lm-{role}"><circle cx="{x:.1f}" cy="{y:.1f}" r="9"/><text x="{x:.1f}" y="{y+4:.1f}" text-anchor="middle">{role}</text></g>')
     rx, ry = X(rec["lo"]), Y(rec["la"])
+    names = map_labels((x0, y0, x1, y1), W, H, water if (wpath and not cz) else None, land if (cz and lpath and land) else None, bool(cz and lpath and land),
+                       [(X(p[4]), Y(p[3])) for p in pts] + [(rx, ry)], page=site["id"])
+    marks = names + marks
     marks += f'<g class="lm-ramp"><path d="M{rx:.1f},{ry:.1f} l-7,-14 a8,8 0 1 1 14,0z"/><circle cx="{rx:.1f}" cy="{ry-17:.1f}" r="3"/></g>'
     scale_mi = max(1, round(span_x * 69.0 / 4))
     sb = scale_mi / (span_x * 69.0) * W
