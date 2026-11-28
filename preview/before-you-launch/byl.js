@@ -1,4 +1,4 @@
-/* Before You Launch (private preview): theme control and async readings. Each card is replaced on its own;
+/* Before You Launch: theme control and async readings. Each card is replaced on its own;
    a failed request turns remaining skeletons into Unavailable cards. Nothing is filled in. */
 (function(){
   var root=document.documentElement,btns=document.querySelectorAll('.th button');

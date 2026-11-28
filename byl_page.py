@@ -1,4 +1,4 @@
-"""Before You Launch page (Phase 3B, private preview only). Renders Summer's approved layout from reviewed
+"""Before You Launch page (Phase 3B; public at /before-you-launch only when PUBLIC_BYL is on, otherwise cookie-gated preview). Renders Summer's approved layout from reviewed
 records: the shell (access, regulations, computed sun and moon, links) is server-rendered with no network
 calls; live readings arrive from the .json endpoint and replace skeleton cards. Every card says what kind
 of value it is, where it came from and when. Nothing here states or implies that launching is safe."""
@@ -13,6 +13,32 @@ import byl_data
 
 E = lambda s: html.escape(str(s if s is not None else ""), quote=True)
 BASE = "/preview/before-you-launch"
+PUBLIC_BASE = "/before-you-launch"  # Ed t584u: public landing page and canonical address (only with PUBLIC_BYL on)
+SITE_ORIGIN = "https://thecoastalbrief.com"
+OG_IMAGE = SITE_ORIGIN + "/branding/og-masthead.jpg"
+OG_ALT = "The Coastal Brief nameplate in ivory serif on deep navy, with a faint North Carolina nautical-chart texture."
+
+
+def public_head(title, desc, path):
+    """Indexable head for the public pages: canonical, page-specific description, Open Graph and Twitter."""
+    url = SITE_ORIGIN + path
+    t, d, u = E(title), E(desc), E(url)
+    return (f'<meta name="robots" content="index, follow"><link rel="canonical" href="{u}"><meta name="description" content="{d}">'
+            f'<meta property="og:title" content="{t}"><meta property="og:description" content="{d}"><meta property="og:url" content="{u}">'
+            f'<meta property="og:type" content="website"><meta property="og:site_name" content="The Coastal Brief"><meta property="og:image" content="{OG_IMAGE}">'
+            f'<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="{E(OG_ALT)}">'
+            f'<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{t}"><meta name="twitter:description" content="{d}">'
+            f'<meta name="twitter:image" content="{OG_IMAGE}"><meta name="twitter:image:alt" content="{E(OG_ALT)}">')
+
+
+def page_description(site, rec):
+    """Says only what the page shows. The 10 unconfirmed-water ramps do not promise water readings."""
+    place = rec.get("w") or rec.get("a") or "North Carolina"
+    if site.get("water_class") == "unresolved":
+        return (f'{rec["n"]} ({place}): NWS forecast, observed wind and official weather warnings, each with its source and time. '
+                'Water readings are not shown until the water type is confirmed. Not a live open/closed check.')
+    return (f'{rec["n"]} ({place}): official water readings, NWS forecast, wind and weather warnings, each with its source and time. '
+            'Not a live open/closed check.')
 
 
 def ic(n):
@@ -439,7 +465,7 @@ PRELOAD = ('<link rel="preload" href="/fonts/source-sans-3-var.woff2" as="font" 
            '<link rel="preload" href="/fonts/fraunces-var.woff2" as="font" type="font/woff2" crossorigin>')
 
 
-def render(site_id, sites=None, records=None, now=None, cz=None):
+def render(site_id, sites=None, records=None, now=None, cz=None, public=False):
     sites = sites or byl_data.load_sites()
     records = records or byl_data.load_records()
     site, rec = sites[site_id], records[site_id]
@@ -489,29 +515,50 @@ def render(site_id, sites=None, records=None, now=None, cz=None):
              'Missing data is uncertainty, never a sign that conditions are fine. Lake elevation and gauge height are measured against a datum and are not water depth. Check official notices and conditions at the ramp.</p></details>')
     bar = (f'<nav class="bar" aria-label="Trip actions"><a class="dir" href="{E(durl)}" rel="noopener">{ic("nav")}<span>Driving directions<small>{E(dsub)}</small></span></a>'
            f'<a class="sm" href="/wind">{ic("wind")}Wind</a><a class="sm" href="/radar">{ic("radar")}Radar</a></nav>')
+    title = f'{rec["n"]} · Before you launch · The Coastal Brief'
+    base = PUBLIC_BASE if public else BASE
+    meta = public_head(title, page_description(site, rec), f"{PUBLIC_BASE}/{site_id}") if public else '<meta name="robots" content="noindex, nofollow">'
+    back = "All Before You Launch ramps" if public else "All pilot ramps"
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
-            f'<meta name="robots" content="noindex, nofollow"><title>{E(rec["n"])} · Before you launch · The Coastal Brief</title><script>{THEME_JS}</script>{PRELOAD}'
-            f'<link rel="stylesheet" href="{BASE}/byl.css"></head><body>'
-            f'<header class="mast"><a class="back" href="{BASE}" aria-label="All pilot ramps">{ic("back")}</a><b>The Coastal Brief<br><small>Before you launch</small></b>'
+            f'{meta}<title>{E(title)}</title><script>{THEME_JS}</script>{PRELOAD}'
+            f'<link rel="stylesheet" href="{base}/byl.css"></head><body>'
+            f'<header class="mast"><a class="back" href="{base}" aria-label="{back}">{ic("back")}</a><b>The Coastal Brief<br><small>Before you launch</small></b>'
             f'<span class="th" role="group" aria-label="Theme"><button type="button" data-t="auto">Auto</button><button type="button" data-t="light">Light</button><button type="button" data-t="dark">Dark</button></span></header>'
-            f'<main id="main" data-id="{E(site_id)}">{body}<p class="sr" aria-live="polite" id="live"></p></main>{bar}<script src="{BASE}/byl.js" defer></script></body></html>')
+            f'<main id="main" data-id="{E(site_id)}">{body}<p class="sr" aria-live="polite" id="live"></p></main>{bar}<script src="{base}/byl.js" defer></script></body></html>')
 
 
-def index(sites, records):
-    rows = "".join(f'<li><a class="lk" href="{BASE}/{E(i)}"><span><small>{E(s.get("area", ""))}</small>{E(records[i]["n"])}</span></a></li>'
+def index(sites, records, public=False):
+    base = PUBLIC_BASE if public else BASE
+    rows = "".join(f'<li><a class="lk" href="{base}/{E(i)}"><span><small>{E(s.get("area", ""))}</small>{E(records[i]["n"])}</span></a></li>'
                    for i, s in sorted(sites.items(), key=lambda kv: (kv[1].get("area", ""), records[kv[0]]["n"])))
-    return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex, nofollow">'
-            f'<title>Before you launch · pilot ramps</title><script>{THEME_JS}</script><link rel="stylesheet" href="{BASE}/byl.css"></head><body><main><div class="head"><h1>Before you launch: 79 pilot ramps (private)</h1></div><ul style="list-style:none;padding:0">{rows}</ul></main></body></html>')
+    if not public:
+        return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex, nofollow">'
+                f'<title>Before you launch · pilot ramps</title><script>{THEME_JS}</script><link rel="stylesheet" href="{BASE}/byl.css"></head><body><main><div class="head"><h1>Before you launch: 79 pilot ramps (private)</h1></div><ul style="list-style:none;padding:0">{rows}</ul></main></body></html>')
+    n = len(sites)
+    title = f"Before You Launch · {n} North Carolina ramps · The Coastal Brief"
+    desc = (f"Official water readings, NWS forecasts, wind and weather warnings for {n} North Carolina boat ramps, each with its source and time. "
+            "Missing data is shown as unavailable. Not a live open/closed check.")
+    return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">{public_head(title, desc, PUBLIC_BASE)}'
+            f'<title>{E(title)}</title><script>{THEME_JS}</script><link rel="stylesheet" href="{PUBLIC_BASE}/byl.css"></head><body>'
+            f'<header class="mast"><a class="back" href="/ramps" aria-label="Find a Ramp">{ic("back")}</a><b>The Coastal Brief<br><small>Before you launch</small></b>'
+            f'<span class="th" role="group" aria-label="Theme"><button type="button" data-t="auto">Auto</button><button type="button" data-t="light">Light</button><button type="button" data-t="dark">Dark</button></span></header>'
+            f'<main id="main"><div class="head"><h1>Before you launch</h1><p>Water readings, forecasts and official warnings for {n} supported North Carolina ramps, each with its source and time. '
+            f'Other ramps in <a href="/ramps">Find a Ramp</a> are not covered yet. This is not a live open/closed check.</p></div>'
+            f'<ul style="list-style:none;padding:0">{rows}</ul></main><script src="{PUBLIC_BASE}/byl.js" defer></script></body></html>')
 
 
 _CACHE = {}
 
 
-def resolve_request(path):
-    """(status, content type, body) for a /preview/before-you-launch path. The caller checks the preview cookie first.
-    Only the 79 pilot ramps resolve; anything else is 404."""
+def resolve_request(path, public=False):
+    """(status, content type, body) for a /preview/before-you-launch path (the caller checks the preview cookie first),
+    or, with public=True, a /before-you-launch path (the caller checks PUBLIC_BYL first).
+    Only the 79 supported ramps resolve; anything else is 404."""
     from pathlib import Path
-    sub = path[len(BASE):].strip("/")
+    base = PUBLIC_BASE if public else BASE
+    if not (path == base or path.startswith(base + "/")):
+        return 404, "", b""
+    sub = path[len(base):].strip("/")
     if sub in ("byl.css", "byl.js"):
         f = Path(__file__).resolve().parent / "preview/before-you-launch" / sub
         return 200, "text/css; charset=utf-8" if sub.endswith("css") else "text/javascript; charset=utf-8", f.read_bytes()
@@ -520,7 +567,7 @@ def resolve_request(path):
         byl_data.warm()
     sites, records = _CACHE["sites"], _CACHE["records"]
     if sub == "":
-        return 200, "text/html; charset=utf-8", index(sites, records)
+        return 200, "text/html; charset=utf-8", index(sites, records, public=public)
     if sub.endswith(".json"):
         sid = sub[:-5]
         if sid not in sites:
@@ -532,7 +579,7 @@ def resolve_request(path):
                                                                      "pending": d.get("pending") or []}, default=str)
     if sub not in sites or "/" in sub:
         return 404, "", b""
-    return 200, "text/html; charset=utf-8", render(sub, sites, records)
+    return 200, "text/html; charset=utf-8", render(sub, sites, records, public=public)
 
 
 # ---------- geographic locator (Ed t572u): where each reading comes from, drawn on official TIGER/Line water

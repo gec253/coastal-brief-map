@@ -2242,6 +2242,7 @@ import signature_helm  # noqa: E402  (Ed t529u preview /preview/helm; Ed t534u p
 import whats_biting  # noqa: E402  (private /reports preview; cookie-gated, not public)
 import byl_data  # noqa: E402
 import byl_page  # noqa: E402  (private /preview/before-you-launch, Phase 3B; cookie-gated, not public)
+import byl_public  # noqa: E402  (Ed t584u: /before-you-launch only when PUBLIC_BYL is on; inert otherwise)
 import ramp_statewide  # noqa: E402  (private /preview/ramps-statewide; cookie-gated, not public)
 import ramp_finder  # noqa: E402  (private /preview/ramps data preview; cookie-gated, not public)
 import freshwater  # noqa: E402
@@ -3561,6 +3562,8 @@ def public_sitemap_urls() -> list[str]:
         urls.append(SITE_ORIGIN + "/ramps")
     if launch_flags.ramp_map_public():
         urls.append(SITE_ORIGIN + "/ramps/map")
+    if byl_public.on():
+        urls += [SITE_ORIGIN + p for p in byl_public.sitemap_paths()]
     return urls
 
 
@@ -3882,6 +3885,9 @@ class Handler(SimpleHTTPRequestHandler):
         if (parsed.path in ("/ramps", "/ramps/", "/ramps.css", "/ramps.json")
                 or parsed.path.startswith("/ramps/")):
             return self._ramp_finder_public_route(parsed)
+        if byl_public.on() and byl_public.is_path(parsed.path):
+            # Public Before You Launch (Ed t584u). Not routed at all with PUBLIC_BYL off: the plain 404 below.
+            return self._byl_public_route(parsed)
         if parsed.path == "/preview/before-you-launch" or parsed.path.startswith("/preview/before-you-launch/"):
             # Private Before You Launch pages for the 79 pilot ramps (Ed t569u, Phase 3B). 404 without the preview cookie.
             return self._byl_route(parsed)
@@ -4576,6 +4582,8 @@ class Handler(SimpleHTTPRequestHandler):
             if status != 200:
                 return self.send_error(status, "not found")
             data = body.encode("utf-8") if isinstance(body, str) else body
+            if byl_public.on() and (ctype.startswith("text/html") or ctype.startswith("application/json")):
+                data = byl_public.decorate_ramps(path, ctype, data)
             return self._send_private(None, ctype, data, status, robots="index, follow")
         elif not launch_flags.ramps_routes_public():
             return self.send_error(404, "not found")
@@ -4585,6 +4593,8 @@ class Handler(SimpleHTTPRequestHandler):
         if status != 200:
             return self.send_error(status, "not found")
         data = body.encode("utf-8") if isinstance(body, str) else body
+        if byl_public.on() and (ctype.startswith("text/html") or ctype.startswith("application/json")):
+            data = byl_public.decorate_ramps(path, ctype, data)  # Ed t584u: wording + BYL entry points, flag on only
         return self._send_private(None, ctype, data, status, robots="index, follow")
 
     def _byl_route(self, parsed):
@@ -4600,6 +4610,42 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_error(status, "not found")
         data = body.encode("utf-8") if isinstance(body, str) else body
         return self._send_private(None, ctype, data, status, extra=[("Cache-Control", "no-store"), ("Vary", "Cookie")])
+
+    def _byl_public_route(self, parsed):
+        """Public Before You Launch, reached only with PUBLIC_BYL on. Never reads the preview cookie, never sets a
+        cookie, and uses its own cache keyed by public path, so preview responses cannot enter it or leave it.
+        Rate-limited per client; pending JSON is never cached; HTML is indexable, JSON and assets are not."""
+        path = parsed.path.rstrip("/") or byl_public.BASE
+        retry = self._rate_limit("byl-public", byl_public.PER_IP_LIMIT, byl_public.PER_IP_WINDOW)
+        if retry:
+            return self._send_rate_limited(retry)
+        is_json = path.endswith(".json")
+        key = path + ("" if is_json or path.endswith((".css", ".js")) else "|" + datetime.now(ZoneInfo("America/New_York")).date().isoformat())
+        hit = byl_public.CACHE.get(key)
+        if hit is None:
+            if is_json:
+                ok, retry = API_LIMITS.check("byl-assemble", byl_public.ASSEMBLE_LIMIT, byl_public.ASSEMBLE_WINDOW)
+                if not ok:
+                    return self._send_rate_limited(retry)
+            try:
+                status, ctype, body = byl_page.resolve_request(path, public=True)
+            except Exception as e:
+                sys.stderr.write("byl public error: %s\n" % type(e).__name__)
+                return self.send_error(503, "unavailable")
+            if status != 200:
+                return self.send_error(status, "not found")
+            data = body.encode("utf-8") if isinstance(body, str) else body
+            cc = byl_public.cache_control(path, ctype, data)
+            hit = (ctype, data, cc)
+            if cc:
+                byl_public.CACHE.put(key, hit, byl_public.ttl_for(cc))
+        ctype, data, cc = hit
+        robots = "index, follow" if ctype.startswith("text/html") else "noindex"
+        self._cache_header_sent = True
+        try:
+            return self._send_private(None, ctype, data, 200, extra=[("Cache-Control", cc or "no-store")], robots=robots)
+        finally:
+            self._cache_header_sent = False
 
     def _ramp_statewide_route(self, parsed):
         """Cookie-gated statewide Ramp Finder preview. 404 without the preview cookie. noindex, no-store."""
@@ -4673,7 +4719,7 @@ class Handler(SimpleHTTPRequestHandler):
         if not isinstance(data, (bytes, bytearray)) or not str(ctype).startswith("text/html"):
             return data
         path = urlparse(self.path or "/").path
-        if path.rstrip("/") == "/ramps/map" or path.startswith("/preview/before-you-launch"):
+        if path.rstrip("/") == "/ramps/map" or path.startswith("/preview/before-you-launch") or byl_public.is_path(path):
             return data  # the map is a full-screen app with its own header and Auto / Light / Dark control
         try:
             if nav_v2.page_key(path) is not None and nav_v2.active(self._preview_ok):
