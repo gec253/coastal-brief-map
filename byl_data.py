@@ -577,7 +577,7 @@ def _hist_job(f, st):
         val = usgs_hist(f)
         res = {"s": "ready", "val": val, "t": f.clock()}
     except Exception as e:
-        res = {"s": "failed", "why": "USGS did not return the history (%s)." % type(e).__name__, "t": f.clock()}
+        res = {"s": "failed", "why": "USGS did not return the history just now.", "t": f.clock()}
     with _HIST_LOCK:
         st.update(res, took=round(time.monotonic() - t0, 2), run=None)
     return res["s"]
