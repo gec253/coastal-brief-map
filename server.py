@@ -2240,6 +2240,7 @@ import theme_toggle  # noqa: E402  (site-wide Light / Dark / Auto theme system, 
 import nav_v2  # noqa: E402  (t453u masthead + nav v2; NAV_V2 env or preview cookie, default off)
 import signature_helm  # noqa: E402  (Ed t529u preview /preview/helm; Ed t534u public homepage / and /index.html)
 import whats_biting  # noqa: E402  (private /reports preview; cookie-gated, not public)
+import byl_data  # noqa: E402
 import byl_page  # noqa: E402  (private /preview/before-you-launch, Phase 3B; cookie-gated, not public)
 import ramp_statewide  # noqa: E402  (private /preview/ramps-statewide; cookie-gated, not public)
 import ramp_finder  # noqa: E402  (private /preview/ramps data preview; cookie-gated, not public)
@@ -5039,6 +5040,10 @@ def main():
     except Exception as e:
         sys.stderr.write("freshwater warmer failed to start: %s\n" % e)
     httpd = ThreadingHTTPServer((args.host, args.port), Handler)
+    try:   # BYL history cache warm: one background thread, once per process, never blocks boot or any route
+        byl_data.start_startup_warm(log=lambda m: sys.stderr.write(m + "\n"))
+    except Exception as e:
+        sys.stderr.write("byl history warm failed to start: %s\n" % e)
     print("Coastal Brief map at http://%s:%s/" % (args.host, args.port), flush=True)
     try:
         httpd.serve_forever()

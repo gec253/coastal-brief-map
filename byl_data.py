@@ -561,9 +561,107 @@ def soon(fn, wait):
 
 
 def warm(f=FETCH):
-    """Fill the shared station caches in the background (one USGS request serves every pilot page)."""
-    for fn in (lambda: usgs_batch(None, f), lambda: usgs_hist(f)):
-        _BG.submit(fn)
+    """Fill the shared current-readings cache in the background (one USGS request serves every pilot page)."""
+    _BG.submit(lambda: usgs_batch(None, f))
+
+
+# ---------- 14-day history: its own state, one shared request, one reused worker (Ed t581u)
+HIST_LIMIT = SOURCES["usgs_hist"]["timeout"]   # seconds a history request may take before the page says it is unavailable
+_HIST_LOCK = threading.Lock()
+_WARMED = []
+
+
+def _hist_job(f, st):
+    t0 = time.monotonic()
+    try:
+        val = usgs_hist(f)
+        res = {"s": "ready", "val": val, "t": f.clock()}
+    except Exception as e:
+        res = {"s": "failed", "why": "USGS did not return the history (%s)." % type(e).__name__, "t": f.clock()}
+    with _HIST_LOCK:
+        st.update(res, took=round(time.monotonic() - t0, 2), run=None)
+    return res["s"]
+
+
+def hist_status(f=FETCH, start=True, wait=0.0):
+    """hist_state() with an optional brief grace (seconds) so an almost-ready answer is not reported as loading."""
+    r = hist_state(f, start)
+    if r[0] == "loading" and wait:
+        with _HIST_LOCK:
+            run = f.__dict__.get("hist_state", {}).get("run")
+        if run is not None:
+            try:
+                run["fut"].result(timeout=wait)
+            except Exception:
+                pass
+            r = hist_state(f, False)
+    return r
+
+
+def hist_state(f=FETCH, start=True):
+    """Never blocks. ('ready', series) | ('loading', None) | ('failed', reason). A request is started at most once at a
+    time per fetcher and shared by every page; an expired or failed answer is retried (after the fetcher's backoff)."""
+    ttl, wait = SOURCES["usgs_hist"]["ttl"], SOURCES["usgs_hist"]["backoff"]
+    with _HIST_LOCK:
+        st = f.__dict__.setdefault("hist_state", {})
+        now = f.clock()
+        if st.get("s") == "ready" and now - st["t"] < ttl:
+            return "ready", st["val"]
+        run = st.get("run")
+        if run is not None and not run["fut"].done():
+            if time.monotonic() - run["t0"] > HIST_LIMIT:
+                return "failed", "USGS history did not arrive within %d seconds." % HIST_LIMIT
+            return "loading", None
+        if st.get("s") == "failed" and now - st["t"] < wait:
+            return "failed", st["why"]
+        if not start:
+            return "loading", None
+        st.pop("val", None)
+        st["s"] = "loading"
+        st["run"] = run = {"t0": time.monotonic()}
+        ex = st.get("ex") or st.setdefault("ex", ThreadPoolExecutor(max_workers=1, thread_name_prefix="byl-hist"))   # one worker per fetcher, reused
+        run["fut"] = ex.submit(_hist_job, f, st)
+        return "loading", None
+
+
+def hist_has_lake(site):
+    return any(c["publishable"] and c["source"] == "USGS" and c["type"] == "lake_elevation" for c in site["stations"])
+
+
+def startup_warm(f=FETCH, log=None):
+    """Once per process, from a background thread after the server starts: fetch the one shared P14D history request so
+    the first visitor after a deploy finds the lake charts ready. Never blocks boot or any route."""
+    log = log or (lambda m: None)
+    with _HIST_LOCK:
+        if _WARMED:
+            return False
+        _WARMED.append(time.time())
+    t0 = time.monotonic()
+    log("byl history warm: started (1 shared USGS P14D request, 3 lake gauges)")
+    hist_status(f)
+    with _HIST_LOCK:
+        run = f.__dict__.get("hist_state", {}).get("run")
+    fut = run and run["fut"]
+    out = "no request"
+    if fut is not None:
+        try:
+            out = fut.result(timeout=HIST_LIMIT + 5)
+        except Exception as e:
+            out = "error %s" % type(e).__name__
+    with _HIST_LOCK:
+        n = len(f.__dict__.get("hist_state", {}).get("val") or {})
+    log("byl history warm: %s in %.1fs (%d series)" % (out, time.monotonic() - t0, n))
+    return True
+
+
+def start_startup_warm(log=None):
+    """Start startup_warm on one daemon thread. Returns the thread, or None when it is switched off."""
+    import os
+    if os.environ.get("BYL_STARTUP_WARM", "1") == "0":
+        return None
+    th = threading.Thread(target=startup_warm, kwargs={"log": log}, name="byl-hist-warm", daemon=True)
+    th.start()
+    return th
 
 
 # ---------- assemble
@@ -586,7 +684,10 @@ def assemble(site_id, f=FETCH, now=None, sites=None, records=None, coastal=None,
     if z.get("decision") == "accepted":
         jobs["marine"] = lambda: marine_zone(z, now, f)
     withheld = None
+    hstate = {}
     if water_ok(site):
+        if hist_has_lake(site):
+            hist_status(f)   # start (or join) the shared 14-day request now, in parallel with the current readings
         guide = next((GUIDE.get(c["id"]) for c in site["stations"] if c["publishable"] and c["source"] == "USACE"), None)
 
         def usgs_cards():
@@ -595,7 +696,6 @@ def assemble(site_id, f=FETCH, now=None, sites=None, records=None, coastal=None,
                 series = usgs_batch(None, f)
             except SourceDown:
                 series = None
-            hist = None
             for c in publishable(site, "lake_elevation", "river_stage_flow", "water_temp", "downstream_river_flow"):
                 if c["source"] != "USGS":
                     continue
@@ -611,10 +711,18 @@ def assemble(site_id, f=FETCH, now=None, sites=None, records=None, coastal=None,
                         if guide is not None and card["param"] == "62614":
                             card.update(guide=guide, vs_guide=round(card["value"] - guide, 2),
                                         guide_note="Guide curve %.1f ft (USACE, same datum: USACE midnight values match this gauge's NGVD29 readings)." % guide)
-                        hist = hist if hist is not None else soon(lambda: usgs_hist(f), 3)
-                        h = (hist or {}).get((c["id"], card["param"]))
+                        hs, hv = hist_status(f, wait=0.3)
+                        h = (hv or {}).get((c["id"], card["param"])) if hs == "ready" else None
                         if h and len(h) > 8:
                             card["hist"] = [[t.isoformat(), v] for t, v in h]
+                        elif hs == "ready":
+                            card["hist_state"], card["hist_why"] = "failed", "USGS returned too few readings for this gauge to draw 14 days."
+                        else:
+                            card["hist_state"] = hs
+                            if hs == "failed":
+                                card["hist_why"] = hv
+                            else:
+                                hstate["loading"] = True
                     out.append(card)
                 elif c["type"] == "water_temp":
                     out.append(_usgs_card(key, "Water temperature", c, series, ("00010",), "°F", now, note="Measured at the gauge on the same water, not at the ramp.", conv=lambda v: v * 9 / 5 + 32))
@@ -670,6 +778,8 @@ def assemble(site_id, f=FETCH, now=None, sites=None, records=None, coastal=None,
             continue
         for c in (r if isinstance(r, list) else [r]):
             cards[c["key"]] = c
+    if hstate.get("loading"):
+        pending.append("usgs_hist")   # its own state: current readings are already shown; only the chart is still coming
     if hourly.get("h") and cards.get("forecast", {}).get("kind") in ("fcst", "stale"):
         cards["forecast"]["hourly"] = hourly["h"]
     lkg = sorted(u for u in f.lkg_used)

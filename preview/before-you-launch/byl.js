@@ -11,13 +11,30 @@
   var main=document.getElementById('main');if(!main||!main.dataset.id)return;
   function fail(){document.querySelectorAll('.skel').forEach(function(s){var l=s.querySelector('.lbl');s.outerHTML='<section class="card un"><div class="top"><span class="lbl">'+(l?l.textContent:'Reading')+'</span><span class="tag t-unav"><i class="g"></i>Unavailable</span></div><p>Readings could not be loaded. Check the official sources before you go.</p></section>'})}
   /* The server answers within about 9 s with what it has and lists slower sources as "pending"; those cards stay
-     Loading and the page asks again (up to 6 requests). Anything still missing after that becomes Unavailable. */
-  var tries=0;
-  function load(){tries++;var ctl=window.AbortController?new AbortController():null;var to=setTimeout(function(){if(ctl)ctl.abort()},20000);
-  fetch(location.pathname.replace(/\/$/,'')+'.json',{credentials:'same-origin',cache:'no-store',signal:ctl&&ctl.signal}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
-    clearTimeout(to);Object.keys(d.fragments||{}).forEach(function(k){var el=document.querySelector('[data-card="'+CSS.escape(k)+'"]');if(el)el.outerHTML=d.fragments[k]});
-    if(d.pending&&d.pending.length&&tries<6){setTimeout(load,2000);return}
-    fail();document.getElementById('live').textContent='Readings loaded.'}).catch(function(){clearTimeout(to);fail()})}
+     Loading and the page asks again (up to 6 requests). Anything still missing after that becomes Unavailable.
+     The 14-day chart has its own pending name, "usgs_hist". It never holds back current readings: once those are
+     shown the page asks again, for the chart only, every 3 s until it arrives, the server reports it unavailable, or
+     50 s have passed (the server's own limit is 45 s). Polling stops on page departure and while the tab is hidden. */
+  var tries=0,hpolls=0,hstart=0,HIST_MS=50000,timer=null,ctl=null,last='',gone=false,hq=false;
+  function stop(){gone=true;clearTimeout(timer);if(ctl)ctl.abort()}
+  function giveUp(){var p=document.querySelector('.chart-ph[data-hist="loading"]');if(p)p.textContent='The 14-day chart did not load in time. The current reading above is unaffected. Reload to try again.'}
+  function load(){if(gone)return;tries++;ask(false)}
+  function ask(histOnly){
+    hq=histOnly;clearTimeout(timer);ctl=window.AbortController?new AbortController():null;var c=ctl,to=setTimeout(function(){if(ctl)ctl.abort()},20000);
+    fetch(location.pathname.replace(/\/$/,'')+'.json',{credentials:'same-origin',cache:'no-store',signal:c&&c.signal}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
+      clearTimeout(to);if(gone)return;var fr=d.fragments||{};
+      Object.keys(fr).forEach(function(k){if(histOnly&&k!=='lake')return;if(k==='lake'&&fr[k]===last)return;if(k==='lake')last=fr[k];
+        var el=document.querySelector('[data-card="'+CSS.escape(k)+'"]');if(el)el.outerHTML=fr[k]});
+      var p=d.pending||[],base=p.filter(function(x){return x!=='usgs_hist'}).length>0,hist=p.indexOf('usgs_hist')>=0;
+      if(base&&tries<6){timer=setTimeout(load,2000);return}
+      if(base){fail();document.getElementById('live').textContent='Readings loaded.';return}
+      document.getElementById('live').textContent='Readings loaded.';
+      if(hist){hstart=hstart||Date.now();hpolls++;
+        if(Date.now()-hstart<HIST_MS){timer=setTimeout(function(){if(!gone&&!document.hidden)ask(true)},3000);return}
+        giveUp();return}
+      fail()}).catch(function(){clearTimeout(to);if(gone)return;if(histOnly){if(!(c&&c.signal&&c.signal.aborted&&document.hidden))giveUp();return}fail()})}
+  addEventListener('pagehide',stop);
+  document.addEventListener('visibilitychange',function(){if(document.hidden){clearTimeout(timer);if(hq&&ctl)ctl.abort()}else if(!gone&&hstart&&document.querySelector('.chart-ph[data-hist="loading"]')){hstart=Date.now();ask(true)}});
   load();
 })();
 /* Interactive charts (Ed t572u): drag, tap or use arrow keys on a chart to read the exact value and time

@@ -103,6 +103,15 @@ def spark_svg(pts, label, unit, W=300, H=64, cls="obs"):
             f'<text x="{W-8}" y="12" text-anchor="end">{max(vs):g}</text><text x="{W-8}" y="{H-19}" text-anchor="end">{min(vs):g}</text></svg>')
 
 
+def hist_ph(c):
+    """No 14-day series: say why. Loading is its own state (the page keeps asking); failed is Unavailable with the reason.
+    The current reading above is never affected."""
+    if c.get("hist_state") == "failed":
+        return ('<div class="chart-ph" data-hist="failed" role="status"><span class="tag t-unav"><i class="g"></i>Unavailable</span> '
+                f'14-day chart unavailable. {E(c.get("hist_why") or "")} The current reading above is unaffected. Reload to try again.</div>')
+    return '<div class="chart-ph" data-hist="loading" role="status">Loading the 14-day chart. The current reading above is already live.</div>'
+
+
 def lake_svg(hist, guide, datum, W=330, H=140):
     vs = [v for _, v in hist] + ([guide] if guide is not None else [])
     lo, hi = min(vs) - .3, max(vs) + .3
@@ -281,7 +290,7 @@ def card_html(c):
         dat = f'<span class="datum">{E(c["datum"])}</span>' if c.get("datum") and c.get("unit") == "ft" else ""
         body = f'<div class="val"><span class="big">{E(v)}<small>{E(c["unit"])}</small></span>{dat}{extra}</div>'
         if key == "lake":
-            body += lake_svg(c["hist"], c.get("guide"), c.get("datum") or "") if c.get("hist") else '<div class="chart-ph">14-day chart not loaded yet. Reload in a minute.</div>'
+            body += lake_svg(c["hist"], c.get("guide"), c.get("datum") or "") if c.get("hist") else hist_ph(c)
             if c.get("guide_note"):
                 body += f'<p class="note">The guide difference is {tag("comp")}. {E(c["guide_note"])} The guide curve is the operator’s seasonal target, not a safety line.</p>'
         elif c.get("spark"):

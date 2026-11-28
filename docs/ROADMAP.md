@@ -50,3 +50,6 @@ Phase 3 "Before You Launch" is in research and design planning only; no implemen
 
 ## Backlog: Deterministic regression-test maintenance (not started, awaiting Ed's authorization)
 Deterministic regression-test maintenance: use a frozen clock for date-dependent fixtures, and de-flake test_featured_home and the Falls guide test (test_freshwater guide_251_5). The 19 known unique failures on 3c3338f, 2ea7733 and 4722eb7 are outdated clock-dependent fixtures, environment-dependent tests (live observation, headless layout, missing pillow_heif) or intermittent tests; none is a known site defect. Do not start without approval.
+
+## Backlog: Radar place list (not started)
+Radar place list: Falls Lake coordinate sourced from Wikidata; replace with USGS GNIS. Found Nov 28, 2026 while building the Before You Launch map names (the radar place list puts Falls Lake at 36.0167, -78.7167; the USGS GNIS point is 35.9040, -78.3957). Not started; do not change the radar place list until Ed approves.
