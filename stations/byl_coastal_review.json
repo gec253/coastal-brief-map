@@ -508,10 +508,10 @@
      "direction": "E",
      "exposure": "harbor_inlet",
      "decision": "rejected",
-     "role": "preview_regional_reference",
+     "role": "regional_reference",
      "label": "Regional Wind Reference",
      "wind_only_distance_exception": true,
-     "reason": "More than 8 mi from the ramp. Authorized as a preview-only Regional Wind Reference when KNJM is not fresh (Ed t594u, wind only, this ramp and the other listed exception ramp only). Not an accepted Related station. Not used on public /before-you-launch pages. Not measured at the ramp."
+     "reason": "More than 8 mi from the ramp. Authorized as a Regional Wind Reference when KNJM is not fresh (Ed t594u, public activation Ed t599u, wind only, this ramp and the other listed exception ramp only). Not an accepted Related station. Not measured at the ramp."
     }
    ],
    "marine_zone": {
@@ -575,10 +575,10 @@
      "direction": "E",
      "exposure": "harbor_inlet",
      "decision": "rejected",
-     "role": "preview_regional_reference",
+     "role": "regional_reference",
      "label": "Regional Wind Reference",
      "wind_only_distance_exception": true,
-     "reason": "More than 8 mi from the ramp. Authorized as a preview-only Regional Wind Reference when KNJM is not fresh (Ed t594u, wind only, this ramp and the other listed exception ramp only). Not an accepted Related station. Not used on public /before-you-launch pages. Not measured at the ramp."
+     "reason": "More than 8 mi from the ramp. Authorized as a Regional Wind Reference when KNJM is not fresh (Ed t594u, public activation Ed t599u, wind only, this ramp and the other listed exception ramp only). Not an accepted Related station. Not measured at the ramp."
     }
    ],
    "marine_zone": {
@@ -1976,8 +1976,8 @@
   }
  ],
  "wind_distance_exceptions": {
-  "authorized": "Ed t594u",
-  "scope": "wind only, cookie-gated /preview/before-you-launch only, not public /before-you-launch",
+  "authorized": "Ed t594u, public activation Ed t599u",
+  "scope": "wind only, public /before-you-launch and cookie-gated /preview/before-you-launch, exactly the two ramps listed",
   "rule": "The 8-mile default assignment rule stays. This exception is documented and applied only for the two ramps listed. It is not extended to Shell Rock Landing, Willis Landing, Newport, or any other ramp without separate approval.",
   "ramps": {
    "baa-emerald-isle": {

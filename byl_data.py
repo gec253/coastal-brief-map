@@ -406,9 +406,10 @@ def accepted(rows, typ=None):
     return [x for x in rows or [] if x.get("decision") == "accepted" and (typ is None or x.get("type") == typ)]
 
 
-# Wind-only distance exception (Ed t594u). Cookie-gated preview only. Exactly these
-# two ramps. The 8-mile default stays everywhere else. Public /before-you-launch
-# pages never take this path (assemble(..., preview=False), the default).
+# Wind-only distance exception (Ed t594u; public activation Ed t599u). Exactly these
+# two ramps, on public /before-you-launch and on the cookie-gated preview. The
+# 8-mile default stays everywhere else. Other public BYL ramps keep wind_obs()
+# (90 min / 3 h) and do not use this allowlist.
 WIND_REFERENCE_EXCEPTION = {
     "baa-emerald-isle": {
         "primary_id": "KNJM", "primary_name": "Bogue Field MCALF",
@@ -438,9 +439,9 @@ def stale_after_s(kind, sid=None, source=None):
     """Seconds after which a preview-path reading of this kind is no longer fresh.
 
     Per-kind, then per station. KNJM air temperature keeps a 150-minute allowance;
-    KNJM wind does not inherit it. Public BYL pages do not use this helper
-    (they keep STALE['wind_obs'] = 90 min / 3 h). Regional and Wind Viewer
-    thresholds are unchanged.
+    KNJM wind does not inherit it. Used on the two exception ramps (public and
+    preview). Other public BYL ramps keep STALE['wind_obs'] = 90 min / 3 h.
+    Regional pages and Wind Viewer thresholds are unchanged.
     """
     if kind in ("airTemp", "air_temp") and sid == "KNJM":
         return KNJM_AIR_TEMP_FRESH_S
@@ -544,11 +545,12 @@ def _wind_fetch(st, now, f=FETCH, url=None):
 
 
 def select_preview_wind(site_id, primary, now, f=FETCH):
-    """Preview-only chain for the two exception ramps (Ed t594u).
+    """Wind chain for the two exception ramps (Ed t594u, public activation Ed t599u).
 
     KNJM is primary, fresh at 75 minutes. 8656483 is the regional reference,
     fresh at 45 minutes, fetched only when the primary is not fresh. The two
-    are never blended. Forecast is never a fallback. Public pages do not call this.
+    are never blended. Forecast is never a fallback. Only the allowlisted ramps
+    call this, on public and preview pages.
     """
     cfg = WIND_REFERENCE_EXCEPTION[site_id]
     key, label = "wind_obs", "Wind now (observed)"
@@ -825,7 +827,7 @@ def assemble(site_id, f=FETCH, now=None, sites=None, records=None, coastal=None,
     # Atmospheric and forecast instruments do not depend on the water class.
     w = accepted(cz.get("wind"))
     if w:
-        if preview and site_id in WIND_REFERENCE_EXCEPTION:
+        if site_id in WIND_REFERENCE_EXCEPTION:
             jobs["wind_obs"] = lambda: select_preview_wind(site_id, w[0], now, f)
         else:
             jobs["wind_obs"] = lambda: wind_obs(w[0], now, f)
