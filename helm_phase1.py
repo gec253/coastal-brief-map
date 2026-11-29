@@ -438,6 +438,27 @@ def _hours(hourly):
     return out
 
 
+def axis_ticks(data_max) -> list[int]:
+    """Evenly spaced y-axis ticks ending on a nice ceiling. Never a leftover odd max."""
+    m = max(float(data_max or 0), 0)
+    if m <= 10:
+        top, step = 10, 5
+    elif m < 15:
+        top, step = 15, 5
+    elif m < 20:
+        top, step = 20, 5
+    elif m < 25:
+        top, step = 25, 5
+    elif m < 30:
+        top, step = 30, 10
+    else:
+        top = int((m + 9) // 10) * 10
+        if top <= m:
+            top += 10
+        step = 10
+    return list(range(0, top + 1, step))
+
+
 def wind_tape_html(hourly) -> str:
     """Refined hourly forecast tape for the Phase 1 preview only.
 
@@ -463,18 +484,12 @@ def wind_tape_html(hourly) -> str:
 
     vals = [p[1] for p in plotted if p[1] is not None]
     gusts = [p[2] for p in plotted if p[2] is not None]
-    top = max(vals + gusts + [10])
-    # A little headroom, same idea as the existing bars, without stretching tall.
-    top = max(10, round(top * 1.12 + 0.5))
-    if top <= 15:
-        ticks = [0, 5, 10, top] if top > 10 else [0, 5, 10]
-    else:
-        ticks = [0, 10, 20] if top <= 25 else [0, 10, 20, 30]
-        if ticks[-1] < top:
-            ticks.append(top)
+    ticks = axis_ticks(max(vals + gusts + [0]))
+    top = ticks[-1]
 
-    W, H = 720, 122
-    left, right, plot_top, base = 30, 708, 22, 78
+    # Plot band is ~29% taller than the first Phase 2 tape (56 → 72 viewBox units).
+    W, H = 720, 150
+    left, right, plot_top, base = 50, 708, 26, 98
     plot_h = base - plot_top
     n = len(plotted)
     span = max(n - 1, 1)
@@ -497,7 +512,7 @@ def wind_tape_html(hourly) -> str:
             f'<text class="hp1-wt-tick" x="{left-5}" y="{f(y+3)}" text-anchor="end">{int(tv)}</text>'
         )
     grid.append(
-        f'<text class="hp1-wt-unit" x="4" y="12">MPH</text>'
+        f'<text class="hp1-wt-unit" x="{left-5}" y="{f(plot_top-8)}" text-anchor="end">MPH</text>'
     )
 
     # Sustained line, broken at missing hours (never drawn through a gap or as zero).
@@ -546,22 +561,22 @@ def wind_tape_html(hourly) -> str:
             f'fill="var(--carolina)" stroke="var(--p1)" stroke-width="1"/>'
         )
         # Speeds at every hour, slightly above the highest of sustained/gust.
-        label_y = min(y, Y(gust) if gust is not None else y) - 7
-        label_y = max(10, label_y)
+        label_y = min(y, Y(gust) if gust is not None else y) - 9
+        label_y = max(plot_top - 2, label_y)
         marks.append(
             f'<text class="hp1-wt-mph" x="{f(x)}" y="{f(label_y)}" text-anchor="middle">'
             f'{int(round(mph))}</text>'
         )
         if rot is not None:
             marks.append(
-                f'<g class="hp1-wt-arrow" transform="translate({f(x)},96) rotate({rot:g})">'
+                f'<g class="hp1-wt-arrow" transform="translate({f(x)},{f(base+18)}) rotate({rot:g})">'
                 f'<path d="M0 5.5 L0 -6.5 M-2.8 -2.8 L0 -6.5 L2.8 -2.8" fill="none" '
                 f'stroke="var(--ink)" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>'
                 f'</g>'
             )
         if i % 2 == 0 or i == n - 1:
             marks.append(
-                f'<text class="hp1-wt-hour" x="{f(x)}" y="118" text-anchor="middle">{_esc(when)}</text>'
+                f'<text class="hp1-wt-hour" x="{f(x)}" y="{f(base+40)}" text-anchor="middle">{_esc(when)}</text>'
             )
         from_lbl = "Calm" if calm or mph == 0 else (
             ("from " + str(d).strip().upper()) if arrow_rotation(d) is not None else "direction variable or not reported"
@@ -604,9 +619,13 @@ def wind_tape_html(hourly) -> str:
         "<tbody>" + "".join(table_rows) + "</tbody></table>"
     )
     note = (
-        '<p class="note hp1-wind-note"><span class="hp1-wind-tag">Forecast</span> '
-        "Carolina-blue marks are sustained wind (mph). Brass caps are gusts when "
-        "the forecast includes them. Arrows point <em>downwind</em>.</p>"
+        '<div class="hp1-wind-note">'
+        '<span class="hp1-wind-tag">Forecast</span>'
+        '<span class="hp1-wind-legend" aria-hidden="true">'
+        '<span class="hp1-wind-leg"><i class="hp1-wind-leg-s"></i> Sustained</span>'
+        '<span class="hp1-wind-leg"><i class="hp1-wind-leg-g"></i> Gust</span>'
+        '<span class="hp1-wind-leg"><i class="hp1-wind-leg-a"></i> Downwind</span>'
+        '</span></div>'
     )
     return '<div class="hp1-wind-wrap">' + note + svg + table + "</div>"
 
