@@ -2347,6 +2347,7 @@ import launch_flags  # noqa: E402  (default-off public launch flags; t425u)
 import theme_toggle  # noqa: E402  (site-wide Light / Dark / Auto theme system, Ed t468u)
 import nav_v2  # noqa: E402  (t453u masthead + nav v2; NAV_V2 env or preview cookie, default off)
 import signature_helm  # noqa: E402  (Ed t529u preview /preview/helm; Ed t534u public homepage / and /index.html)
+import helm_phase1  # noqa: E402  (Ed t605u preview /preview/helm-phase1; Phase 1 chrome only)
 import whats_biting  # noqa: E402  (private /reports preview; cookie-gated, not public)
 import byl_data  # noqa: E402
 import byl_page  # noqa: E402  (private /preview/before-you-launch, Phase 3B; cookie-gated, not public)
@@ -3770,6 +3771,7 @@ PREVIEW_HUB = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><met
 <a class="card" href="/preview/home"><b>Homepage (Ed's pick)</b><span>Classic Coastal Editorial masthead (A) with the Modern Coastal Magazine layout and the Bodie Island sunrise. Compare Cinematic and the other mastheads from the bar at the bottom.</span></a>
 <a class="card" href="/preview/identity"><b>Chartroom Folio</b><span>Visual identity sprint: stronger nameplate, conditions as one instrument panel, a slim credited photo strip after the readings, and one editorial card for saltwater and freshwater.</span></a>
 <a class="card" href="/preview/helm-tools"><b>Marine &amp; Water Tools</b><span>The approved Marine &amp; Water Tools section on Signature Helm (Find a Ramp, Tide Charts, Forecasts, Nautical Charts). Cookie-gated. The same section is on the public homepage.</span></a>
+<a class="card" href="/preview/helm-phase1"><b>Signature Helm · Phase 1</b><span>Shared masthead, navigation, typography and theme tokens (light and dark). Cookie-gated. The public homepage is unchanged.</span></a>
 <a class="card" href="/preview/intro?play=1"><b>Wave intro</b><span>Private signature intro over the public homepage. Plays on a new visit, not within 12 hours or from an in-site link. Use ?play=1 to review. Skip or press Escape.</span></a>
 <a class="card" href="/preview/home-heritage"><b>Homepage concept A · Heritage</b><span>Private sprint concept: Carolina maritime heritage, live instruments first.</span></a>
 <a class="card" href="/preview/home-editorial"><b>Homepage concept B · Editorial</b><span>Private sprint concept: magazine grid, photo-led, live instruments first.</span></a>
@@ -4035,6 +4037,9 @@ class Handler(SimpleHTTPRequestHandler):
             return self._send_private(None, "text/html; charset=utf-8", brief_preview.page(b).encode())
         if parsed.path == "/preview/masthead" or parsed.path == "/preview/masthead.css":
             return self._masthead_preview_route(parsed)
+        if parsed.path == helm_phase1.ROUTE or parsed.path.startswith(helm_phase1.ROUTE + "/"):
+            # Private Signature Helm Phase 1 chrome (Ed t605u). Cookie-gated. Public pages untouched.
+            return self._helm_phase1_route(parsed)
         if parsed.path in (signature_helm.ROUTE, signature_helm.TOOLS_ROUTE):
             return self._signature_helm_route(parsed)
         if parsed.path == "/preview/home" or parsed.path == "/preview/home.css" or parsed.path.startswith("/preview/home/photos/"):
@@ -4620,6 +4625,36 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def _helm_phase1_route(self, parsed):
+        """Cookie-gated Signature Helm Phase 1 chrome (Ed t605u). 404 without the preview cookie.
+        noindex, no-store, Vary: Cookie. Public "/", /wind, /radar and /before-you-launch are untouched."""
+        if not self._preview_ok():
+            return self.send_error(404, "not found")
+        extra = [("Cache-Control", "no-store"), ("Vary", "Cookie")]
+        path = parsed.path
+        if path == helm_phase1.CSS_HREF or path == helm_phase1.CSS_HREF + "/":
+            return self._send_private(helm_phase1.CSS_FILE, "text/css; charset=utf-8", extra=extra)
+        if path == helm_phase1.ROUTE or path == helm_phase1.ROUTE + "/":
+            q = parse_qs(parsed.query or "")
+            rid = (q.get("region") or [""])[0].strip()[:40] or None
+            try:
+                data = helm_phase1.home_page(rid)
+            except Exception as e:
+                sys.stderr.write("helm phase1 home failed: %s\n" % e)
+                return self.send_error(500, "preview failed")
+            return self._send_private(None, "text/html; charset=utf-8", data, extra=extra)
+        if path == helm_phase1.BYL_PREFIX or path.startswith(helm_phase1.BYL_PREFIX + "/"):
+            sub = path[len(helm_phase1.BYL_PREFIX):].strip("/")
+            try:
+                status, ctype, data = helm_phase1.byl_response(sub)
+            except Exception as e:
+                sys.stderr.write("helm phase1 byl failed: %s\n" % e)
+                return self.send_error(503, "unavailable")
+            if status != 200:
+                return self.send_error(status, "not found")
+            return self._send_private(None, ctype, data, status, extra=extra)
+        return self.send_error(404, "not found")
+
     def _signature_helm_route(self, parsed):
         """Signature Helm homepage (Ed t529u): cookie-gated private preview. 404 without the cookie,
         noindex (meta + X-Robots-Tag), no-store, Vary: Cookie. Public "/" is unchanged."""
@@ -4830,7 +4865,7 @@ class Handler(SimpleHTTPRequestHandler):
         if not isinstance(data, (bytes, bytearray)) or not str(ctype).startswith("text/html"):
             return data
         path = urlparse(self.path or "/").path
-        if path.rstrip("/") == "/ramps/map" or path.startswith("/preview/before-you-launch") or byl_public.is_path(path):
+        if path.rstrip("/") == "/ramps/map" or path.startswith("/preview/before-you-launch") or path.startswith(helm_phase1.ROUTE) or byl_public.is_path(path):
             return data  # the map is a full-screen app with its own header and Auto / Light / Dark control
         try:
             if nav_v2.page_key(path) is not None and nav_v2.active(self._preview_ok):

@@ -1,0 +1,186 @@
+/* Signature Helm Phase 1 (Ed t605u). Preview only: /preview/helm-phase1.
+   Tokens, typography, theme depth, and namespaced masthead/nav.
+   Does not restyle the instrument panel, tiles, wind strip, photo strip, or seas/swell. */
+
+/* Foundational tokens (Design Refinement 2). */
+:root{
+  --bg:#F6F1E7;--bg2:#EDE5D4;--ink:#0B2A3D;--ink2:#3E5868;--navy:#071C29;
+  --carolina:#1D5381;--carolina-deep:#0F3A5C;--brass:#C4A36A;--brass-ink:#7A5C24;
+  --hair:rgba(11,42,61,.14);--hdr1:#F6F1E7;--hdr2:#EAF1F4;--p1:#FFFDF8;--p2:#E3ECF2;
+  --cellbd:rgba(11,42,61,.16);
+  --obs:#1F6E4A;--pred:#1D5381;--fcst:#7A5C24;--rel:#5B3F8F;--comp:#3E5868;--stale:#8A4A00;--unav:#3E5868;
+  --haz:#8F1D16;--haz-bg:#FBEAE7;--adv:#7A4A00;--adv-bg:#F8EFD8;
+  --cta1:#1D5381;--cta2:#0B2A3D;--cta-ink:#fff;
+  --grid:rgba(11,42,61,.12);--hatch:rgba(11,42,61,.07);--bar:rgba(246,241,231,.97);
+  --focus:#1D5381;--panel:linear-gradient(180deg,#FFFDF8 0%,#F3EEE3 100%);
+  --page:linear-gradient(180deg,#F6F1E7 0%,#EFE8D8 48%,#E7F0F4 100%);
+  --radius:12px;
+  --hp1-bar:linear-gradient(180deg,var(--hdr1),var(--hdr2));
+}
+html[data-theme="dark"],html.dark,.dark{
+  --bg:#061722;--bg2:#0A2232;--ink:#F6F1E7;--ink2:#C5D4DA;--navy:#071C29;
+  --carolina:#8CC9EA;--carolina-deep:#1D5381;--brass-ink:#E0C48A;
+  --hair:rgba(196,163,106,.28);--hdr1:#071C29;--hdr2:#0C334C;--p1:#0F2F47;--p2:#071C29;
+  --cellbd:rgba(204,221,234,.22);
+  --obs:#9FE3C4;--pred:#B3DDF5;--fcst:#F2D28B;--rel:#D4C9F7;--comp:#C5D4DA;--stale:#FFC27A;--unav:#C5D4DA;
+  --haz:#FFB4AC;--haz-bg:#3A1714;--adv:#F2D28B;--adv-bg:#3A2A14;
+  --cta1:#8CC9EA;--cta2:#5FA9D6;--cta-ink:#071C29;
+  --grid:rgba(140,201,234,.18);--hatch:rgba(204,221,234,.07);--bar:rgba(7,28,41,.96);
+  --focus:#8CC9EA;--panel:linear-gradient(165deg,#0F2F47 0%,#0A2740 48%,#0C3A58 100%);
+  --page:linear-gradient(180deg,#061722 0%,#0A2740 42%,#0C3A58 100%);
+  --hp1-bar:linear-gradient(180deg,#071C29 0%,#0A2740 55%,#0C3A58 100%);
+}
+
+/* Page theme depth: gradient instead of a flat field. Existing content layout is unchanged. */
+html{background:var(--bg);color:var(--ink)}
+body{
+  background:var(--page);
+  background-attachment:fixed;
+  color:var(--ink);
+  font-family:"Source Sans 3",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  min-width:320px;
+}
+:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+
+
+/* Skip link: visually hidden until focused. Needed on BYL, which has no site skip CSS. */
+a.skip{
+  position:absolute;left:-999px;top:8px;background:var(--navy);color:#F6F1E7;
+  padding:10px 14px;border-radius:8px;z-index:40;text-decoration:none;
+  min-height:44px;display:inline-flex;align-items:center;
+}
+a.skip:focus,a.skip:focus-visible{left:8px}
+/* Preview flag */
+.hp1-flag{
+  display:flex;align-items:center;gap:8px;padding:7px 12px;
+  background:repeating-linear-gradient(135deg,#F2D28B 0 11px,#EBC672 11px 22px);
+  color:#071C29;border-bottom:1px solid #7A5C24;font-size:12.5px;line-height:1.3;
+}
+.hp1-flag b{
+  font:600 12px "Barlow Condensed",sans-serif;letter-spacing:.14em;text-transform:uppercase;
+  border:1.5px solid #071C29;border-radius:3px;padding:1px 5px;white-space:nowrap;background:#F2D28B;
+}
+
+/* Masthead: never wrap or overlap at 375 / 390 / 430. */
+.hp1-mast{
+  background:var(--hp1-bar);
+  border-bottom:1px solid var(--brass);
+  position:sticky;top:0;z-index:8;
+  color:var(--ink);
+}
+.hp1-mast-in{
+  display:flex;align-items:center;flex-wrap:nowrap;gap:8px;
+  padding:6px 10px;min-height:56px;max-width:1360px;margin:0 auto;
+}
+.hp1-brand{
+  display:flex;align-items:center;gap:8px;flex:0 0 auto;text-decoration:none;color:inherit;min-width:0;
+  min-height:44px;
+}
+.hp1-brand img{
+  width:32px;height:32px;flex:none;border-radius:7px;
+}
+.hp1-wm{min-width:0;line-height:1.05}
+.hp1-wm b{
+  display:block;font:600 16.5px/1.05 "Fraunces",Georgia,serif;
+  white-space:nowrap;letter-spacing:0;
+}
+.hp1-wm i{
+  display:block;font:italic 500 10.5px/1.2 "Fraunces",Georgia,serif;
+  color:var(--brass-ink);white-space:nowrap;letter-spacing:.01em;
+}
+.hp1-tools{display:flex;align-items:center;gap:4px;flex:none;margin-left:auto}
+.hp1-vis{
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+  clip:rect(0,0,0,0);white-space:nowrap;border:0;
+}
+
+/* Icon buttons: theme (compact) and Menu. 44 px targets. */
+.hp1-allnav{position:relative}
+.hp1-allnav > summary,
+.hp1-theme-wrap > summary{
+  min-width:44px;min-height:44px;width:44px;
+  display:inline-flex;align-items:center;justify-content:center;
+  border:1px solid var(--hair);border-radius:99px;padding:0;color:var(--ink2);
+  list-style:none;cursor:pointer;background:transparent;position:relative;
+}
+.hp1-allnav > summary::-webkit-details-marker,
+.hp1-theme-wrap > summary::-webkit-details-marker{display:none}
+.hp1-ico{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+.hp1-wide{display:none}
+
+.hp1-allnav ul{
+  display:none;position:absolute;right:0;top:calc(100% + 4px);min-width:240px;max-height:min(70vh, 520px);
+  overflow:auto;background:var(--p1);border:1px solid var(--cellbd);border-radius:10px;padding:6px;z-index:9;
+  list-style:none;box-shadow:0 10px 28px rgba(7,28,41,.18);
+}
+.hp1-allnav[open] ul{display:block}
+.hp1-allnav a,
+.hp1-allnav button{
+  display:flex;align-items:center;min-height:44px;padding:0 10px;text-decoration:none;border-radius:8px;
+  font:600 13px "Barlow Condensed",sans-serif;letter-spacing:.08em;text-transform:uppercase;
+  width:100%;text-align:left;color:inherit;background:none;border:0;cursor:pointer;
+}
+.hp1-allnav a:hover,
+.hp1-allnav button:hover{background:color-mix(in srgb,var(--carolina) 10%,transparent)}
+.hp1-allnav a[aria-current="page"]{box-shadow:inset 3px 0 0 var(--brass)}
+
+/* Homepage theme: compact control on small screens, full Light/Dark/Auto from 700 px. */
+.hp1-theme-lg{display:none}
+.hp1-theme-sm{display:inline-flex;flex:none}
+
+/* BYL existing Light/Dark/Auto group: compact disclosure on small screens. */
+.hp1-theme-wrap{position:relative;flex:none}
+.hp1-theme-wrap .th{
+  display:none;position:absolute;right:0;top:calc(100% + 4px);z-index:9;
+  flex-direction:column;align-items:stretch;gap:4px;min-width:140px;
+  padding:6px;background:var(--p1);border:1px solid var(--cellbd);border-radius:10px;
+}
+.hp1-theme-wrap[open] .th{display:flex}
+.hp1-mast .th button{
+  min-width:44px;min-height:44px;font:600 13px "Barlow Condensed",sans-serif;
+  letter-spacing:.06em;text-transform:uppercase;border:1px solid currentColor;border-radius:8px;
+  background:transparent;color:inherit;padding:0 10px;cursor:pointer;width:100%;text-align:left;
+}
+.hp1-mast .th button[aria-pressed="true"]{background:var(--ink);color:var(--p1)}
+html[data-theme="dark"] .hp1-mast .th button[aria-pressed="true"],
+html.dark .hp1-mast .th button[aria-pressed="true"]{background:var(--ink);color:#071C29}
+
+@media (min-width:430px){
+  .hp1-wm b{font-size:17.5px}
+  .hp1-wm i{font-size:11.5px}
+}
+@media (min-width:700px){
+  .hp1-wm b{font-size:20px}
+  .hp1-wm i{font-size:12.5px}
+  .hp1-allnav > summary,
+  .hp1-theme-wrap > summary{width:auto;padding:0 12px;gap:6px}
+  .hp1-vis-wide{
+    position:static;width:auto;height:auto;margin:0;overflow:visible;clip:auto;
+    font:600 12px "Barlow Condensed",sans-serif;letter-spacing:.1em;text-transform:uppercase;
+  }
+  .hp1-theme-sm{display:none}
+  .hp1-theme-lg{display:inline-flex}
+  .hp1-theme-wrap > summary{display:none}
+  .hp1-theme-wrap .th,
+  .hp1-theme-wrap[open] .th{
+    display:flex;flex-direction:row;position:static;min-width:0;padding:0;
+    background:none;border:0;box-shadow:none;gap:4px;
+  }
+  .hp1-mast .th button{width:auto;padding:0 8px}
+}
+@media (min-width:1100px){
+  .hp1-mast-in{padding:8px 32px;min-height:60px}
+  .hp1-wide{display:flex;align-items:center;gap:2px;flex:none}
+  .hp1-wide a{
+    min-height:44px;display:inline-flex;align-items:center;padding:0 10px;text-decoration:none;
+    font:600 13px "Barlow Condensed",sans-serif;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--ink2);border-radius:8px;white-space:nowrap;
+  }
+  .hp1-wide a[aria-current="page"]{color:var(--ink);box-shadow:inset 0 -2px 0 var(--brass)}
+}
+
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+}
