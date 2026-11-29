@@ -221,3 +221,190 @@ html.dark .hp1-mast .th button[aria-pressed="true"]{background:var(--ink);color:
 @media (prefers-reduced-motion:reduce){
   .hp1-wind-tape .cur{transition:none!important}
 }
+
+/* -------------------------------------------------------------------------
+   Phase 3 (Ed t609u): integrated instrument panel, two-lane seas and swell,
+   compact tool tiles, and a thin credited photo strip. Preview homepage only.
+   ------------------------------------------------------------------------- */
+
+.hp1-flag{flex-wrap:wrap}
+
+/* One instrument panel, not a stack of loose weather cards. */
+.hp3-panel{
+  background:var(--panel);
+  border:1px solid var(--cellbd);
+  border-top:3px solid var(--brass);
+  border-radius:14px;
+  overflow:hidden;
+  position:relative;
+  margin:8px 0 0;
+}
+.hp3-panel::before{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.28;
+  background:
+    repeating-linear-gradient(0deg,transparent,transparent 11px,var(--grid) 11px,var(--grid) 12px),
+    repeating-linear-gradient(90deg,transparent,transparent 11px,var(--grid) 11px,var(--grid) 12px);
+}
+.hp3-panel > *{position:relative;z-index:1}
+.hp3-zones{display:grid;grid-template-columns:1fr;gap:0}
+.hp3-zone{padding:12px 14px 14px;min-width:0}
+.hp3-zone + .hp3-zone{border-top:1px solid var(--hair)}
+.hp3-zone-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.hp3-zone-h .kicker{
+  margin:0;font:600 11px "Barlow Condensed",sans-serif;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--ink2);
+}
+.hp3-tag{
+  font:600 10px "Barlow Condensed",sans-serif;letter-spacing:.1em;text-transform:uppercase;
+  border:1px solid currentColor;border-radius:999px;padding:1px 7px;white-space:nowrap;
+}
+.hp3-tag.t-obs{color:var(--obs)}
+.hp3-tag.t-pred{color:var(--pred)}
+.hp3-tag.t-fcst{color:var(--fcst)}
+.hp3-tag.t-comp{color:var(--comp)}
+.hp3-zone .dial-wrap,.hp3-zone .dial-box{margin:0}
+.hp3-zone .dial{width:min(140px,42vw);height:auto;max-width:100%}
+.hp3-wind .dial-box{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.hp3-wind .dial-read .big{font:600 44px/1 "Barlow Condensed",sans-serif}
+.hp3-wind .src,.hp3-zone .src,.hp3-kv,.hp3-zone .note,.hp3-zone .sub,.hp3-zone .gs{
+  font-size:12.5px;line-height:1.4;color:var(--ink2);margin:6px 0 0;
+}
+.hp3-kv{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px}
+.hp3-kv-unav,.hp3-sv-unav{color:var(--unav);font-style:italic}
+.hp3-zone .num,.hp3-zone .tnum{margin:0}
+.hp3-water .num,.hp3-water .offr{display:inline;vertical-align:baseline}
+
+/* Two-lane seas and swell. */
+.hp3-seas-viz{display:block;width:100%;height:auto;max-width:100%;overflow:visible}
+.hp3-seas-viz .hp3-sv-unit,.hp3-seas-viz .hp3-sv-tick{
+  font:600 10px "Barlow Condensed",sans-serif;letter-spacing:.08em;fill:var(--ink2);
+}
+.hp3-seas-viz .hp3-sv-axis{stroke:var(--grid);stroke-width:1}
+.hp3-seas-viz .hp3-sv-lab{font:600 11px "Barlow Condensed",sans-serif}
+.hp3-seas-viz .hp3-sv-seas{stroke:var(--ink);stroke-width:7;stroke-linecap:round;fill:none}
+.hp3-seas-viz .hp3-sv-seas-cap{fill:var(--ink)}
+.hp3-seas-viz .hp3-sv-seas-lab{fill:var(--ink)}
+.hp3-seas-viz .hp3-sv-swell{stroke:var(--carolina);stroke-width:7;stroke-linecap:round;fill:none}
+.hp3-seas-viz .hp3-sv-swell-cap{fill:var(--carolina)}
+.hp3-seas-viz .hp3-sv-swell-lab{fill:var(--carolina)}
+.hp3-seas-viz .hp3-sv-unav{fill:var(--unav);font:italic 11px "Source Sans 3",sans-serif}
+
+.hp3-ribbon{padding:4px 10px 12px;border-top:1px solid var(--hair);min-width:0}
+.hp3-ribbon .ribbon{margin:0;width:100%}
+.hp3-ribbon svg{display:block;width:100%;height:auto;max-height:88px}
+.hp3-panel .ledger{
+  display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;
+  padding:10px 14px 14px;border-top:1px solid var(--hair);margin:0;
+}
+.hp3-panel .led{min-width:0}
+.hp3-panel .led .lk{display:block;font:600 10px "Barlow Condensed",sans-serif;letter-spacing:.1em;color:var(--ink2)}
+.hp3-panel .led b{font-size:15px}
+.hp3-panel .led .ls{display:block;font-size:11.5px;color:var(--ink2);line-height:1.35}
+
+@media (min-width:820px){
+  .hp3-zones{grid-template-columns:1fr 1fr}
+  .hp3-zone + .hp3-zone{border-top:none}
+  .hp3-zone:nth-child(odd){border-right:1px solid var(--hair)}
+  .hp3-zone:nth-child(n+3){border-top:1px solid var(--hair)}
+  .hp3-panel .ledger{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media (max-width:430px){
+  .hp3-wind .dial-read .big{font-size:40px}
+  .hp3-zone{padding:10px 12px 12px}
+  .hp3-panel .ledger{grid-template-columns:1fr}
+}
+
+/* Thin credited photo strip beneath the helm. Credit sits under the frame, never on the image.
+   Overrides public .strip{height:88px;overflow:hidden} which would clip the figcaption. */
+html[data-helm-phase3] figure.strip.hp3-strip,
+figure.strip.hp3-strip{
+  display:flex !important;
+  flex-direction:column !important;
+  height:auto !important;
+  max-height:none !important;
+  overflow:visible !important;
+  margin:12px 0 0 !important;
+  border-radius:10px;
+  border:1px solid var(--cellbd);
+  background:var(--p2);
+}
+.hp3-strip-media{
+  display:flex;width:100%;height:88px;overflow:hidden;
+  border-radius:10px 10px 0 0;flex:0 0 auto;
+}
+.hp3-strip-media picture,.hp3-strip-media img{
+  display:block;width:50%;height:88px;object-fit:cover;object-position:50% 75%;
+  margin:0;float:none;
+}
+.hp3-strip[data-hp3-strip="fresh"] .hp3-strip-media picture,
+.hp3-strip[data-hp3-strip="fresh"] .hp3-strip-media img,
+.hp3-strip.one .hp3-strip-media picture,
+.hp3-strip.one .hp3-strip-media img{
+  width:100%;object-position:50% 50%;
+}
+.hp3-strip-cap,.hp3-strip figcaption{
+  display:block !important;margin:0;padding:6px 10px 7px;
+  font-size:11.5px;line-height:1.35;color:var(--ink2);background:var(--p1);
+  border-top:1px solid var(--hair);flex:0 0 auto;
+}
+@media (min-width:640px){
+  .hp3-strip-media,.hp3-strip-media picture,.hp3-strip-media img{height:112px}
+}
+
+/* Four compact tiles + three-up entry points. */
+.hp3-quay{margin:16px 0 8px;padding:0}
+.hp3-quay > .kicker{
+  margin:0 0 2px;font:600 11px "Barlow Condensed",sans-serif;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--ink2);
+}
+.hp3-quay .mwt-h{
+  margin:0 0 10px;font:600 28px/1.1 "Fraunces","Source Serif 4",Georgia,serif;color:var(--ink);
+}
+.hp3-quay-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hp3-qcard{
+  display:flex;flex-direction:column;align-items:flex-start;gap:4px;
+  min-width:0;min-height:44px;padding:10px 12px 12px;
+  text-decoration:none;color:inherit;
+  background:var(--p1);border:1px solid var(--cellbd);border-radius:12px;
+  border-top:3px solid var(--brass);
+}
+.hp3-qcard h3{
+  margin:0;font:600 16px/1.2 "Source Sans 3",sans-serif;color:var(--ink);
+}
+.hp3-qcard .hp3-go{font-size:12.5px;color:var(--ink2)}
+.hp3-ico{
+  width:28px;height:28px;flex:0 0 auto;
+  stroke:var(--carolina);fill:none;stroke-width:1.6;
+}
+.hp3-tools-pri{display:grid;grid-template-columns:1fr;gap:8px;margin-top:10px}
+.hp3-t3{
+  display:flex;align-items:center;gap:10px;min-width:0;min-height:44px;
+  padding:8px 12px;text-decoration:none;color:inherit;
+  background:var(--p1);border:1px solid var(--cellbd);border-radius:12px;
+}
+.hp3-t3 b{display:block;font:600 15px/1.2 "Source Sans 3",sans-serif}
+.hp3-t3 span span{display:block;font-size:12.5px;color:var(--ink2)}
+.hp3-more{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:10px;padding:0 2px 4px}
+.hp3-more a{color:var(--carolina);font-weight:600;min-height:44px;display:inline-flex;align-items:center}
+@media (min-width:820px){
+  .hp3-quay-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .hp3-tools-pri{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:430px){
+  .hp3-qcard h3{font-size:15px}
+  .hp3-quay .mwt-h{font-size:24px}
+}
+
+/* Editorial continuation: less card chrome, keep every section. */
+html[data-helm-phase3] .chapter .chap{
+  font:600 28px/1.15 "Fraunces","Source Serif 4",Georgia,serif;
+  margin:18px 0 10px;
+}
+html[data-helm-phase3] .phrase{
+  margin:16px 0 0;font:italic 18px/1.45 "Fraunces",Georgia,serif;color:var(--ink2);
+  text-align:center;
+}
+
+@media (prefers-reduced-motion:reduce){
+  .hp3-qcard,.hp3-t3,.hp3-strip{transition:none!important}
+}

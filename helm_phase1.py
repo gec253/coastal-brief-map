@@ -321,13 +321,18 @@ def _mark_html(data: bytes) -> bytes:
     return data
 
 
-def _flag() -> bytes:
+def _flag(*, phase: str = "1") -> bytes:
+    if phase == "3":
+        return (
+            b'<p class="hp1-flag"><b>Private preview</b> Signature Helm Phase 3 '
+            b"\xc2\xb7 integrated instrument panel, seas and swell, tools and photo strip. "
+            b"Not public.</p>"
+        )
     return (
         b'<p class="hp1-flag"><b>Private preview</b> Signature Helm Phase 1 '
         b"\xc2\xb7 shared masthead, navigation, typography and theme tokens. "
         b"Not public. The instrument panel is unchanged.</p>"
     )
-
 
 def _ensure_skip(data: bytes, target: bytes = b"#main") -> bytes:
     if b'class="skip"' in data:
@@ -692,11 +697,12 @@ def apply_home(data: bytes, rid: str) -> bytes:
         home_href=_home_href(rid) if rid else ROUTE,
         feedback_html=fb,
     ).encode("utf-8")
-    data = data[:i] + _flag() + mh + data[j:]
+    data = data[:i] + _flag(phase="3") + mh + data[j:]
     data = _inject_head(data)
     data = _mark_html(data)
     data = _rewrite_home_links(data)
     data = _ensure_skip(data, b"#helm")
+    data = apply_phase3(data, rid)
     return data
 
 
@@ -772,3 +778,680 @@ def byl_response(sub: str) -> tuple[int, str, bytes]:
     elif str(ctype).startswith("application/json"):
         data = upgrade_byl_json(data)
     return status, ctype, data
+
+
+# --- Phase 3: integrated homepage (Ed t609u, preview only) ---
+
+def _balanced_s(s: str, start: int, tag: str) -> int:
+    """Index just after the closing tag that balances the opener at start."""
+    open_t, close_t = "<" + tag, "</" + tag + ">"
+    i = s.find(open_t, start)
+    if i < 0:
+        return -1
+    depth, k = 0, i
+    while True:
+        o = s.find(open_t, k + 1)
+        c = s.find(close_t, k + 1)
+        if c < 0:
+            return -1
+        if 0 <= o < c:
+            depth += 1
+            k = o
+            continue
+        if depth == 0:
+            return c + len(close_t)
+        depth -= 1
+        k = c
+
+
+def _open_by_class(s: str, tag: str, cls: str, start: int = 0) -> int:
+    pat = re.compile(
+        r"<%s\b[^>]*\bclass=\"[^\"]*\b%s\b[^\"]*\"" % (tag, re.escape(cls)),
+        re.I,
+    )
+    m = pat.search(s, start)
+    return m.start() if m else -1
+
+
+def _slice_by_class(s: str, tag: str, cls: str, start: int = 0) -> tuple[int, int, str]:
+    i = _open_by_class(s, tag, cls, start)
+    if i < 0:
+        return -1, -1, ""
+    j = _balanced_s(s, i, tag)
+    if j < 0:
+        return -1, -1, ""
+    return i, j, s[i:j]
+
+
+def _inner(html: str) -> str:
+    a = html.find(">")
+    if a < 0:
+        return html
+    # strip matching close
+    close = html.rfind("<")
+    return html[a + 1 : close]
+
+
+def _attr_class(html: str) -> str:
+    m = re.search(r"\bclass=\"([^\"]*)\"", html)
+    return m.group(1) if m else ""
+
+
+def _fmt_ft(v: float | None) -> str:
+    if v is None:
+        return ""
+    s = ("%.2f" % v).rstrip("0").rstrip(".")
+    return s or "0"
+
+
+def _parse_leading_ft(text: str) -> float | None:
+    m = re.search(
+        r"(?<![A-Za-z0-9.])(\d+(?:\.\d+)?)\s*(?:<small>\s*)?ft\b",
+        text,
+        re.I,
+    )
+    if not m:
+        return None
+    try:
+        return float(m.group(1))
+    except ValueError:
+        return None
+
+
+def _parse_period(text: str) -> str:
+    m = re.search(r"(\d+(?:\.\d+)?)\s*s\b", text, re.I)
+    return ("%s s" % m.group(1)) if m else ""
+
+
+def _parse_from(text: str) -> str:
+    m = re.search(r"\bfrom\s+([A-Z]{1,3}|[A-Za-z][A-Za-z\-]+(?:\s+[A-Za-z]+)?)", text)
+    return ("from %s" % m.group(1)) if m else ""
+
+
+def _looks_unavailable(text: str) -> bool:
+    t = re.sub(r"<[^>]+>", " ", text)
+    t = re.sub(r"\s+", " ", t).strip().lower()
+    if not t:
+        return True
+    return any(
+        k in t
+        for k in (
+            "unavailable",
+            "not reported",
+            "not available",
+            "no swell",
+            "off-line",
+            "offline",
+            "no reading",
+        )
+    ) or t in ("—", "–", "-", "n/a")
+
+
+def _nice_feet_max(vals: list[float]) -> float:
+    """Shared scale for available heights only. Never a fake zero maximum."""
+    present = [v for v in vals if v is not None and v > 0]
+    if not present:
+        return 0
+    m = max(present)
+    for top in (1, 2, 3, 4, 6, 8, 10, 12, 16, 20, 24, 30):
+        if m <= top:
+            return float(top)
+    return float(int(m) + 2)
+
+
+def seas_lanes_html(
+    *,
+    seas_ft: float | None,
+    seas_detail: str,
+    swell_ft: float | None,
+    swell_detail: str,
+    src: str,
+    kind: str = "Observed",
+    note: str = "",
+) -> str:
+    """Two-lane seas and swell visualization. Missing lanes are unavailable, never zero."""
+    top = _nice_feet_max([seas_ft, swell_ft])
+    x0, x1, y_seas, y_swell = 16.0, 310.0, 28.0, 56.0
+
+    def _bar(val: float | None, y: float, label: str, cls: str) -> str:
+        if val is None or top <= 0:
+            return (
+                '<text x="16" y="%.1f" class="hp3-sv-lab hp3-sv-unav">%s unavailable</text>'
+                % (y - 8, html.escape(label, False))
+            )
+        x = x0 + (max(val, 0) / top) * (x1 - x0)
+        return (
+            '<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" class="%s" />'
+            '<circle cx="%.1f" cy="%.1f" r="5.5" class="%s-cap" />'
+            '<text x="16" y="%.1f" class="hp3-sv-lab %s-lab">%s %s</text>'
+            % (x0, y, x, y, cls, x, y, cls, y - 8, cls, html.escape(label, False), html.escape(_fmt_ft(val), False))
+        )
+
+    ticks = []
+    if top > 0:
+        n = 3 if top in (3, 6, 12) else (4 if top >= 4 else 2)
+        step = top / n
+        for i in range(n + 1):
+            v = i * step
+            x = x0 + (v / top) * (x1 - x0)
+            ticks.append(
+                '<text x="%.1f" y="84" text-anchor="middle" class="hp3-sv-tick">%s</text>'
+                % (x, _fmt_ft(v))
+            )
+    axis = (
+        '<text x="0" y="12" class="hp3-sv-unit">FEET</text>'
+        '<line x1="16" y1="72" x2="310" y2="72" class="hp3-sv-axis" />'
+        + "".join(ticks)
+    )
+    parts = []
+    seas_txt = "seas %s feet" % _fmt_ft(seas_ft) if seas_ft is not None else "seas unavailable"
+    swell_txt = "swell %s feet" % _fmt_ft(swell_ft) if swell_ft is not None else "swell unavailable"
+    aria = "%s %s and %s. Seas and swell are separate measurements." % (kind, seas_txt, swell_txt)
+    kv = []
+    if seas_detail:
+        kv.append('<div class="hp3-kv"><span>%s</span></div>' % seas_detail)
+    elif seas_ft is not None:
+        kv.append('<div class="hp3-kv"><span>Seas %s ft</span></div>' % html.escape(_fmt_ft(seas_ft)))
+    else:
+        kv.append('<div class="hp3-kv hp3-kv-unav"><span>Seas unavailable</span></div>')
+    if swell_detail:
+        kv.append('<div class="hp3-kv" id="swell-in-seas"><span>%s</span></div>' % swell_detail)
+    elif swell_ft is not None:
+        kv.append(
+            '<div class="hp3-kv" id="swell-in-seas"><span>Swell %s ft</span></div>'
+            % html.escape(_fmt_ft(swell_ft))
+        )
+    else:
+        kv.append('<div class="hp3-kv hp3-kv-unav" id="swell-in-seas"><span>Swell unavailable</span></div>')
+    if note:
+        kv.append('<p class="note">%s</p>' % note)
+    src_html = ('<p class="src">%s</p>' % src) if src else ""
+    tag_cls = "t-obs" if kind.lower().startswith("obs") else (
+        "t-fcst" if "forecast" in kind.lower() else "t-pred"
+    )
+    return (
+        '<article class="hp3-zone hp3-seas" role="group" aria-label="Seas and swell">'
+        '<div class="hp3-zone-h"><p class="kicker">Seas and swell</p>'
+        '<span class="hp3-tag %s">%s</span></div>'
+        '<svg class="hp3-seas-viz" viewBox="0 0 320 90" width="100%%" height="90" role="img" aria-label="%s">'
+        "%s%s%s</svg>%s%s</article>"
+        % (
+            tag_cls,
+            html.escape(kind, False),
+            html.escape(aria, False),
+            axis,
+            _bar(seas_ft, y_seas, "SEAS", "hp3-sv-seas"),
+            _bar(swell_ft, y_swell, "SWELL", "hp3-sv-swell"),
+            "".join(kv),
+            src_html,
+        )
+    )
+
+
+def _rewrite_seas_cell(seas_html: str) -> str:
+    """Turn the existing seas cell into two lanes using only values already in the markup."""
+    kind = "Observed"
+    if re.search(r"\bfcst\b|\bFORECAST\b", seas_html):
+        kind = "Forecast"
+    elif re.search(r"\bpred\b|\bPREDICTED\b", seas_html):
+        kind = "Predicted"
+    num_m = re.search(r'<p class="num[^"]*">([\s\S]*?)</p>', seas_html)
+    sub_m = re.search(r'<p class="sub"[^>]*>([\s\S]*?)</p>', seas_html)
+    note_m = re.search(r'<p class="note"[^>]*>([\s\S]*?)</p>', seas_html)
+    swell_m = re.search(
+        r'<(?:p|div)[^>]*\bid="swell-in-seas"[^>]*>([\s\S]*?)</(?:p|div)>'
+        r'|<(?:p|div)[^>]*\bclass="[^"]*\bswell\b[^"]*"[^>]*>([\s\S]*?)</(?:p|div)>',
+        seas_html,
+    )
+    srcs = re.findall(r'<p class="src"[^>]*>([\s\S]*?)</p>', seas_html)
+    num_html = num_m.group(1) if num_m else ""
+    seas_ft = None if _looks_unavailable(num_html) else _parse_leading_ft(num_html)
+    if seas_ft is None and num_html and not _looks_unavailable(num_html):
+        # Numeric cell without a unit still counts if it is clearly a height.
+        m = re.search(r"(\d+(?:\.\d+)?)", num_html)
+        if m and "off" not in _attr_class(seas_html).split():
+            # Only accept when the unit ft is in the same cell number.
+            seas_ft = None
+    seas_detail_raw = ""
+    bits = []
+    if seas_ft is not None:
+        bits.append("Seas %s ft" % _fmt_ft(seas_ft))
+    if sub_m:
+        sub_txt = re.sub(r"\s+", " ", sub_m.group(1)).strip()
+        sub_plain = re.sub(r"<[^>]+>", "", sub_txt).strip()
+        if sub_plain:
+            bits.append(sub_plain)
+    seas_detail = html.escape(" · ".join(bits), False) if bits else ""
+    swell_html = ""
+    if swell_m:
+        swell_html = swell_m.group(1) or swell_m.group(2) or ""
+    swell_ft = None
+    swell_detail = ""
+    if swell_html:
+        if _looks_unavailable(swell_html):
+            swell_ft = None
+        else:
+            swell_ft = _parse_leading_ft(swell_html)
+        # Keep the original swell wording (including source/time notes).
+        swell_plain = re.sub(r"</?span[^>]*>", "", swell_html)
+        swell_plain = re.sub(r"<em>", " ", swell_plain)
+        swell_plain = re.sub(r"</em>", "", swell_plain)
+        swell_plain = re.sub(r"<[^>]+>", " ", swell_plain)
+        swell_plain = re.sub(r"\s+", " ", swell_plain).strip()
+        if swell_plain:
+            if not swell_plain.lower().startswith("swell"):
+                swell_plain = "Swell " + swell_plain
+            swell_detail = html.escape(swell_plain, False)
+    note = ""
+    if note_m:
+        note = note_m.group(1)
+    src = " ".join(srcs)
+    return seas_lanes_html(
+        seas_ft=seas_ft,
+        seas_detail=seas_detail,
+        swell_ft=swell_ft,
+        swell_detail=swell_detail,
+        src=src,
+        kind=kind,
+        note=note,
+    )
+
+
+def _wrap_zone(inner: str, kind_label: str, title: str, cls: str, aria: str) -> str:
+    tag = "t-obs"
+    lab = kind_label
+    low = (kind_label or "").lower()
+    if "forecast" in low:
+        tag = "t-fcst"
+    elif "predict" in low:
+        tag = "t-pred"
+    elif "comput" in low:
+        tag = "t-comp"
+    head = ""
+    if title:
+        head = (
+            '<div class="hp3-zone-h"><p class="kicker">%s</p>'
+            '<span class="hp3-tag %s">%s</span></div>'
+            % (html.escape(title, False), tag, html.escape(lab or "Observed", False))
+        )
+    return '<article class="hp3-zone %s" role="group" aria-label="%s">%s%s</article>' % (
+        cls,
+        html.escape(aria, False),
+        head,
+        inner,
+    )
+
+
+def _kind_from(block: str, default: str = "Observed") -> str:
+    if re.search(r"\bfcst\b|\bFORECAST\b", block):
+        return "Forecast"
+    if re.search(r"\bpred\b|\bPREDICTED\b", block):
+        return "Predicted"
+    if re.search(r"\bcomp\b|\bCOMPUTED\b", block):
+        return "Computed"
+    return default
+
+
+def _strip_lbl(block: str) -> str:
+    """Keep the instrument, drop the old cell label now provided by the zone heading."""
+    return re.sub(r'<div class="lbl">[\s\S]*?</div>', "", block, count=1)
+
+
+def _build_panel(cluster: str, fresh: bool) -> str:
+    dial = _slice_by_class(cluster, "div", "dial-wrap")
+    seas = _slice_by_class(cluster, "div", "seas")
+    # "lake" also appears on the cluster itself (class="cluster fresh lake").
+    lake = (-1, -1, "")
+    k = cluster.find('<div class="cell lake"')
+    if k >= 0:
+        end = _balanced_s(cluster, k, "div")
+        if end > k:
+            lake = (k, end, cluster[k:end])
+    water = _slice_by_class(cluster, "div", "water")
+    nextlow = _slice_by_class(cluster, "div", "nextlow")
+    ribbon = _slice_by_class(cluster, "figure", "ribbon")
+    ledger = _slice_by_class(cluster, "div", "ledger")
+    zones = []
+    if dial[0] >= 0:
+        kind = _kind_from(dial[2], "Forecast" if fresh else "Observed")
+        title = "Wind"
+        zones.append(
+            _wrap_zone(_strip_lbl(dial[2]), kind, title, "hp3-wind", "Wind, %s" % kind.lower())
+        )
+    if seas[0] >= 0:
+        zones.append(_rewrite_seas_cell(seas[2]))
+    elif lake[0] >= 0:
+        kind = _kind_from(lake[2], "Observed")
+        zones.append(
+            _wrap_zone(_strip_lbl(lake[2]), kind, "Lake level", "hp3-lake", "Lake level")
+        )
+    if nextlow[0] >= 0:
+        kind = _kind_from(nextlow[2], "Predicted")
+        zones.append(
+            _wrap_zone(_strip_lbl(nextlow[2]), kind, "Tide", "hp3-tide", "Tide, predicted")
+        )
+    if water[0] >= 0:
+        kind = _kind_from(water[2], "Observed")
+        zones.append(
+            _wrap_zone(_strip_lbl(water[2]), kind, "Water", "hp3-water", "Water temperature")
+        )
+    body = '<div class="hp3-zones %s">%s</div>' % ("fresh" if fresh else "salt", "".join(zones))
+    if ribbon[0] >= 0:
+        body += '<div class="hp3-ribbon">%s</div>' % ribbon[2]
+    if ledger[0] >= 0:
+        body += ledger[2]
+    water_cls = "fresh" if fresh else "salt"
+    return (
+        '<div class="hp3-panel" aria-label="Marine instrument panel" data-water="%s">%s</div>'
+        % (water_cls, body)
+    )
+
+
+def _ico(kind: str) -> str:
+    if kind == "wind":
+        d = (
+            '<circle cx="14" cy="14" r="11"/>'
+            '<path d="M14 5v6M14 17v6M5 14h6M17 14h6"/>'
+            '<path d="M14 14 L9 20"/>'
+        )
+    elif kind == "radar":
+        d = (
+            '<circle cx="14" cy="14" r="11"/>'
+            '<path d="M14 14 L22 9"/>'
+            '<circle cx="14" cy="14" r="5"/>'
+            '<circle cx="14" cy="14" r="1.6" fill="currentColor" stroke="none"/>'
+        )
+    elif kind == "ramp":
+        d = '<path d="M4 20h20M6 20V9h8l6 11"/><path d="M10 13h4"/>'
+    elif kind == "byl":
+        d = '<rect x="5" y="4" width="18" height="20" rx="2"/><path d="M9 9h10M9 13h10M9 17h6"/>'
+    elif kind == "tide":
+        d = '<path d="M4 16c2 4 6 4 8 0s6-4 8 0 6 4 8 0"/><path d="M4 10c2 4 6 4 8 0s6-4 8 0 6 4 8 0"/>'
+    elif kind == "forecast":
+        d = '<circle cx="14" cy="14" r="11"/><path d="M14 8v6l4 3"/>'
+    elif kind == "chart":
+        d = '<rect x="5" y="5" width="18" height="18" rx="2"/><path d="M5 18h18M12 5v18M5 11h18"/>'
+    elif kind == "gauge":
+        d = '<path d="M5 2v20M5 5h4M5 9h3M5 13h4M5 17h3M12 15c2 0 2-1.5 4-1.5s2 1.5 4 1.5M12 19c2 0 2-1.5 4-1.5s2 1.5 4 1.5"/>'
+    else:
+        d = '<circle cx="14" cy="14" r="11"/>'
+    return '<svg class="hp3-ico" viewBox="0 0 28 28" aria-hidden="true">%s</svg>' % d
+
+
+def _qcard(href: str, title: str, go: str, kind: str, tag: str = "", tag_cls: str = "") -> str:
+    t = ""
+    if tag:
+        t = '<span class="hp3-tag %s">%s</span>' % (tag_cls, html.escape(tag, False))
+    return (
+        '<a class="hp3-qcard" href="%s">%s<h3>%s</h3>%s<span class="hp3-go">%s</span></a>'
+        % (_esc(href), _ico(kind), html.escape(title, False), t, html.escape(go, False))
+    )
+
+
+def _t3(href: str, title: str, sub: str, kind: str) -> str:
+    return (
+        '<a class="hp3-t3" href="%s">%s<span><b>%s</b><span>%s</span></span></a>'
+        % (_esc(href), _ico(kind), html.escape(title, False), html.escape(sub, False))
+    )
+
+
+def _text_of(html_frag: str) -> str:
+    t = re.sub(r"<[^>]+>", " ", html_frag)
+    return re.sub(r"\s+", " ", t).strip()
+
+
+def _iter_anchors(section: str):
+    """Yield (href, inner_text) for each <a> in section. No nested anchors."""
+    for m in re.finditer(r'<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)</a>', section):
+        yield m.group(1), m.group(2)
+
+
+def _find_anchor_href(section: str, pred) -> str:
+    for href, inner in _iter_anchors(section):
+        if pred(href, inner):
+            return href
+    return ""
+
+
+def _build_quay(html: str, rid: str, fresh: bool, tools: str, gates: str) -> str:
+    ramps = _ramps_href(rid)
+    # Prefer the regional ramp href already on the page.
+    m = re.search(r'href="(/ramps\?region=[^"]+)"', tools) or re.search(
+        r'href="(/ramps\?region=[^"]+)"', html
+    )
+    if m:
+        ramps = m.group(1)
+    scope = "Boat ramps"
+    sm = re.search(r'class="mwt-scope[^"]*"[^>]*>([^<]+)', tools)
+    if sm:
+        scope = _text_of(sm.group(1)) or scope
+    byl = BYL_PREFIX
+    dash = "/lake?region=%s" % (rid or "falls-lake") if fresh else "/dashboard?region=%s" % (rid or "crystal-coast")
+    # Existing tool destinations, never invented.
+    tide_h = _find_anchor_href(tools, lambda h, w: "tide-search" in h or "Tide Charts" in w)
+    fcst_h = _find_anchor_href(tools, lambda h, w: "#forecast" in h or "#fw-fc" in h or ">Forecasts<" in w or "Forecasts</" in w)
+    chart_h = _find_anchor_href(tools, lambda h, w: "map-chart" in h or "Nautical" in w)
+    gauge_h = _find_anchor_href(tools, lambda h, w: "Lake" in w and "Gauge" in w)
+    reports_h = _find_anchor_href(tools + html, lambda h, w: h.startswith("/reports") and "Fishing" in w)
+    dash_h = _find_anchor_href(
+        tools,
+        lambda h, w: "Full dashboard" in w
+        or (h.split("#")[0] in (dash, "/dashboard", "/lake") and "Full dashboard" in w)
+        or (h == dash and "#" not in h),
+    )
+    all_ramps = "/ramps" if 'href="/ramps"' in tools or 'href="/ramps"' in html else ""
+    brief_h = _brief_href(rid) if _brief_on() else ""
+
+    tiles = "".join(
+        [
+            _qcard("/wind", "Wind", "Viewer", "wind", "Forecast", "t-fcst"),
+            _qcard("/radar", "Radar", "Viewer", "radar", "Observed", "t-obs"),
+            _qcard(ramps, "Find a Ramp", scope or "Ramp list", "ramp"),
+            _qcard(byl, "Before You Launch", "Statewide plans", "byl"),
+        ]
+    )
+    pri = []
+    if not fresh:
+        if tide_h:
+            pri.append(_t3(tide_h, "Tide Charts", "NOAA predictions · highs, lows, curve", "tide"))
+        if fcst_h:
+            pri.append(_t3(fcst_h, "Forecasts", "NWS marine zone and local forecast", "forecast"))
+        if chart_h:
+            pri.append(_t3(chart_h, "Nautical Charts", "Official NOAA ENC", "chart"))
+    else:
+        if fcst_h:
+            pri.append(_t3(fcst_h, "Forecasts", "NWS point forecast at the dam", "forecast"))
+        if gauge_h:
+            pri.append(_t3(gauge_h, "Lake & River Gauges", "Pool level, dam release, inflows, river stages", "gauge"))
+        if reports_h:
+            pri.append(_t3(reports_h, "Fishing Reports", "Latest dated reports for this water", "chart"))
+    more = []
+    if dash_h:
+        more.append('<a href="%s">Full dashboard</a>' % _esc(dash_h))
+    elif not fresh:
+        more.append('<a href="%s">Full dashboard</a>' % _esc(dash))
+    if all_ramps and all_ramps != ramps:
+        more.append('<a href="%s">All NC ramps</a>' % _esc(all_ramps))
+    if brief_h:
+        more.append('<a href="%s">Morning Brief</a>' % _esc(brief_h))
+    if reports_h and not any("Fishing Reports" in p for p in pri):
+        more.append('<a href="%s">Fishing Reports</a>' % _esc(reports_h))
+    more.append('<a href="#regs">Regulations</a>')
+    pri_html = ('<div class="hp3-tools-pri" aria-label="Charts and forecasts">%s</div>' % "".join(pri)) if pri else ""
+    return (
+        '<section class="mwt hp3-quay" id="tools" aria-labelledby="mwt-h">'
+        '<p class="kicker">Marine &amp; Water Tools</p>'
+        '<h2 id="mwt-h" class="mwt-h">Open the instruments</h2>'
+        '<div class="hp3-quay-grid">%s</div>%s'
+        '<div class="hp3-more">%s</div>'
+        "</section>"
+        '<span id="gates"></span><h2 id="gates-h" class="vh">Wind and Radar Viewers</h2>'
+        % (tiles, pri_html, "".join(more))
+    )
+
+
+SALT_STRIP_CREDIT = "Photo: Ed Cogdell / The Coastal Brief"
+SALT_STRIP_ALT = (
+    "Two long wooden docks over sound-side water, with marsh grass and red glasswort in the foreground"
+)
+
+
+
+def _wrap_strip_media(fig: str) -> str:
+    """Keep images in a clipped frame so a figcaption can sit beneath (not on) the photo."""
+    i = fig.find(">")
+    j = fig.rfind("</figure>")
+    if i < 0 or j < 0:
+        return fig
+    open_t, inner = fig[: i + 1], fig[i + 1 : j]
+    cap_m = re.search(r"(<figcaption[\s\S]*</figcaption>)\s*$", inner)
+    if cap_m:
+        media, cap = inner[: cap_m.start()], cap_m.group(1)
+    else:
+        media, cap = inner, ""
+    if "hp3-strip-media" in media:
+        return fig
+    return "%s<div class=\"hp3-strip-media\">%s</div>%s</figure>" % (open_t, media, cap)
+
+def _credit_figcaption(credit_html: str) -> str:
+    return '<figcaption class="hp3-strip-cap"><span class="cr">%s</span></figcaption>' % credit_html
+
+
+def _fresh_strip_from_ramp(tools: str) -> str:
+    """Reuse the already-credited regional ramp photograph as a thin strip."""
+    fig = re.search(r'<figure class="mwt-ramp">([\s\S]*?)</figure>', tools)
+    if not fig:
+        return ""
+    inner = fig.group(1)
+    pic = re.search(r"<picture[\s\S]*?</picture>", inner)
+    cap = re.search(r"<figcaption[^>]*>([\s\S]*?)</figcaption>", inner)
+    if not pic:
+        return ""
+    credit = cap.group(1).strip() if cap else ""
+    # The ramp caption is often "Photo: Place · Photo: Author, license".
+    # Keep it verbatim so the license line is not rewritten.
+    if not credit:
+        credit = "Photograph credited on the original plate."
+    # Make the picture decorative-height via CSS; keep alt and sources.
+    return _wrap_strip_media(
+        '<figure class="strip hp3-strip" data-hp3-strip="fresh">%s%s</figure>'
+        % (pic.group(0), _credit_figcaption(credit))
+    )
+
+
+def _salt_strip(existing: str) -> str:
+    """Keep the existing licensed docks strip and add a figcaption credit (not on-image)."""
+    if existing:
+        fig = existing
+        if 'class="strip"' in fig and "hp3-strip" not in _attr_class(fig):
+            fig = fig.replace('class="strip"', 'class="strip hp3-strip"', 1)
+        elif "class='strip'" in fig and "hp3-strip" not in _attr_class(fig):
+            fig = fig.replace("class='strip'", "class='strip hp3-strip'", 1)
+        if "<figcaption" not in fig:
+            fig = fig.replace(
+                "</figure>",
+                _credit_figcaption(html.escape(SALT_STRIP_CREDIT, False)) + "</figure>",
+                1,
+            )
+        return _wrap_strip_media(fig)
+    # Fallback only if the page omitted the strip script: same files already on the site.
+    return _wrap_strip_media(
+        '<figure class="strip hp3-strip" data-hp3-strip="salt">'
+        '<picture class="nstrip-l"><img src="/static/night-strip/docks-phone-l-390.jpg" '
+        'alt="%s" width="195" height="88" loading="lazy" decoding="async"></picture>'
+        '<picture class="nstrip-r"><img src="/static/night-strip/docks-phone-r-390.jpg" '
+        'alt="" width="195" height="88" loading="lazy" decoding="async"></picture>'
+        "%s</figure>"
+        % (html.escape(SALT_STRIP_ALT, False), _credit_figcaption(html.escape(SALT_STRIP_CREDIT, False)))
+    )
+
+
+def _apply_phase3_html(text: str, rid: str) -> str:
+    fresh = _is_fresh(rid)
+    helm_i = text.find('<section class="helm"')
+    if helm_i < 0:
+        return text
+    helm_j = _balanced_s(text, helm_i, "section")
+    if helm_j < 0:
+        return text
+    helm = text[helm_i:helm_j]
+    cl_i, cl_j, cluster = _slice_by_class(helm, "div", "cluster")
+    if cl_i < 0:
+        return text
+    panel = _build_panel(cluster, fresh)
+    helm = helm[:cl_i] + panel + helm[cl_j:]
+
+    tools_i = text.find('<section class="mwt"')
+    tools_j = _balanced_s(text, tools_i, "section") if tools_i >= 0 else -1
+    tools = text[tools_i:tools_j] if tools_i >= 0 and tools_j > tools_i else ""
+
+    gates_i = text.find('<section class="gates"')
+    gates_j = _balanced_s(text, gates_i, "section") if gates_i >= 0 else -1
+    gates = text[gates_i:gates_j] if gates_i >= 0 and gates_j > gates_i else ""
+
+    quay = _build_quay(text, rid, fresh, tools, gates)
+
+    # Existing photographic strip (salt night-strip or a freshwater plate).
+    strip_i, strip_j, strip_fig = _slice_by_class(text, "figure", "strip")
+    if fresh:
+        new_strip = _fresh_strip_from_ramp(tools)
+        if not new_strip and strip_fig:
+            # Keep a credited existing strip rather than invent a photo.
+            new_strip = strip_fig.replace('class="strip one"', 'class="strip one hp3-strip"', 1)
+            new_strip = new_strip.replace('class="strip"', 'class="strip hp3-strip"', 1)
+            new_strip = _wrap_strip_media(new_strip)
+    else:
+        new_strip = _salt_strip(strip_fig)
+
+    # Reassemble: head + helm + strip + quay + remainder, dropping old tools, gates, and the later strip.
+    # Work from the original with the helm already rewritten by splicing the whole document.
+    head = text[:helm_i]
+    # After helm, skip original tools and gates; they are replaced by quay.
+    after_helm = text[helm_j:]
+    # Remove tools and gates from after_helm (indices are in full text).
+    def _cut(s: str, start: int, end: int, original_base: int) -> str:
+        if start < 0 or end < 0:
+            return s
+        a, b = start - original_base, end - original_base
+        if 0 <= a < b <= len(s):
+            return s[:a] + s[b:]
+        return s
+
+    remainder = after_helm
+    # Cut from the end so earlier indices stay valid when both are in after_helm.
+    cuts = []
+    if gates_i >= helm_j and gates_j > gates_i:
+        cuts.append((gates_i, gates_j))
+    if tools_i >= helm_j and tools_j > tools_i:
+        cuts.append((tools_i, tools_j))
+    # The salt/fresh strip that lived in The Coast: remove it after we move it.
+    if strip_i >= helm_j and strip_j > strip_i:
+        cuts.append((strip_i, strip_j))
+    for a, b in sorted(cuts, reverse=True):
+        remainder = _cut(remainder, a, b, helm_j)
+
+    # Mark the document as Phase 3 and return.
+    out = head + helm + (new_strip or "") + quay + remainder
+    if "data-helm-phase3" not in out:
+        out = re.sub(
+            r"<html\b([^>]*)>",
+            r"<html\1 data-helm-phase3>",
+            out,
+            count=1,
+        )
+    return out
+
+
+def apply_phase3(data: bytes, rid: str) -> bytes:
+    """Preview-only homepage transform: one instrument panel, two-lane seas, tiles, credited strip."""
+    if not data or b'class="cluster' not in data:
+        return data
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        return data
+    try:
+        out = _apply_phase3_html(text, rid or "")
+    except Exception:
+        return data
+    return out.encode("utf-8")
