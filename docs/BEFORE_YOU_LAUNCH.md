@@ -75,3 +75,16 @@ Observed, Forecast, Predicted, Related station, Computed, Stale, Unavailable, Re
 - **Lake/river.** The guide curve (Falls 251.5, Jordan 216.0) is taken from the USACE `dsslake.txt` header ("each day of the year") and compared on the NGVD29 series (62614). History values were spot-checked against direct USGS requests. Gaps longer than 2 h (sparklines) or 9 h (14-day chart) are left blank and the chart says so.
 - **Station maps.** Coastal and estuarine ramps use the NOAA ENC land areas already in the repo (`wind-coast/enc.json`, see BASEMAP.md), but only when the whole frame lies inside the ENC coverage mask. Otherwise the map shows a plain frame. The inland TIGER layer is not used on coastal ramps, because it has no sounds.
 - **Charts.** NOAA has sunset its raster charts, and the old OnLineViewer pages say so. The gateway links to the NOAA ENC Viewer and the Chart Locator, and names the former chart only as an area reference.
+
+## Wind-only distance exception (Ed t594u) — private preview only
+
+Authorized 29 Nov 2026. Not public. Production pages at `/before-you-launch` must stay byte-identical to a0b2a3e for public visitors.
+
+- **The 8-mile assignment rule stays the default.** A wind-only exception applies to exactly two ramps: Emerald Isle (`baa-emerald-isle`) and Gordon S. Myers at Cedar Point (`baa-gordon-s-myers-at-cedar-point`). It is not extended to Shell Rock Landing, Willis Landing, Newport, or any other ramp without separate approval.
+- **Runtime allowlist:** `byl_data.WIND_REFERENCE_EXCEPTION`. Documented in `stations/byl_coastal_review.json` under `wind_distance_exceptions` (the 8656483 rows on those two sites stay `decision: rejected` under the 8-mile rule; they are not accepted Related stations).
+- **Preview path only.** `/preview/before-you-launch/...` (cookie-gated) may use the chain. `byl_data.assemble(..., preview=False)` — the default, and the public resolver — never does.
+- **Chain.** KNJM is primary, fresh for wind at 75 minutes. NOAA CO-OPS 8656483 (Beaufort, Duke Marine Lab) is the secondary Regional Wind Reference, fresh at 45 minutes, fetched only when KNJM wind is not fresh. The two are never blended. Forecast is never a fallback. If both are unusable, the card is Unavailable and names both last observation times.
+- **Per-kind freshness.** `byl_data.stale_after_s` keeps KNJM air temperature at 150 minutes and does not let that allowance apply to KNJM wind. Public BYL pages keep the existing 90-minute stale / 3-hour hide window for observed wind. Regional pages and the Wind Viewer are unchanged.
+- **Label.** The distant reading is titled “Regional Wind Reference.” It must say that local wind is unavailable and that the reading was not measured at the ramp, and it must show the station name, distance and compass direction from the ramp, the observation time, KNJM’s last observation time, and a link to the official NOAA CO-OPS station page.
+- **Cache.** The preview secondary fetch uses the same CO-OPS datagetter URL as `conditions.coops_url` (`application=CoastalBrief`) so it can share a cache key with Crystal Coast harborWind when that entry is already present. The two cache stores are not merged.
+- **Eastern ramps.** Existing nearest-station primaries are unchanged. KMRH as a tertiary is deferred.
