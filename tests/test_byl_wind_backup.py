@@ -1,7 +1,7 @@
-"""Preview-only Regional Wind Reference for Emerald Isle and Cedar Point (Ed t594u).
+"""Regional Wind Reference for Emerald Isle and Cedar Point (Ed t594u, public Ed t599u).
 
-Public /before-you-launch output must stay unchanged (preview=False, the default).
-These tests use a frozen clock (tests/_clock.py) and the shared fixture instant.
+Public activation is limited to those two ramps. Other public BYL pages keep
+the a0b2a3e wind path. Frozen clock: tests/_clock.py.
 """
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ def knjm_kmh(kt):
 
 def fake_split(knjm_age_min=10, coops_age_min=6, knjm_kt=10.0, knjm_gust=15.0, knjm_deg=250,
                coops_kt=9.0, coops_gust=14.0, coops_deg=255, knjm_down=False, coops_down=False,
-               knjm_missing=False, knjm_variable=False, coops_missing=False):
+               knjm_missing=False, knjm_variable=False, coops_missing=False, alerts=None):
     """Independent ages and values for KNJM (NWS) and 8656483 (CO-OPS)."""
     calls = []
 
@@ -111,7 +111,7 @@ def fake_split(knjm_age_min=10, coops_age_min=6, knjm_kt=10.0, knjm_gust=15.0, k
                     "windDirection": "SW", "windSpeed": "8 mph", "shortForecast": "Sunny"}]
             return json.dumps({"properties": {"updateTime": iso(NOW - timedelta(hours=2)), "periods": per}}).encode()
         if src == "nws_alerts":
-            return json.dumps({"features": []}).encode()
+            return json.dumps({"features": alerts or []}).encode()
         if src == "nws_marine":
             return MARINE_TXT.encode()
         if src == "usgs":
@@ -161,14 +161,15 @@ class ExceptionScope(Clock):
 
     def test_shell_rock_willis_newport_do_not_get_the_secondary(self):
         for sid in (SHELL, WILLIS, NEWPORT):
-            d, calls = runp(sid, preview=True, knjm_age_min=120, coops_age_min=6)
-            wind_urls = [u for u in calls if "product=wind" in u and "8656483" in u]
-            self.assertFalse(wind_urls, sid)
-            w = d["cards"].get("wind_obs")
-            if w:
-                self.assertNotEqual(w.get("role"), "regional_wind_reference", sid)
-                self.assertNotEqual(w.get("label"), "Regional Wind Reference", sid)
-                self.assertNotIn("Regional Wind Reference", json.dumps(w))
+            for preview in (True, False):
+                d, calls = runp(sid, preview=preview, knjm_age_min=120, coops_age_min=6)
+                wind_urls = [u for u in calls if "product=wind" in u and "8656483" in u]
+                self.assertFalse(wind_urls, (sid, preview))
+                w = d["cards"].get("wind_obs")
+                if w:
+                    self.assertNotEqual(w.get("role"), "regional_wind_reference", (sid, preview))
+                    self.assertNotEqual(w.get("label"), "Regional Wind Reference", (sid, preview))
+                    self.assertNotIn("Regional Wind Reference", json.dumps(w))
 
 
 class PreviewChain(Clock):
@@ -261,39 +262,80 @@ class PreviewChain(Clock):
 
 
 class PublicUnchanged(Clock):
-    def test_public_flag_off_is_unchanged_when_knjm_is_stale(self):
-        # 2 hours: public BYL still shows a Stale KNJM value (90 min / 3 h rule).
-        pub, _ = runp(EMERALD, preview=False, knjm_age_min=120, coops_age_min=6)
-        pv, calls = runp(EMERALD, preview=True, knjm_age_min=120, coops_age_min=6)
-        wpub, wpv = pub["cards"]["wind_obs"], pv["cards"]["wind_obs"]
-        self.assertEqual(wpub["kind"], "stale")
-        self.assertIn("KNJM", wpub["source"])
-        self.assertEqual(wpub["label"], "Wind now (observed)")
-        self.assertNotEqual(wpv["kind"], "stale")
-        self.assertEqual(wpv["role"], "regional_wind_reference")
-        # Public path must not fetch the distant station.
-        pub2, calls2 = runp(CEDAR, preview=False, knjm_age_min=120, coops_age_min=6)
-        self.assertFalse([u for u in calls2 if "8656483" in u and "product=wind" in u])
-        self.assertEqual(pub2["cards"]["wind_obs"]["kind"], "stale")
+    def test_public_stale_primary_uses_regional_reference(self):
+        # Ed t599u: public /before-you-launch for the two ramps uses the same chain.
+        # 2 hours: KNJM is past 75 min; 8656483 at 6 min is the Regional Wind Reference.
+        for sid in (EMERALD, CEDAR):
+            pub, calls = runp(sid, preview=False, knjm_age_min=120, coops_age_min=6)
+            w = pub["cards"]["wind_obs"]
+            self.assertEqual(w["role"], "regional_wind_reference", sid)
+            self.assertEqual(w["label"], "Regional Wind Reference", sid)
+            self.assertIn("8656483", w["source"])
+            self.assertTrue([u for u in calls if "8656483" in u and "product=wind" in u], sid)
+            html = P.card_html(w)
+            self.assertIn("Regional Wind Reference", html)
+            self.assertIn("Local wind is unavailable", html)
+            self.assertIn("not measured at the ramp", html)
 
-    def test_public_html_and_json_do_not_name_the_reference(self):
-        d, _ = runp(EMERALD, preview=False, knjm_age_min=10)
+    def test_public_primary_fresh_does_not_name_the_reference(self):
+        d, calls = runp(EMERALD, preview=False, knjm_age_min=10)
         w = d["cards"]["wind_obs"]
+        self.assertEqual(w.get("role"), "primary")
+        self.assertIn("KNJM", w["source"])
+        self.assertNotEqual(w["label"], "Regional Wind Reference")
         html = P.card_html(w)
-        page = P.render(EMERALD, SITES, RECS, public=True)
         self.assertNotIn("Regional Wind Reference", html)
-        self.assertNotIn("Regional Wind Reference", page)
         self.assertNotIn("wind-ref", html)
+        self.assertFalse([u for u in calls if "8656483" in u and "product=wind" in u])
         blob = json.dumps(P.fragments(d))
         self.assertNotIn("Regional Wind Reference", blob)
 
-    def test_resolve_request_public_does_not_activate_the_chain(self):
-        # resolve_request(..., public=True) must pass preview=False.
-        # Use a live assemble only through the public flag; KNJM 2 h old would flip
-        # preview pages to the reference, so public JSON must still be KNJM/stale
-        # if we could inject a fetcher. The wiring is preview=not public:
-        src = Path(P.__file__).read_text()
-        self.assertIn("preview=not public", src)
+    def test_public_activation_is_limited_to_the_two_ramps(self):
+        # Default assemble (preview=False) activates only the allowlist.
+        src = Path(B.__file__).read_text()
+        self.assertIn("if site_id in WIND_REFERENCE_EXCEPTION:", src)
+        self.assertNotIn("if preview and site_id in WIND_REFERENCE_EXCEPTION:", src)
+        # Morehead City and Atlantic Beach already use 8656483 as their accepted
+        # primary (within 8 mi). They may fetch it, but not as a Regional Wind Reference.
+        others = (SHELL, WILLIS, NEWPORT, "baa-morehead-city", "baa-west-beaufort",
+                  "local-atlantic-beach-moonlight-drive", FALLS)
+        for sid in others:
+            d, calls = runp(sid, preview=False, knjm_age_min=120, coops_age_min=6)
+            w = d["cards"].get("wind_obs")
+            if w:
+                self.assertNotEqual(w.get("label"), "Regional Wind Reference", sid)
+                self.assertNotEqual(w.get("role"), "regional_wind_reference", sid)
+                self.assertNotIn("Regional Wind Reference", json.dumps(w))
+            if sid in (SHELL, WILLIS, NEWPORT, "baa-west-beaufort", FALLS):
+                self.assertFalse([u for u in calls if "8656483" in u and "product=wind" in u], sid)
+
+    def test_warnings_visible_in_every_wind_state(self):
+        al = [{"properties": {"event": "Wind Advisory", "headline": "Wind Advisory issued",
+                              "severity": "Moderate",
+                              "affectedZones": ["https://api.weather.gov/zones/forecast/NCZ095"]}}]
+        states = [
+            ("primary", dict(knjm_age_min=10, coops_age_min=6)),
+            ("regional", dict(knjm_age_min=120, coops_age_min=6)),
+            ("unavailable", dict(knjm_age_min=120, coops_age_min=120)),
+        ]
+        for name, kw in states:
+            d, _ = runp(EMERALD, preview=False, alerts=al, **kw)
+            self.assertIn("alerts", d["cards"], name)
+            ev = [a["event"] for a in d["cards"]["alerts"].get("alerts") or []]
+            self.assertEqual(ev, ["Wind Advisory"], name)
+            ahtml = P.card_html(d["cards"]["alerts"])
+            self.assertIn("Official notice", ahtml, name)
+            self.assertIn("Wind Advisory", ahtml, name)
+            w = d["cards"]["wind_obs"]
+            if name == "primary":
+                self.assertEqual(w.get("role"), "primary", name)
+            elif name == "regional":
+                self.assertEqual(w["label"], "Regional Wind Reference", name)
+            else:
+                self.assertEqual(w["kind"], "unav", name)
+            blob = json.dumps(P.fragments(d))
+            self.assertIn("Wind Advisory", blob, name)
+            self.assertIn("wind_obs", blob, name)
 
 
 if __name__ == "__main__":
