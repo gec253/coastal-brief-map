@@ -46,6 +46,10 @@ Automatic Morning Brief publication for Crystal Coast and Hatteras is authorized
 - Evaluate Render hosting options and eliminate cold starts: compare plans and alternatives for the always-on behavior the free plan lacks (the free service sleeps and cold-starts), with cost stated before any change. No paid resource without Ed's approval.
 - Resolve the 10 unclassified Before You Launch water locations: confirm each location's water type from authoritative data so it can be classified and shown correctly.
 
+## Backlog: Maintenance (added Nov 29, 2026, Ed t590u; none started, each awaits Ed's authorization)
+- Wind Viewer accessibility: axe reports `page-has-heading-one` on /wind (the viewer page has no level-one heading). Found Nov 29 while verifying the rate-limit/accessibility release; not caused by it. Fix with no visual change (for example a visually unchanged h1 or a labelled heading), then re-run axe in light and dark.
+- Observation, lake-history preload timeout: after the 8:34 AM ET Nov 29 deploy the startup warm logged `byl history warm: error TimeoutError in 50.0s (0 series)` (one shared USGS P14D request for 3 lake gauges, started 8:34:18, timed out 8:35:08). Later checks showed the 14-day history recovering on demand: the first BYL JSON request for Falls Rolling View and Jordan Ebenezer returned pending=["usgs"] after about 9 s, and the next request returned pending=[] with a 57-point `hist`. Watch whether the warm times out again after cold starts; no change to the chart implementation was made.
+
 ## Backlog: Ramp Finder (after the Nov 28, 2026 public map launch)
 Ed accepted the public map on Nov 28, 2026 (production 4722eb7). Refine these after more real use:
 - Map/list filter sync: the map stores one access type and one status, so the directory's region, water and "in area" filters and multi-value choices do not carry across yet. Make the URL state fully shared, still never including location.
