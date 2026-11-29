@@ -508,8 +508,18 @@ def address_line(rec) -> str:
 def notice_html(notices, rec=None) -> str:
     parts = []
     rec = rec or {}
+    # Each <aside> is a landmark; give each a distinct accessible name so
+    # assistive tech can tell them apart (axe landmark-unique). Name only:
+    # no visual change.
+    labels = [(n.get("label") or n.get("category") or "general_information")
+              for n in (notices or [])]
+    seen_labels = {}
     for n in notices or []:
         cat = n.get("category") or "general_information"
+        base_label = n.get("label") or cat
+        seen_labels[base_label] = seen_labels.get(base_label, 0) + 1
+        aria_name = (base_label if labels.count(base_label) == 1
+                     else f"{base_label} ({seen_labels[base_label]})")
         visible = visible_notice_text(rec, n)
         srcs = []
         # Keep official links on dated notices and standing cautions; move
@@ -525,7 +535,7 @@ def notice_html(notices, rec=None) -> str:
         if cat != "general_information" and n.get("as_of"):
             checked = f'<p class="checked">Checked {esc(n.get("as_of"))}.</p>'
         parts.append(
-            f'<aside class="notice notice-{esc(cat)}" data-notice-category="{esc(cat)}">'
+            f'<aside class="notice notice-{esc(cat)}" data-notice-category="{esc(cat)}" aria-label="{esc(aria_name)}">'
             f'<span class="nl">{esc(n.get("label") or cat)}</span>'
             f'<p>{esc(visible)}</p>'
             f'{src_html}'
@@ -711,7 +721,7 @@ def region_notice_html(data, area: str | None) -> str:
     accessed = notice.get("accessed_at_label") or notice.get("as_of") or ""
     visitor = notice.get("text") or JORDAN_LOW_WATER_VISITOR_TEXT
     return (
-        f'<aside class="context region-notice" data-notice-category="{esc(notice.get("category") or "current_dated_notice")}">'
+        f'<aside class="context region-notice" aria-label="Regional notice" data-notice-category="{esc(notice.get("category") or "current_dated_notice")}">'
         f'<p>{esc(visitor)}</p>'
         f'<p class="notice-meta">'
         f'<a href="{esc(src)}" rel="noopener noreferrer">{esc(src_name)}</a>. '
@@ -727,7 +737,7 @@ def lake_context_html(data, area: str) -> str:
         return ""
     block = ctx[key]
     return (
-        f'<aside class="context" data-notice-category="general_information">'
+        f'<aside class="context" aria-label="{esc(ctx.get("label") or "Water-level context (not a closure)")}" data-notice-category="general_information">'
         f'<strong>{esc(ctx.get("label") or "Water-level context (not a closure)")}</strong>'
         f'<p>USGS {esc(block.get("usgs_site"))}: {esc(block.get("reading"))} at {esc(block.get("time"))}. '
         f'Guide curve {esc(block.get("guide_curve"))} ({esc(block.get("departure"))}). '
