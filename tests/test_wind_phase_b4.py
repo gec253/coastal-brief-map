@@ -353,6 +353,10 @@ class LiveLayoutAndBehavior(unittest.TestCase):
         return pw, browser
 
     def _route(self, page):
+        # The station pack above was "observed" at 2026-11-27 01:50Z with a 75-minute
+        # fresh window; the page judges freshness from the browser's Date.now(), so pin
+        # the browser clock to just after the pack was generated (test-only).
+        page.clock.set_fixed_time("2026-11-27T02:05:00Z")
         if self.grid:
             page.route("**/api/wind-grid**", lambda r: r.fulfill(
                 status=200, content_type="application/json", body=json.dumps(self.grid)))
