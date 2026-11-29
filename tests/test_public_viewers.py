@@ -270,7 +270,10 @@ class Redaction(unittest.TestCase):
         self.assertNotIn("203.0.113.1", text)
         self.assertTrue(text.startswith("198.51.100.7 -"), text)
 
-    def test_log_message_uses_leftmost_xff_without_cf_header(self):
+    def test_log_message_uses_rightmost_untrusted_xff_hop_without_cf_header(self):
+        # Was test_log_message_uses_leftmost_xff_without_cf_header. The leftmost
+        # hop is client-supplied, so it must NOT be what we log or limit on: a
+        # forged leftmost entry is ignored, the rightmost non-private hop wins.
         from http.client import HTTPMessage
         buf = io.StringIO()
         class Dummy(server.Handler):
@@ -278,7 +281,7 @@ class Redaction(unittest.TestCase):
                 self.client_address = ("127.0.0.1", 9)
                 self.requestline = "GET /api/wind-grid HTTP/1.1"
                 self.headers = HTTPMessage()
-                self.headers["X-Forwarded-For"] = "203.0.113.44, 10.0.0.1"
+                self.headers["X-Forwarded-For"] = "192.0.2.250, 203.0.113.44, 10.0.0.1"
             def address_string(self):
                 return "127.0.0.1"
         h = Dummy.__new__(Dummy)
@@ -287,6 +290,7 @@ class Redaction(unittest.TestCase):
             h.log_message('"%s" %s %s', h.requestline, "200", "-")
         text = buf.getvalue()
         self.assertTrue(text.startswith("203.0.113.44 -"), text)
+        self.assertNotIn("192.0.2.250", text)
 
 
 class StaleTerms(unittest.TestCase):
