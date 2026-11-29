@@ -204,5 +204,116 @@ class ApplyHelpers(unittest.TestCase):
         self.assertEqual(helm_phase1.apply_home(once, "crystal-coast"), once)
 
 
+
+SAMPLE_HOURS = [
+    {"t": "2026-11-29T13:00:00-05:00", "mph": 8, "dir": "S", "gust_mph": 12},
+    {"t": "2026-11-29T14:00:00-05:00", "mph": 10, "dir": "S"},
+    {"t": "2026-11-29T16:00:00-05:00", "mph": 0, "dir": "S", "calm": True},
+    {"t": "2026-11-29T17:00:00-05:00", "mph": 7, "dir": ""},
+    {"t": "2026-11-29T18:00:00-05:00", "mph": 14, "dir": "SW", "gust_mph": 22},
+]
+
+
+class WindTape(unittest.TestCase):
+    def test_arrow_rotation_is_downwind(self):
+        # Sitewide standard: rotation (dir + 180) mod 360. Labels stay meteorological FROM.
+        self.assertEqual(helm_phase1.arrow_rotation("N"), 180)
+        self.assertEqual(helm_phase1.arrow_rotation("S"), 0)
+        self.assertEqual(helm_phase1.arrow_rotation("E"), 270)
+        self.assertEqual(helm_phase1.arrow_rotation("W"), 90)
+        self.assertEqual(helm_phase1.arrow_rotation("NE"), 225)
+        self.assertIsNone(helm_phase1.arrow_rotation(""))
+        self.assertIsNone(helm_phase1.arrow_rotation("VRB"))
+        self.assertIsNone(helm_phase1.arrow_rotation(None))
+
+    def test_gust_and_sustained_rendering(self):
+        html = helm_phase1.wind_tape_html(SAMPLE_HOURS)
+        self.assertIn('class="chart hp1-wind-tape"', html)
+        self.assertIn('stroke="var(--carolina)"', html)
+        self.assertIn('class="hp1-wt-sust"', html)
+        self.assertIn('stroke="var(--brass)"', html)
+        self.assertEqual(html.count("hp1-wt-gust-cap"), 2)  # only hours that provided gust_mph
+        self.assertIn("rotate(0)", html)  # S → downwind
+        self.assertIn("rotate(45)", html)  # SW → downwind NE = 45
+        self.assertNotIn("bar-f", html)
+
+    def test_missing_hour_is_a_gap_not_zero(self):
+        html = helm_phase1.wind_tape_html(SAMPLE_HOURS)
+        # 15:00 is absent between 14:00 and 16:00 — two line segments, a table row saying missing,
+        # and no invented 0 mph mark for that hour.
+        self.assertIn("<polyline", html)
+        self.assertGreaterEqual(html.count("<polyline"), 2)
+        self.assertIn("<td>missing</td>", html)
+        self.assertIn("Calm", html)
+        self.assertIn("direction variable or not reported", html)
+        # 15:00 must not appear as a 0-mph spoken readout.
+        self.assertNotIn("3 PM · 0 mph", html)
+        self.assertNotIn("3 PM · Calm", html)
+
+    def test_forecast_label_and_accessible_table(self):
+        html = helm_phase1.wind_tape_html(SAMPLE_HOURS)
+        self.assertIn("Forecast", html)
+        self.assertIn('class="hp1-wind-tag">Forecast</span>', html)
+        self.assertIn('data-hint="Forecast"', html)
+        self.assertIn('<table class="hp1-sr-only">', html)
+        self.assertIn("Hourly wind forecast in mph, labeled Forecast", html)
+        self.assertIn("gust 12 mph", html)
+        self.assertIn("from S", html)
+        self.assertIn("from SW", html)
+
+    def test_upgrade_rewrites_fragments_only(self):
+        import json
+        import byl_page
+        hours = [h for h in SAMPLE_HOURS if h.get("mph")]
+        bars = byl_page.wind_bars_svg([{"t": h["t"], "mph": h["mph"] or 1, "dir": h.get("dir") or "S"} for h in hours[:2]])
+        frag = '<p class="note">Hourly wind forecast, mph</p>' + bars
+        cards = {"forecast": {"hourly": hours[:2], "kind": "fcst", "label": "Forecast"}}
+        raw = json.dumps({"id": "x", "cards": cards, "fragments": {"forecast": frag}}).encode()
+        out = helm_phase1.upgrade_byl_json(raw)
+        data = json.loads(out)
+        self.assertEqual(data["cards"], cards)
+        self.assertIn("hp1-wind-tape", data["fragments"]["forecast"])
+        self.assertNotIn('class="bar-f"', data["fragments"]["forecast"])
+        self.assertIn("Forecast", data["fragments"]["forecast"])
+
+
+class PublicUnchangedPhase2(Server):
+    def test_public_pages_do_not_get_the_wind_tape(self):
+        for path in ("/", "/wind", "/radar",
+                     "/before-you-launch/baa-emerald-isle",
+                     "/before-you-launch/baa-gordon-s-myers-at-cedar-point"):
+            status, body, _ = self._req(path, env=LIVE)
+            self.assertEqual(status, 200, path)
+            self.assertNotIn(b"hp1-wind-tape", body, path)
+            self.assertNotIn(b"hp1-wind-wrap", body, path)
+
+    def test_preview_byl_json_uses_tape_public_json_does_not(self):
+        import json
+        env = dict(LIVE, PREVIEW_KEY=KEY)
+        slug = "baa-gordon-s-myers-at-cedar-point"
+        st, pub, _ = self._req("/before-you-launch/%s.json" % slug, env=LIVE)
+        self.assertEqual(st, 200)
+        public = json.loads(pub)
+        self.assertNotIn("hp1-wind-tape", pub.decode())
+        # The upgrader must not change card values (live 'now' clocks may differ
+        # across two assemble calls, so compare a transformed copy of this body).
+        upgraded = json.loads(helm_phase1.upgrade_byl_json(pub))
+        self.assertEqual(upgraded.get("cards"), public.get("cards"))
+        st, prev, _ = self._req("/preview/helm-phase1/before-you-launch/%s.json" % slug,
+                                env=env, cookie=self._cookie())
+        self.assertEqual(st, 200)
+        preview = json.loads(prev)
+        hourly = ((preview.get("cards") or {}).get("forecast") or {}).get("hourly")
+        if hourly:
+            self.assertIn("hp1-wind-tape", (preview.get("fragments") or {}).get("forecast") or "")
+            self.assertNotIn("bar-f", (preview.get("fragments") or {}).get("forecast") or "")
+            self.assertIn("Forecast", (preview.get("fragments") or {}).get("forecast") or "")
+        self.assertNotIn("hp1-wind-tape", (public.get("fragments") or {}).get("forecast") or "")
+        # Without the cookie the preview JSON is 404.
+        st, body, _ = self._req("/preview/helm-phase1/before-you-launch/%s.json" % slug, env=env)
+        self.assertEqual(st, 404)
+        self.assertNotIn(b"hp1-wind-tape", body)
+
+
 if __name__ == "__main__":
     unittest.main()
