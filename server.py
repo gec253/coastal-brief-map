@@ -14,6 +14,7 @@ import gzip
 import hashlib
 import hmac
 import html
+import ipaddress
 import json
 import os
 import posixpath
@@ -2075,9 +2076,34 @@ API_TILE_LIMIT, API_TILE_WINDOW = 2400, 300
 API_RADAR_META_LIMIT, API_RADAR_META_WINDOW = 60, 60
 API_WIND_GRID_LIMIT, API_WIND_GRID_WINDOW = 30, 60
 
+# Global (all-visitors) ceilings per limited route. These are a backstop only:
+# the per-client limits above are unchanged, and the ceilings sit far above
+# real traffic (a busy day is a few requests per second) so an ordinary crowd,
+# a stadium, or a carrier NAT is never throttled by them. They exist so that,
+# whatever happens to client identification, no route can be driven to an
+# unbounded request rate that reaches upstream providers or the 0.15 vCPU box.
+# A full Radar load is ~333 tile requests (measured, WebKit iPhone, Nov 29), so
+# the tile ceiling allows ~180 full loads per 5 minutes across all visitors.
+API_GLOBAL_CEILINGS = {
+    "radar-meta": (1800, 60),
+    "wind-grid": (900, 60),
+    "wind-stations": (900, 60),
+    "radar-tile": (60000, 300),
+    "byl-public": (3600, 60),
+}
+# Submissions are tiny and rare; the ceiling is per hour across all visitors.
+SUBMIT_GLOBAL_LIMIT, SUBMIT_GLOBAL_WINDOW = 300, 3600
+# When a request carries no usable client address at all (only a private peer,
+# no CF header, no usable X-Forwarded-For), everyone lands in one "shared"
+# bucket, so its per-client limit is multiplied to avoid punishing legitimate
+# visitors together. This never happens through Cloudflare (probe, Nov 29).
+SHARED_BUCKET_MULTIPLIER = 10
+
 
 class SlidingWindowLimiter:
     """Per-key sliding window. Returns (allowed, retry_after_seconds)."""
+
+    PINNED_PREFIXES = ("G:", "byl-assemble")
 
     def __init__(self):
         self._hits: dict[str, list[float]] = {}
@@ -2094,7 +2120,10 @@ class SlidingWindowLimiter:
             hits.append(now)
             self._hits[key] = hits
             if len(self._hits) > 8000:
-                for k in list(self._hits)[:2000]:
+                # Never evict global ceilings (or the BYL assemble bucket): a
+                # flood of distinct client keys must not reset them.
+                victims = [k for k in self._hits if not k.startswith(self.PINNED_PREFIXES)]
+                for k in victims[:2000]:
                     self._hits.pop(k, None)
             return True, 0
 
@@ -2106,7 +2135,7 @@ class SlidingWindowLimiter:
 API_LIMITS = SlidingWindowLimiter()
 
 _VALID_IP = re.compile(
-    r"^(?:(?:\d{1,3}\.){3}\d{1,3}|[0-9a-fA-F:]+)$"
+    r"^(?:(?:\d{1,3}\.){3}\d{1,3}|[0-9a-fA-F:.]+)$"
 )
 
 # Query keys whose values must never appear in request logs.
@@ -2134,23 +2163,102 @@ def valid_ip(value: str) -> bool:
     return len(parts) == 4 and all(p.isdigit() and 0 <= int(p) <= 255 for p in parts)
 
 
-def client_ip_from_headers(headers, fallback: str = "") -> str:
-    """Client IP behind Render / Cloudflare.
+# Cloudflare's published edge ranges (https://www.cloudflare.com/ips/). Used
+# only to skip proxy hops when reading X-Forwarded-For from the right; kept as
+# constants so there is no network call. Cloudflare-range addresses are never
+# rejected as the *client* when they arrive in CF-Connecting-IP (WARP and
+# similar egress really do sit in these ranges).
+_CF_EDGE_NETS = tuple(ipaddress.ip_network(n) for n in (
+    "173.245.48.0/20", "103.21.244.0/22", "103.22.200.0/22", "103.31.4.0/22",
+    "141.101.64.0/18", "108.162.192.0/18", "190.93.240.0/20", "188.114.96.0/20",
+    "197.234.240.0/22", "198.41.128.0/17", "162.158.0.0/15", "104.16.0.0/13",
+    "104.24.0.0/14", "172.64.0.0/13", "131.0.72.0/22",
+    "2400:cb00::/32", "2606:4700::/32", "2803:f800::/32", "2405:b500::/32",
+    "2405:8100::/32", "2a06:98c0::/29", "2c0f:f248::/32",
+))
 
-    Prefer CF-Connecting-IP when present. Otherwise use the leftmost valid
-    X-Forwarded-For hop (the original client when each proxy appends). Render
-    sets X-Forwarded-For to the connecting IP; a spoofed leftmost value is
-    rejected if it isn't a well-formed address. Fall back to the socket peer.
+
+_NON_CLIENT_NETS = tuple(ipaddress.ip_network(n) for n in (
+    "0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16",
+    "172.16.0.0/12", "192.168.0.0/16", "::/128", "::1/128", "fc00::/7", "fe80::/10",
+))
+
+
+def _is_client_addr(a) -> bool:
+    """A routable unicast address that can be a visitor: not private, loopback,
+    link-local, CGNAT, multicast, unspecified or reserved. (Documentation ranges
+    are allowed; they only appear in tests and cannot reach a visitor bucket in
+    production.)"""
+    if a.is_multicast or a.is_unspecified or a.is_reserved:
+        return False
+    return not any(a in n for n in _NON_CLIENT_NETS)
+
+
+def _parse_ip(value):
+    """A well-formed IP address object, or None. IPv4-mapped IPv6 is unwrapped."""
+    v = (value or "").strip()
+    if not valid_ip(v):
+        return None
+    try:
+        a = ipaddress.ip_address(v)
+    except ValueError:
+        return None
+    if a.version == 6 and a.ipv4_mapped is not None:
+        a = a.ipv4_mapped
+    return a
+
+
+def _client_key(a) -> str:
+    """Bucket key for an address. IPv6 clients are bucketed by /64: one household
+    or phone owns a whole /64 and rotates inside it, so a per-address key would
+    be trivially sidestepped (and is not how a person is distinguished)."""
+    if a.version == 6:
+        return str(ipaddress.ip_network((int(a) >> 64 << 64, 64)).network_address) + "/64"
+    return str(a)
+
+
+def client_identity(headers, fallback: str = "") -> tuple[str, str]:
+    """(client_key, source) behind Render + Cloudflare. source is one of
+    "cf", "xff", "peer", "shared".
+
+    Production behaviour, measured against our own origin on Nov 29, 2026: every
+    request that reaches the app has already been through Cloudflare (including
+    ones sent straight to the onrender.com address); Cloudflare sets
+    CF-Connecting-IP to the real client and answers HTTP 403 itself to any request
+    that carries a client-supplied CF-Connecting-IP, so that header cannot be
+    forged. X-Forwarded-For, True-Client-IP and X-Real-IP sent by a client changed
+    nothing. Rules, safe if any of that ever changes:
+
+    1. CF-Connecting-IP, when it is a well-formed public address.
+    2. Otherwise X-Forwarded-For read from the RIGHT: the first hop that is not
+       private/loopback/link-local/reserved and not a Cloudflare edge. Hops to
+       the left of a trusted proxy are client-supplied and are never used, so a
+       forged leftmost entry cannot choose the bucket. True-Client-IP and
+       X-Real-IP are never trusted.
+    3. Otherwise the socket peer: a public or loopback address is the client;
+       a private-range peer (Render's own load balancer) says nothing about the
+       visitor, so it becomes the single "shared" bucket.
     """
-    cf = (headers.get("CF-Connecting-IP") or headers.get("Cf-Connecting-Ip") or "").strip()
-    if valid_ip(cf):
-        return cf
+    cf = _parse_ip(headers.get("CF-Connecting-IP") or headers.get("Cf-Connecting-Ip") or "")
+    if cf is not None and _is_client_addr(cf):
+        return _client_key(cf), "cf"
     xff = headers.get("X-Forwarded-For") or headers.get("X-Forwarded-for") or ""
-    for part in xff.split(","):
-        ip = part.strip()
-        if valid_ip(ip):
-            return ip
-    return (fallback or "").strip()[:64]
+    for part in reversed([p for p in xff.split(",")][-16:]):
+        a = _parse_ip(part)
+        if a is None or not _is_client_addr(a):
+            continue
+        if any(a in n for n in _CF_EDGE_NETS):
+            continue
+        return _client_key(a), "xff"
+    peer = _parse_ip((fallback or "")[:64])
+    if peer is not None and (peer.is_loopback or _is_client_addr(peer)):
+        return _client_key(peer), "peer"
+    return "shared", "shared"
+
+
+def client_ip_from_headers(headers, fallback: str = "") -> str:
+    """The client key for rate limiting and logs (see client_identity)."""
+    return client_identity(headers, fallback)[0]
 
 
 # Last WeatherAPI/upstream restriction, for a clear in-viewer message.
@@ -4367,9 +4475,12 @@ class Handler(SimpleHTTPRequestHandler):
         return super().do_GET()
 
     # ------------------------------------------------------------ photos
-    def _client_ip(self) -> str:
+    def _client_identity(self) -> tuple[str, str]:
         peer = self.client_address[0] if self.client_address else ""
-        return client_ip_from_headers(self.headers, peer)
+        return client_identity(self.headers, peer)
+
+    def _client_ip(self) -> str:
+        return self._client_identity()[0]
 
     def _same_origin(self) -> bool:
         origin = self.headers.get("Origin")
@@ -4824,6 +4935,9 @@ class Handler(SimpleHTTPRequestHandler):
         body = self.rfile.read(length) if length else b""
         ip = self._client_ip()
         if parsed.path == "/api/photos/submit":
+            retry = self._submit_ceiling("photo-submit")
+            if retry:
+                return self._send_rate_limited(retry)
             sid = photos.read_submit_session(self.headers.get("Cookie", "")) or photos.new_submit_session()
             status, payload = photos.handle_submit(
                 self.headers.get("Content-Type", ""), body, ip,
@@ -4864,7 +4978,10 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json_private({"ok": False, "error": "That message is too long."}, 413)
         body = self.rfile.read(length) if length else b""
         data = feedback.parse_body(self.headers.get("Content-Type", ""), body)
-        status, payload = feedback.submit(data, self._client_ip(), self.headers.get("User-Agent", ""))
+        if self._submit_ceiling("feedback-submit"):
+            status, payload = 429, {"ok": False, "error": "Please wait before sending more feedback."}
+        else:
+            status, payload = feedback.submit(data, self._client_ip(), self.headers.get("User-Agent", ""))
         if parsed.path == "/feedback":
             html = feedback.page_html(sent=payload.get("ok"), error=payload.get("error") or "", values=data)
             self.send_response(200 if payload.get("ok") else status)
@@ -4940,9 +5057,25 @@ class Handler(SimpleHTTPRequestHandler):
 
 
     def _rate_limit(self, bucket: str, limit: int, window_s: int):
-        """Return Retry-After seconds if this client is over the limit, else None."""
-        ip = self._client_ip() or "unknown"
-        ok, retry = API_LIMITS.check("%s:%s" % (bucket, ip), limit, window_s)
+        """Return Retry-After seconds if this client, or the route as a whole, is
+        over its limit, else None. A client already over its own limit does not
+        spend the global ceiling."""
+        ip, source = self._client_identity()
+        if source == "shared":
+            limit *= SHARED_BUCKET_MULTIPLIER
+        ok, retry = API_LIMITS.check("%s:%s" % (bucket, ip or "unknown"), limit, window_s)
+        if not ok:
+            return retry
+        ceiling = API_GLOBAL_CEILINGS.get(bucket)
+        if ceiling:
+            ok, retry = API_LIMITS.check("G:" + bucket, ceiling[0], ceiling[1])
+            if not ok:
+                return retry
+        return None
+
+    def _submit_ceiling(self, name: str):
+        """Retry-After seconds if the whole site is over its hourly submission ceiling."""
+        ok, retry = API_LIMITS.check("G:" + name, SUBMIT_GLOBAL_LIMIT, SUBMIT_GLOBAL_WINDOW)
         return None if ok else retry
 
     def _send_rate_limited(self, retry_after: int):
