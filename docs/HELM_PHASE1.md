@@ -83,3 +83,47 @@ never an odd leftover max such as 23 beside 20. The plot band is about
 sentence legend is a compact graphical key (sustained line, gust cap,
 downwind arrow) next to the Forecast tag. The NWS source line on the
 card is unchanged.
+
+
+## Phase 3 — Integrated Signature Helm homepage (Ed t609u)
+
+29 November 2026. Still cookie-gated on `/preview/helm-phase1` only. Public
+`/`, `/wind`, `/radar` and `/before-you-launch` are not rewritten. Rollback
+point is production commit `0e83a34`.
+
+The preview homepage (saltwater default and `?region=falls-lake`) is restyled
+as one marine instrument panel, following approved Design Refinement 2:
+
+- One `.hp3-panel` of zones (wind compass, seas and swell, tide, water,
+  atmospheric ledger, moon). Instruments and values are parsed from the
+  already-rendered public homepage. Data logic, station assignments (CLKN7
+  at the cape, 8656483 inshore, 41159 seas/swell, USGS 02087182 / 02087183
+  and the 251.5 ft guide curve on Falls Lake) and source lines are unchanged.
+- Two-lane seas and swell visualization on a shared feet scale, labelled
+  Observed or Forecast from the existing tags, with source and time kept.
+  A missing lane is shown as unavailable, never as zero or an invented value.
+  Falls Lake has no seas instrument; GFS lake wind stays labelled Forecast.
+- Four compact tiles: Wind → `/wind`, Radar → `/radar`, Find a Ramp →
+  `/ramps?region=<region>`, Before You Launch → `/before-you-launch`
+  (preview path inside this route). Saltwater three-up: Tide Charts,
+  Forecasts, Nautical Charts. Freshwater three-up uses the destinations
+  already on that page (Forecasts, Lake & River Gauges, Fishing Reports);
+  a lake has no tide chart.
+- A thin, credited, region-appropriate photo strip beneath the helm. Crystal
+  Coast uses the existing docks night-strip (Photo: Ed Cogdell / The Coastal
+  Brief), with the credit in a figcaption under the frame, not on the image.
+  Falls Lake uses the existing licensed Falls Lake pier photograph (Sergiy
+  Galyonkin, CC BY-SA 2.0, cropped from the original). No new image files
+  and no unlicensed hotlinks.
+- Navy, deep Carolina blue, warm ivory and restrained aged-brass tokens from
+  Phase 1, in light and dark. Official NWS warnings stay first-screen with
+  full details. Morning Brief, region picker `#rp`, `coastalBrief.theme`,
+  skip link, motto, navigation, favicon, manifest, OG/Twitter, reduced-motion
+  and advertising/privacy contracts are unchanged.
+
+Styles live in `preview/helm-phase1/chrome.css`. The transform is
+`apply_phase3()` in `helm_phase1.py`, applied only after the Phase 1 chrome
+on the preview homepage. Before You Launch pages in this preview keep the
+Phase 2 wind tape and are not redesigned in this phase.
+
+No new application files were added.
