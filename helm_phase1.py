@@ -12,9 +12,12 @@ advertising pause logic and privacy/preview protections are unchanged.
 from __future__ import annotations
 
 import html
+import json
 import re
+from datetime import datetime, timedelta
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent
 ROUTE = "/preview/helm-phase1"
@@ -362,6 +365,294 @@ def _rewrite_byl_links(data: bytes) -> bytes:
     return re.sub(rb'href="/before-you-launch([^"]*)', _sub, data)
 
 
+
+ET = ZoneInfo("America/New_York")
+# Sitewide 16-point compass; downwind arrow rotation is (dir + 180) mod 360.
+DIRS = {d: i * 22.5 for i, d in enumerate(
+    ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
+     "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"]
+)}
+_BAR_RE = re.compile(
+    r'<p class="note">Hourly wind forecast, mph</p>\s*<svg class="chart"[^>]*>.*?</svg>',
+    re.I | re.S,
+)
+
+
+def arrow_rotation(direction) -> float | None:
+    """Downwind arrow angle in degrees, or None when direction is missing/variable."""
+    d = str(direction or "").strip().upper()
+    if d not in DIRS:
+        return None
+    return (DIRS[d] + 180) % 360
+
+
+def _parse_t(v):
+    dt = datetime.fromisoformat(str(v))
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=ET)
+    return dt.astimezone(ET)
+
+
+def _hour_lbl(dt: datetime) -> str:
+    return dt.strftime("%-I%p").lower().replace("m", "")
+
+
+def _num(v):
+    if v is None or v is False:
+        return None
+    if isinstance(v, bool):
+        return None
+    if isinstance(v, (int, float)):
+        return float(v)
+    try:
+        return float(str(v).strip())
+    except (TypeError, ValueError):
+        return None
+
+
+def _hours(hourly):
+    """Expand a list of hour dicts onto a regular 1-hour axis. Missing hours are None."""
+    rows = []
+    for h in hourly or []:
+        if not isinstance(h, dict) or not h.get("t"):
+            continue
+        try:
+            dt = _parse_t(h["t"])
+        except (TypeError, ValueError):
+            continue
+        rows.append((dt, h))
+    if not rows:
+        return []
+    rows.sort(key=lambda x: x[0])
+    start = rows[0][0].replace(minute=0, second=0, microsecond=0)
+    end = rows[-1][0].replace(minute=0, second=0, microsecond=0)
+    by = {r[0].replace(minute=0, second=0, microsecond=0): r[1] for r in rows}
+    out = []
+    t = start
+    # Cap at 18 hours so a bad span cannot inflate the tape.
+    for _ in range(19):
+        out.append((t, by.get(t)))
+        if t >= end:
+            break
+        t = t + timedelta(hours=1)
+    return out
+
+
+def wind_tape_html(hourly) -> str:
+    """Refined hourly forecast tape for the Phase 1 preview only.
+
+    Carolina-blue sustained line and marks; aged-brass gust caps only when the
+    source provides a gust; downwind arrows at (dir+180) mod 360. Missing hours
+    are a gap, never a zero. Calm has no arrow. Variable/unknown direction has
+    a speed mark but no arrow. Speeds stay in mph, the unit of the NWS hourly
+    values already on the card. No values are invented.
+    """
+    axis = _hours(hourly)
+    plotted = []
+    for dt, h in axis:
+        if not h:
+            plotted.append((dt, None, None, None, False, None))
+            continue
+        mph = _num(h.get("mph"))
+        gust = _num(h.get("gust_mph"))
+        calm = bool(h.get("calm")) or (mph is not None and mph == 0)
+        rot = None if calm or mph is None or mph <= 0 else arrow_rotation(h.get("dir"))
+        plotted.append((dt, mph, gust, rot, calm, h.get("dir")))
+    if not any(p[1] is not None for p in plotted):
+        return ""
+
+    vals = [p[1] for p in plotted if p[1] is not None]
+    gusts = [p[2] for p in plotted if p[2] is not None]
+    top = max(vals + gusts + [10])
+    # A little headroom, same idea as the existing bars, without stretching tall.
+    top = max(10, round(top * 1.12 + 0.5))
+    if top <= 15:
+        ticks = [0, 5, 10, top] if top > 10 else [0, 5, 10]
+    else:
+        ticks = [0, 10, 20] if top <= 25 else [0, 10, 20, 30]
+        if ticks[-1] < top:
+            ticks.append(top)
+
+    W, H = 720, 122
+    left, right, plot_top, base = 30, 708, 22, 78
+    plot_h = base - plot_top
+    n = len(plotted)
+    span = max(n - 1, 1)
+
+    def X(i):
+        return left + (right - left) * (i / span)
+
+    def Y(v):
+        return base - (float(v) / top) * plot_h
+
+    def f(n):
+        return f"{n:.1f}"
+
+    grid = []
+    for tv in ticks:
+        y = Y(tv)
+        grid.append(
+            f'<line x1="{left}" y1="{f(y)}" x2="{right}" y2="{f(y)}" '
+            f'stroke="var(--grid)" stroke-width="1"/>'
+            f'<text class="hp1-wt-tick" x="{left-5}" y="{f(y+3)}" text-anchor="end">{int(tv)}</text>'
+        )
+    grid.append(
+        f'<text class="hp1-wt-unit" x="4" y="12">MPH</text>'
+    )
+
+    # Sustained line, broken at missing hours (never drawn through a gap or as zero).
+    segs, cur = [], []
+    for i, (dt, mph, gust, rot, calm, d) in enumerate(plotted):
+        if mph is None:
+            if cur:
+                segs.append(cur)
+                cur = []
+            continue
+        cur.append((X(i), Y(mph)))
+    if cur:
+        segs.append(cur)
+    lines = []
+    for seg in segs:
+        if len(seg) == 1:
+            # A lone hour still gets a mark (drawn below); no zero-length line.
+            continue
+        pts = " ".join(f"{f(x)},{f(y)}" for x, y in seg)
+        lines.append(
+            f'<polyline points="{pts}" fill="none" stroke="var(--carolina)" '
+            f'stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+        )
+
+    marks, table_rows, scrub = [], [], []
+    for i, (dt, mph, gust, rot, calm, d) in enumerate(plotted):
+        x = X(i)
+        when = _hour_lbl(dt)
+        when_long = dt.strftime("%-I %p").replace(" 0", " ")
+        if mph is None:
+            table_rows.append(
+                f"<tr><th scope='row'>{_esc(when_long)}</th><td>missing</td><td></td><td></td></tr>"
+            )
+            continue
+        y = Y(mph)
+        if gust is not None:
+            gy = Y(gust)
+            marks.append(
+                f'<line class="hp1-wt-gust" x1="{f(x)}" y1="{f(y)}" x2="{f(x)}" y2="{f(gy)}" '
+                f'stroke="var(--brass)" stroke-width="1.4"/>'
+                f'<line class="hp1-wt-gust-cap" x1="{f(x-3.6)}" y1="{f(gy)}" x2="{f(x+3.6)}" y2="{f(gy)}" '
+                f'stroke="var(--brass)" stroke-width="1.6" stroke-linecap="round"/>'
+            )
+        marks.append(
+            f'<circle class="hp1-wt-sust" cx="{f(x)}" cy="{f(y)}" r="3.3" '
+            f'fill="var(--carolina)" stroke="var(--p1)" stroke-width="1"/>'
+        )
+        # Speeds at every hour, slightly above the highest of sustained/gust.
+        label_y = min(y, Y(gust) if gust is not None else y) - 7
+        label_y = max(10, label_y)
+        marks.append(
+            f'<text class="hp1-wt-mph" x="{f(x)}" y="{f(label_y)}" text-anchor="middle">'
+            f'{int(round(mph))}</text>'
+        )
+        if rot is not None:
+            marks.append(
+                f'<g class="hp1-wt-arrow" transform="translate({f(x)},96) rotate({rot:g})">'
+                f'<path d="M0 5.5 L0 -6.5 M-2.8 -2.8 L0 -6.5 L2.8 -2.8" fill="none" '
+                f'stroke="var(--ink)" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>'
+                f'</g>'
+            )
+        if i % 2 == 0 or i == n - 1:
+            marks.append(
+                f'<text class="hp1-wt-hour" x="{f(x)}" y="118" text-anchor="middle">{_esc(when)}</text>'
+            )
+        from_lbl = "Calm" if calm or mph == 0 else (
+            ("from " + str(d).strip().upper()) if arrow_rotation(d) is not None else "direction variable or not reported"
+        )
+        gust_lbl = f", gust {int(round(gust))} mph" if gust is not None else ""
+        if calm or mph == 0:
+            spoken = f"{when_long} · Calm"
+        else:
+            spoken = f"{when_long} · {int(round(mph))} mph {from_lbl}{gust_lbl}"
+        table_rows.append(
+            f"<tr><th scope='row'>{_esc(when_long)}</th>"
+            f"<td>{'Calm' if calm or mph == 0 else int(round(mph))}</td>"
+            f"<td>{_esc(from_lbl)}</td>"
+            f"<td>{'' if gust is None else int(round(gust))}</td></tr>"
+        )
+        scrub.append([round(x, 1), spoken])
+
+    title = "Hourly wind forecast, mph, labeled Forecast"
+    desc = (
+        "Carolina-blue marks are forecast sustained wind in mph. Brass caps are "
+        "forecast gusts when the source provides them. Arrows point downwind. "
+        "Direction labels use the meteorological from direction. Missing hours "
+        "are left as a gap and are never drawn as zero."
+    )
+    scrub_attr = _esc(json.dumps(scrub, separators=(",", ":")))
+    svg = (
+        f'<svg class="chart hp1-wind-tape" viewBox="0 0 {W} {H}" width="100%" role="img" '
+        f'tabindex="0" aria-labelledby="hp1-wt-title hp1-wt-desc" data-hint="Forecast" '
+        f'data-scrub="{scrub_attr}">'
+        f'<title id="hp1-wt-title">{_esc(title)}</title>'
+        f'<desc id="hp1-wt-desc">{_esc(desc)}</desc>'
+        + "".join(grid) + "".join(lines) + "".join(marks)
+        + "</svg>"
+    )
+    table = (
+        '<table class="hp1-sr-only">'
+        "<caption>Hourly wind forecast in mph, labeled Forecast</caption>"
+        "<thead><tr><th scope='col'>Time</th><th scope='col'>Sustained (mph)</th>"
+        "<th scope='col'>From</th><th scope='col'>Gust (mph)</th></tr></thead>"
+        "<tbody>" + "".join(table_rows) + "</tbody></table>"
+    )
+    note = (
+        '<p class="note hp1-wind-note"><span class="hp1-wind-tag">Forecast</span> '
+        "Carolina-blue marks are sustained wind (mph). Brass caps are gusts when "
+        "the forecast includes them. Arrows point <em>downwind</em>.</p>"
+    )
+    return '<div class="hp1-wind-wrap">' + note + svg + table + "</div>"
+
+
+def replace_hourly_wind(markup: str, hourly=None) -> str:
+    """Swap the rectangular forecast bars for the Phase 2 tape when present."""
+    if not markup or "Hourly wind forecast, mph" not in markup:
+        return markup
+    html = wind_tape_html(hourly or [])
+    if not html:
+        return markup
+    new, n = _BAR_RE.subn(lambda _m: html, markup, count=1)
+    return new if n else markup
+
+
+def upgrade_byl_json(data: bytes) -> bytes:
+    """Rewrite forecast-bar HTML inside preview BYL JSON fragments only. Card values are unchanged."""
+    try:
+        d = json.loads(data)
+    except (TypeError, ValueError, json.JSONDecodeError):
+        return data
+    if not isinstance(d, dict):
+        return data
+    cards = d.get("cards") or {}
+    hourly = None
+    if isinstance(cards, dict):
+        fc = cards.get("forecast") or {}
+        if isinstance(fc, dict) and fc.get("hourly"):
+            hourly = fc["hourly"]
+    fr = d.get("fragments")
+    if not isinstance(fr, dict) or not hourly:
+        return data
+    changed = False
+    for k, val in list(fr.items()):
+        if not isinstance(val, str):
+            continue
+        new = replace_hourly_wind(val, hourly)
+        if new != val:
+            fr[k] = new
+            changed = True
+    if not changed:
+        return data
+    d["fragments"] = fr
+    return json.dumps(d, default=str).encode("utf-8")
+
+
 def apply_home(data: bytes, rid: str) -> bytes:
     if not data or MARKER in data:
         return data
@@ -430,6 +721,12 @@ def apply_byl(data: bytes, path: str) -> bytes:
     data = _mark_html(data)
     data = _rewrite_byl_links(data)
     data = _ensure_skip(data, b"#main")
+    # Phase 2: if the forecast bars were already in the HTML, swap them. The
+    # usual path is the .json fragments (upgrade_byl_json), which carry the hour data.
+    text_html = data.decode("utf-8", "replace")
+    swapped = replace_hourly_wind(text_html, None)
+    if swapped != text_html:
+        data = swapped.encode("utf-8")
     return data
 
 
@@ -453,4 +750,6 @@ def byl_response(sub: str) -> tuple[int, str, bytes]:
     data = body.encode("utf-8") if isinstance(body, str) else body
     if str(ctype).startswith("text/html"):
         data = apply_byl(data, public_path)
+    elif str(ctype).startswith("application/json"):
+        data = upgrade_byl_json(data)
     return status, ctype, data

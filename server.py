@@ -3741,7 +3741,11 @@ PREVIEW_HUB = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><met
 .pv h1{font:600 1.6rem/1.1 var(--f-display);margin:10px 0 4px}.pv p{color:var(--d-ink-2)}
 .pv a.card{display:block;padding:14px 16px;margin:10px 0;border:1px solid var(--d-edge);border-radius:12px;background:var(--d-inst);color:var(--d-ink);text-decoration:none}
 .pv a.card b{display:block;font-size:1.05rem}.pv a.card span{font-size:.86rem;color:var(--d-ink-2)}
-.pv .badge{display:inline-block;font:700 .7rem/1.6 var(--f-ui);letter-spacing:.1em;text-transform:uppercase;color:#fff;background:#8c2f23;padding:2px 8px;border-radius:3px}</style></head>
+.pv .badge{display:inline-block;font:700 .7rem/1.6 var(--f-ui);letter-spacing:.1em;text-transform:uppercase;color:#fff;background:#8c2f23;padding:2px 8px;border-radius:3px}
+.pv .grp{margin:16px 0 14px;padding:10px 12px 8px;border:1px solid var(--d-edge);border-radius:14px;background:var(--d-inst)}
+.pv .grp h2{font:600 1.05rem/1.2 var(--f-display);margin:4px 0 4px}
+.pv .grp .gnote{font-size:.82rem;margin:0 0 6px;color:var(--d-ink-2)}
+.pv .grp a.card{margin:8px 0}</style></head>
 <body><main class="pv"><span class="badge">Private preview · this browser only</span><h1>Previews</h1>
 <p>These pages are unlocked for this browser for %d days. The wind and tile labs still return “not found” to the public. The Morning Brief, the public freshwater pages and the public saltwater dashboards (Crystal Coast, Hatteras, Wilmington, Nags Head, Emerald Isle and Topsail) are public. Carolina Beach / Kure Beach, Corolla / Duck and the Cape Fear River stay on this preview hub.</p>
 <a class="card" href="/lake"><b>Falls Lake</b><span>Freshwater dashboard: lake level vs guide curve, dam release, inflows, rain, river gauges</span></a>
@@ -3771,7 +3775,12 @@ PREVIEW_HUB = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><met
 <a class="card" href="/preview/home"><b>Homepage (Ed's pick)</b><span>Classic Coastal Editorial masthead (A) with the Modern Coastal Magazine layout and the Bodie Island sunrise. Compare Cinematic and the other mastheads from the bar at the bottom.</span></a>
 <a class="card" href="/preview/identity"><b>Chartroom Folio</b><span>Visual identity sprint: stronger nameplate, conditions as one instrument panel, a slim credited photo strip after the readings, and one editorial card for saltwater and freshwater.</span></a>
 <a class="card" href="/preview/helm-tools"><b>Marine &amp; Water Tools</b><span>The approved Marine &amp; Water Tools section on Signature Helm (Find a Ramp, Tide Charts, Forecasts, Nautical Charts). Cookie-gated. The same section is on the public homepage.</span></a>
-<a class="card" href="/preview/helm-phase1"><b>Signature Helm · Phase 1</b><span>Shared masthead, navigation, typography and theme tokens (light and dark). Cookie-gated. The public homepage is unchanged.</span></a>
+<div class="grp"><h2>Signature Helm</h2>
+<p class="gnote">Private preview. Phase 1 chrome on every link. Phase 2 hourly wind forecast visualization is on the Cedar Point Before You Launch preview. Public pages are unchanged.</p>
+<a class="card" href="/preview/helm-phase1"><b>Saltwater homepage</b><span>Phase 1 shared masthead, navigation, typography and theme tokens. Crystal Coast default. Cookie-gated.</span></a>
+<a class="card" href="/preview/helm-phase1?region=falls-lake"><b>Falls Lake homepage</b><span>The same Phase 1 chrome on the freshwater homepage. GFS lake wind stays labeled Forecast. Cookie-gated.</span></a>
+<a class="card" href="/preview/helm-phase1/before-you-launch/baa-gordon-s-myers-at-cedar-point"><b>Cedar Point Before You Launch · Phase 2 wind</b><span>Phase 1 chrome plus the refined hourly wind forecast tape (Carolina-blue sustained wind, brass gust caps when the source provides them, downwind arrows). Cookie-gated. Public Before You Launch is unchanged.</span></a>
+</div>
 <a class="card" href="/preview/intro?play=1"><b>Wave intro</b><span>Private signature intro over the public homepage. Plays on a new visit, not within 12 hours or from an in-site link. Use ?play=1 to review. Skip or press Escape.</span></a>
 <a class="card" href="/preview/home-heritage"><b>Homepage concept A · Heritage</b><span>Private sprint concept: Carolina maritime heritage, live instruments first.</span></a>
 <a class="card" href="/preview/home-editorial"><b>Homepage concept B · Editorial</b><span>Private sprint concept: magazine grid, photo-led, live instruments first.</span></a>

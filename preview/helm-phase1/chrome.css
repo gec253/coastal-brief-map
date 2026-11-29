@@ -1,6 +1,7 @@
 /* Signature Helm Phase 1 (Ed t605u). Preview only: /preview/helm-phase1.
    Tokens, typography, theme depth, and namespaced masthead/nav.
-   Does not restyle the instrument panel, tiles, wind strip, photo strip, or seas/swell. */
+   Phase 2 (Ed t607u) restyles only the hourly wind forecast tape in this preview sheet.
+   Does not restyle the instrument panel, tiles, photo strip, or seas/swell. */
 
 /* Foundational tokens (Design Refinement 2). */
 :root{
@@ -183,4 +184,34 @@ html.dark .hp1-mast .th button[aria-pressed="true"]{background:var(--ink);color:
 
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important}
+}
+
+/* Phase 2 (Ed t607u): hourly wind forecast tape. Preview only. */
+.hp1-wind-wrap{margin:2px 0 0}
+.hp1-wind-note{margin:4px 0 2px}
+.hp1-wind-tag{
+  display:inline-block;margin-right:6px;padding:1px 7px;border-radius:4px;
+  font:700 10px/1.4 "Barlow Condensed",sans-serif;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--fcst);border:1px solid var(--fcst);
+}
+.hp1-wind-legend{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:12px;color:var(--ink2);margin:0 0 4px}
+.hp1-wind-legend i{display:inline-block;margin-right:4px;vertical-align:middle}
+.hp1-wind-leg-s{width:9px;height:9px;border-radius:99px;background:var(--carolina)}
+.hp1-wind-leg-g{width:10px;height:5px;border-top:2px solid var(--brass);background:transparent;border-radius:0}
+.hp1-wind-tape{width:100%;height:auto;max-height:92px;margin-top:2px;overflow:visible}
+.hp1-wind-tape text{fill:var(--ink2)}
+.hp1-wind-tape .hp1-wt-tick{font:500 11px "Source Sans 3",sans-serif}
+.hp1-wind-tape .hp1-wt-unit{font:600 9px "Source Sans 3",sans-serif;letter-spacing:.08em}
+.hp1-wind-tape .hp1-wt-mph{font:600 11px "Source Sans 3",sans-serif;fill:var(--ink)}
+.hp1-wind-tape .hp1-wt-hour{font:500 12px "Source Sans 3",sans-serif;fill:var(--ink)}
+.hp1-sr-only{
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+  clip:rect(0,0,0,0);white-space:nowrap;border:0;
+}
+@media (max-width:430px){
+  .hp1-wind-tape{max-height:86px}
+  .hp1-wind-tape .hp1-wt-mph{font-size:10px}
+}
+@media (prefers-reduced-motion:reduce){
+  .hp1-wind-tape .cur{transition:none!important}
 }
