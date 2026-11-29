@@ -260,6 +260,59 @@ class WindTape(unittest.TestCase):
         self.assertIn("gust 12 mph", html)
         self.assertIn("from S", html)
         self.assertIn("from SW", html)
+        self.assertIn("hp1-wind-legend", html)
+        self.assertIn("Sustained", html)
+        self.assertIn("Downwind", html)
+        self.assertNotIn("Carolina-blue marks are sustained wind", html)
+
+    def test_axis_ticks_are_evenly_spaced(self):
+        cases = {
+            8: [0, 5, 10],
+            10: [0, 5, 10],
+            14: [0, 5, 10, 15],
+            20: [0, 5, 10, 15, 20, 25],
+            25: [0, 10, 20, 30],
+            32: [0, 10, 20, 30, 40],
+        }
+        for peak, want in cases.items():
+            got = helm_phase1.axis_ticks(peak)
+            self.assertEqual(got, want, peak)
+            self.assertEqual(got[0], 0)
+            step = got[1] - got[0]
+            self.assertGreater(step, 0)
+            self.assertTrue(all(got[i] - got[i-1] == step for i in range(1, len(got))))
+            self.assertNotIn(23, got)
+            # The scale top is a tick, never a leftover odd max sitting next to 20.
+            self.assertEqual(got[-1] % step, 0)
+
+    def test_tape_has_no_overlapping_or_odd_max_tick(self):
+        hours = [{"t": "2026-11-29T%02d:00:00-05:00" % h, "mph": 20, "dir": "S"} for h in range(13, 19)]
+        html = helm_phase1.wind_tape_html(hours)
+        ticks = [(int(v), float(y)) for y, v in re.findall(
+            r'class="hp1-wt-tick" x="[^"]+" y="([0-9.]+)"[^>]*>(\d+)<', html
+        ) or re.findall(
+            r'<text class="hp1-wt-tick" x="[^"]+" y="([0-9.]+)" text-anchor="end">(\d+)</text>', html
+        )]
+        # Attribute order is x then y then text in the generator.
+        if not ticks:
+            ticks = [(int(v), float(y)) for y, v in re.findall(
+                r'hp1-wt-tick"[^>]*y="([0-9.]+)"[^>]*>(\d+)<', html
+            )]
+        self.assertGreaterEqual(len(ticks), 3, html[:800])
+        values = [v for v, _y in ticks]
+        self.assertNotIn(23, values)
+        self.assertEqual(values, helm_phase1.axis_ticks(20))
+        ys = [y for _v, y in ticks]
+        gaps = [abs(ys[i] - ys[i-1]) for i in range(1, len(ys))]
+        self.assertTrue(all(g >= 12 for g in gaps), gaps)  # viewBox units, well above font size
+
+    def test_gust_caps_absent_when_no_gust_data(self):
+        hours = [{"t": "2026-11-29T13:00:00-05:00", "mph": 8, "dir": "S"},
+                 {"t": "2026-11-29T14:00:00-05:00", "mph": 10, "dir": "S"}]
+        html = helm_phase1.wind_tape_html(hours)
+        self.assertNotIn("hp1-wt-gust-cap", html)
+        self.assertNotIn('hp1-wt-gust', html)
+        self.assertIn("hp1-wt-sust", html)
 
     def test_upgrade_rewrites_fragments_only(self):
         import json
