@@ -12,6 +12,8 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import freshwater  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _clock import freeze_freshwater  # noqa: E402
 
 NOW = datetime(2026, 11, 24, 21, 0, tzinfo=timezone.utc)
 RIDS = ("falls-lake", "jordan-lake", "neuse-river")
@@ -79,6 +81,7 @@ class V4TimeoutsAndSaltwater(unittest.TestCase):
 
 class V4StatsDoNotBlockReadings(unittest.TestCase):
     def setUp(self):
+        freeze_freshwater(self, NOW)
         _clear()
 
     def tearDown(self):
@@ -141,6 +144,7 @@ class V4StatsDoNotBlockReadings(unittest.TestCase):
 
 class V4SharedFlights(unittest.TestCase):
     def setUp(self):
+        freeze_freshwater(self, NOW)
         _clear()
 
     def tearDown(self):
@@ -222,6 +226,7 @@ class V4SharedFlights(unittest.TestCase):
 
 class V4PartialAndRetry(unittest.TestCase):
     def setUp(self):
+        freeze_freshwater(self, NOW)
         _clear()
 
     def tearDown(self):

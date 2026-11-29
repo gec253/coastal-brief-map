@@ -15,6 +15,8 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import freshwater  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _clock import freeze_freshwater  # noqa: E402
 import sprint_home  # noqa: E402
 
 NOW = datetime(2026, 11, 24, 18, 30, tzinfo=timezone.utc)
@@ -153,6 +155,7 @@ class LoadingShell(unittest.TestCase):
 
 class AssembleBehavior(unittest.TestCase):
     def setUp(self):
+        freeze_freshwater(self, NOW)
         _clear()
 
     def tearDown(self):
@@ -513,6 +516,7 @@ def _partial_payload():
 
 class NegativeCache(unittest.TestCase):
     def setUp(self):
+        freeze_freshwater(self, NOW)
         _clear()
 
     def tearDown(self):
@@ -769,6 +773,7 @@ class RetryHttp(unittest.TestCase):
         cls.httpd.server_close()
 
     def setUp(self):
+        freeze_freshwater(self, NOW)
         _clear()
 
     def tearDown(self):
@@ -834,6 +839,7 @@ _SCALE = 0.05
 
 class V3LatencyAndCache(unittest.TestCase):
     def setUp(self):
+        freeze_freshwater(self, NOW)
         _clear()
         self._timeouts = (
             patch.object(freshwater, "USER_DEADLINE", 8 * _SCALE),
