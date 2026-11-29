@@ -41,6 +41,11 @@ Catch Wall uploads are on; every photo is moderated in /admin before it appears.
 Also live Nov 14: robots.txt and sitemap.xml (public pages only), and AMZ152 shown alongside AMZ154 on the Hatteras marine tile.
 Automatic Morning Brief publication for Crystal Coast and Hatteras is authorized through Nov 20, 2026, unless Ed extends it.
 
+## Backlog: Priority (added Nov 29, 2026, Ed t588u; none started, each awaits Ed's authorization)
+- Verified backup wind stations for Cedar Point and Emerald Isle: find and verify a backup observation source for each, so the Wind map keeps a trustworthy reading when the primary station is stale or offline.
+- Evaluate Render hosting options and eliminate cold starts: compare plans and alternatives for the always-on behavior the free plan lacks (the free service sleeps and cold-starts), with cost stated before any change. No paid resource without Ed's approval.
+- Resolve the 10 unclassified Before You Launch water locations: confirm each location's water type from authoritative data so it can be classified and shown correctly.
+
 ## Backlog: Ramp Finder (after the Nov 28, 2026 public map launch)
 Ed accepted the public map on Nov 28, 2026 (production 4722eb7). Refine these after more real use:
 - Map/list filter sync: the map stores one access type and one status, so the directory's region, water and "in area" filters and multi-value choices do not carry across yet. Make the URL state fully shared, still never including location.
