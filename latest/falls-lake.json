@@ -1,21 +1,21 @@
 {
  "astro": {
-  "date": "2026-11-28",
+  "date": "2026-11-29",
   "label": "Falls Lake Dam",
   "lat": 35.9411,
   "lon": -78.5833,
   "moon": {
-   "fraction": 0.7701,
-   "illuminationPct": 77,
+   "fraction": 0.6653,
+   "illuminationPct": 67,
    "name": "Waning Gibbous",
    "waxing": false
   },
   "regionId": "falls-lake",
   "source": "Computed locally from the NOAA Solar Calculator equations and Meeus (Astronomical Algorithms, ch. 48). Not a live USNO fetch.",
   "status": "ok",
-  "sunrise": "2026-11-28T07:03:32.697498-05:00",
-  "sunriseEt": "7:03 AM",
-  "sunset": "2026-11-28T17:00:54.757716-05:00",
+  "sunrise": "2026-11-29T07:04:28.912376-05:00",
+  "sunriseEt": "7:04 AM",
+  "sunset": "2026-11-29T17:00:41.305481-05:00",
   "sunsetEt": "5:00 PM",
   "tz": "America/New_York"
  },
@@ -39,9 +39,9 @@
   "status": "clear",
   "upcoming": []
  },
- "issueDate": "2026-11-28",
- "issuedAt": "2026-11-28T10:15:01.387005+00:00",
- "issuedEt": "Sat Nov 28, 5:15 AM ET",
+ "issueDate": "2026-11-29",
+ "issuedAt": "2026-11-29T10:15:01.588362+00:00",
+ "issuedEt": "Sun Nov 29, 5:15 AM ET",
  "items": [
   [
    "Alerts",
@@ -49,7 +49,7 @@
   ],
   [
    "Lake level",
-   "245.79 ft (NGVD29), 5.71 ft below the 251.5 ft guide curve; +0.14 ft in 24 h."
+   "245.80 ft (NGVD29), 5.70 ft below the 251.5 ft guide curve; +0.01 ft in 24 h."
   ],
   [
    "Dam release",
@@ -57,19 +57,19 @@
   ],
   [
    "Inflows",
-   "Eno River near Durham 35.6 cfs, normal; Flat River at Bahama 58.9 cfs, normal."
+   "Eno River near Durham 21.9 cfs, normal; Flat River at Bahama 28.3 cfs, normal."
   ],
   [
    "Water temp",
-   "56°F at the dam sensor."
+   "55°F at the dam sensor."
   ],
   [
    "Rain",
-   "0.00 in last 24 h at the dam; NWS forecast 0.00 in in next 24 h."
+   "0.00 in last 24 h at the dam; NWS forecast 0.23 in in next 24 h."
   ],
   [
    "Weather",
-   "Sunny, high 61°F, wind SW 5 to 8 mph."
+   "Partly Sunny, high 64°F, wind S 0 to 8 mph."
   ]
  ],
  "missing": [],
@@ -94,7 +94,7 @@
   "Flow below the dam is very low for the date."
  ],
  "validation": {
-  "checkedAt": "2026-11-28T10:15:01.387005+00:00",
+  "checkedAt": "2026-11-29T10:15:01.588362+00:00",
   "checks": [
    "region",
    "location",
@@ -106,5 +106,5 @@
   "status": "ok"
  },
  "waterType": "freshwater",
- "words": 111
+ "words": 112
 }

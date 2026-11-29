@@ -1,31 +1,31 @@
 {
  "astro": {
-  "date": "2026-11-28",
+  "date": "2026-11-29",
   "label": "Beaufort Inlet",
   "lat": 34.695,
   "lon": -76.668,
   "moon": {
-   "fraction": 0.7701,
-   "illuminationPct": 77,
+   "fraction": 0.6653,
+   "illuminationPct": 67,
    "name": "Waning Gibbous",
    "waxing": false
   },
   "regionId": "crystal-coast",
   "source": "Computed locally from the NOAA Solar Calculator equations and Meeus (Astronomical Algorithms, ch. 48). Not a live USNO fetch.",
   "status": "ok",
-  "sunrise": "2026-11-28T06:52:55.039191-05:00",
-  "sunriseEt": "6:52 AM",
-  "sunset": "2026-11-28T16:56:13.427527-05:00",
+  "sunrise": "2026-11-29T06:53:49.542096-05:00",
+  "sunriseEt": "6:53 AM",
+  "sunset": "2026-11-29T16:56:01.657187-05:00",
   "sunsetEt": "4:56 PM",
   "tz": "America/New_York"
  },
- "forecastUpdated": "2026-11-28T09:40:44+00:00",
+ "forecastUpdated": "2026-11-29T09:12:39+00:00",
  "freshness": [
   {
    "label": "Wind",
    "stale": false,
    "station": "CLKN7",
-   "time": "4:20 AM ET"
+   "time": "4:40 AM ET"
   },
   {
    "label": "Seas",
@@ -59,57 +59,15 @@
   }
  ],
  "hazards": {
-  "current": [
-   {
-    "areas": "S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM",
-    "ends": "2026-11-28T13:00:00-05:00",
-    "event": "Small Craft Advisory",
-    "kind": "advisory",
-    "local": [
-     "S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM",
-     "S of Cape Lookout NC to Surf City NC out to 20 NM"
-    ],
-    "localUgc": [
-     "AMZ156",
-     "AMZ158"
-    ],
-    "onset": "2026-11-28T00:05:00-05:00",
-    "products": [
-     {
-      "areas": "S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM",
-      "certainty": "Likely",
-      "description": "* WHAT...For the Small Craft Advisory, west winds 20 to 30 kt\nand seas 6 to 9 ft. For the Gale Watch, southwest winds 25 to 35\nkt with gusts up to 45 kt and seas 6 to 11 ft possible.\n\n* WHERE...The coastal waters from Ocracoke Inlet to Surf City.\n\n* WHEN...For the Small Craft Advisory, until 1 PM EST this\nafternoon. For the Gale Watch, from late Sunday night through\nMonday afternoon.\n\n* IMPACTS...Strong winds can cause hazardous seas which could\ncapsize or damage vessels and reduce visibility.\n\n* ADDITIONAL DETAILS...Some infrequent gale force gusts (34kt)\nwill be possible over outer portions of these waters for a few\nmore hours.",
-      "headline": "Small Craft Advisory issued November 28 at 12:05AM EST until November 28 at 1:00PM EST by NWS Newport/Morehead City NC",
-      "id": "urn:oid:2.49.0.1.840.0.de1801835f3725024f735bba9b9c5067b155efff.005.1",
-      "instruction": "Mariners should consider altering plans to avoid possible\nhazardous conditions.  Remain in port, seek safe harbor, alter\ncourse, and/or secure the vessel for severe wind and seas.",
-      "messageType": "Update",
-      "sender": "NWS Newport/Morehead City NC",
-      "sent": "2026-11-28T00:05:00-05:00",
-      "severity": "Minor",
-      "ugc": [
-       "AMZ156",
-       "AMZ158"
-      ],
-      "urgency": "Expected"
-     }
-    ],
-    "severity": "Minor",
-    "status": "current",
-    "text": "Small Craft Advisory now in effect until Sat 1:00 PM ET — S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM.",
-    "ugc": [
-     "AMZ156",
-     "AMZ158"
-    ]
-   }
-  ],
-  "line": "CURRENT: Small Craft Advisory now in effect until Sat 1:00 PM ET — S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM. UPCOMING: Gale Watch begins Mon 1:00 AM ET until Mon 1:00 PM ET — S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM.",
+  "current": [],
+  "line": "UPCOMING: Gale Warning begins Mon 1:00 AM ET until Mon 1:00 PM ET — S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM. High Surf Advisory begins Mon 4:00 AM ET until Mon 3:00 PM ET — East Carteret.",
   "status": "active",
   "upcoming": [
    {
     "areas": "S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM",
     "ends": "2026-11-30T13:00:00-05:00",
-    "event": "Gale Watch",
-    "kind": "watch",
+    "event": "Gale Warning",
+    "kind": "warning",
     "local": [
      "S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM",
      "S of Cape Lookout NC to Surf City NC out to 20 NM"
@@ -122,78 +80,115 @@
     "products": [
      {
       "areas": "S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM",
-      "certainty": "Possible",
-      "description": "* WHAT...For the Small Craft Advisory, west winds 20 to 30 kt\nand seas 6 to 9 ft. For the Gale Watch, southwest winds 25 to 35\nkt with gusts up to 45 kt and seas 6 to 11 ft possible.\n\n* WHERE...The coastal waters from Ocracoke Inlet to Surf City.\n\n* WHEN...For the Small Craft Advisory, until 1 PM EST this\nafternoon. For the Gale Watch, from late Sunday night through\nMonday afternoon.\n\n* IMPACTS...Strong winds can cause hazardous seas which could\ncapsize or damage vessels and reduce visibility.\n\n* ADDITIONAL DETAILS...Some infrequent gale force gusts (34kt)\nwill be possible over outer portions of these waters for a few\nmore hours.",
-      "headline": "Gale Watch issued November 28 at 12:05AM EST until November 30 at 1:00PM EST by NWS Newport/Morehead City NC",
-      "id": "urn:oid:2.49.0.1.840.0.de1801835f3725024f735bba9b9c5067b155efff.005.2",
-      "instruction": "Mariners should consider altering plans to avoid possible\nhazardous conditions.  Remain in port, seek safe harbor, alter\ncourse, and/or secure the vessel for severe wind and seas.",
-      "messageType": "Alert",
+      "certainty": "Likely",
+      "description": "* WHAT...Southwest winds 20 to 30 kt with gusts up to 40 kt and\nseas 7 to 10 ft expected.\n\n* WHERE...The coastal waters from Ocracoke Inlet to Surf City.\n\n* WHEN...From 1 AM to 1 PM EST Monday.\n\n* IMPACTS...Strong winds will cause hazardous seas which could\ncapsize or damage vessels and reduce visibility.",
+      "headline": "Gale Warning issued November 29 at 4:11AM EST until November 30 at 1:00PM EST by NWS Newport/Morehead City NC",
+      "id": "urn:oid:2.49.0.1.840.0.f19eeab40b650938030c15745068ef2afda9eb9e.001.1",
+      "instruction": "Mariners should alter plans to avoid these hazardous conditions.\nRemain in port, seek safe harbor, alter course, and/or secure the\nvessel for hazardous conditions.",
+      "messageType": "Update",
       "sender": "NWS Newport/Morehead City NC",
-      "sent": "2026-11-28T00:05:00-05:00",
+      "sent": "2026-11-29T04:11:00-05:00",
       "severity": "Moderate",
       "ugc": [
        "AMZ156",
        "AMZ158"
       ],
-      "urgency": "Future"
+      "urgency": "Expected"
      }
     ],
     "severity": "Moderate",
     "status": "upcoming",
-    "text": "Gale Watch begins Mon 1:00 AM ET until Mon 1:00 PM ET — S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM.",
+    "text": "Gale Warning begins Mon 1:00 AM ET until Mon 1:00 PM ET — S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM.",
     "ugc": [
      "AMZ156",
      "AMZ158"
     ]
+   },
+   {
+    "areas": "East Carteret",
+    "ends": "2026-11-30T15:00:00-05:00",
+    "event": "High Surf Advisory",
+    "kind": "advisory",
+    "local": [
+     "East Carteret"
+    ],
+    "localUgc": [
+     "NCZ196"
+    ],
+    "onset": "2026-11-30T04:00:00-05:00",
+    "products": [
+     {
+      "areas": "East Carteret",
+      "certainty": "Likely",
+      "description": "* WHAT...Large breaking waves of 5 to 8 feet expected in the\nsurf zone.\n\n* WHERE...Core Banks beaches.\n\n* WHEN...From 4 AM to 3 PM EST Monday.\n\n* IMPACTS...Dangerous swimming and surfing conditions and\nlocalized beach erosion.",
+      "headline": "High Surf Advisory issued November 29 at 2:18AM EST until November 30 at 3:00PM EST by NWS Newport/Morehead City NC",
+      "id": "urn:oid:2.49.0.1.840.0.6266d302b4f77586a2bf046a307d1e2a56e9025d.003.1",
+      "instruction": "Inexperienced swimmers should remain out of the water due to\ndangerous surf conditions.",
+      "messageType": "Update",
+      "sender": "NWS Newport/Morehead City NC",
+      "sent": "2026-11-29T02:18:00-05:00",
+      "severity": "Minor",
+      "ugc": [
+       "NCZ196"
+      ],
+      "urgency": "Expected"
+     }
+    ],
+    "severity": "Minor",
+    "status": "upcoming",
+    "text": "High Surf Advisory begins Mon 4:00 AM ET until Mon 3:00 PM ET — East Carteret.",
+    "ugc": [
+     "NCZ196"
+    ]
    }
   ]
  },
- "issueDate": "2026-11-28",
- "issuedAt": "2026-11-28T10:15:00.269429+00:00",
- "issuedEt": "Sat Nov 28, 5:15 AM ET",
+ "issueDate": "2026-11-29",
+ "issuedAt": "2026-11-29T10:15:00.240972+00:00",
+ "issuedEt": "Sun Nov 29, 5:15 AM ET",
  "items": [
   [
    "Advisories",
-   "CURRENT: Small Craft Advisory now in effect until Sat 1:00 PM ET — S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM. UPCOMING: Gale Watch begins Mon 1:00 AM ET until Mon 1:00 PM ET — S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM."
+   "UPCOMING: Gale Warning begins Mon 1:00 AM ET until Mon 1:00 PM ET — S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM. High Surf Advisory begins Mon 4:00 AM ET until Mon 3:00 PM ET — East Carteret."
   ],
   [
    "Wind",
-   "19 kt from the W, gusting 26, at Cape Lookout; about steady from 17 kt 10 h earlier."
+   "7 kt from the WNW, gusting 10, at Cape Lookout; about steady from 7 kt 10 h earlier."
   ],
   [
    "Seas",
-   "8.9 ft every 8 s from the SSW at Onslow Bay Outer (CDIP 217); easing from 9.5 ft 10 h earlier. Offshore buoy observation, not a beach surf height."
+   "4.6 ft every 6 s from the SW at Onslow Bay Outer (CDIP 217); little changed from 4.9 ft 10 h earlier. Offshore buoy observation, not a beach surf height."
   ],
   [
    "Swell",
-   "1.0 ft at 10 s from the S (split from the buoy spectrum). Offshore buoy observation, not a beach surf height."
+   "0.3 ft at 10 s from the ESE (split from the buoy spectrum). Offshore buoy observation, not a beach surf height."
   ],
   [
    "Pressure",
-   "29.89 inHg, steady."
+   "30.06 inHg, steady."
   ],
   [
    "Marine forecast",
-   "Today: W winds 20 to 25 kt with gusts up to 30 kt, diminishing to 10 to 15 kt. (NWS AMZ158)"
+   "Today: W winds 5 to 10 kt, becoming SW this afternoon. (NWS AMZ158)"
   ],
   [
    "Outlook",
-   "Tonight: W winds 15 to 20 kt. Seas 2 to 4 ft. Sun: W winds 5 to 10 kt, becoming SW 10 to 15 kt in the afternoon. Seas 2 to 3 ft. (NWS AMZ158, issued Sat 4:39 AM ET)."
+   "Tonight: S winds 15 to 20 kt with gusts up to 25 kt, increasing to 25 to 30 kt with gusts up to 35 kt after midnight. Seas 3 to 5 ft, building to 5 to 8 ft after midnight. Mon: SW winds 25 to 30 kt, becoming W 20 to 25 kt in the afternoon. Gusts up to 35 kt. (NWS AMZ158, issued Sun 4:11 AM ET)."
   ],
   [
    "Rain",
-   "0% chance through tonight; sunny, high 61°F."
+   "3% chance through tonight; mostly cloudy, high 71°F."
   ],
   [
    "Tides",
-   "low 3:55 AM ET (-0.2 ft), high 10:36 AM ET (4.0 ft), low 5:04 PM ET (0.2 ft), high 11:01 PM ET (3.1 ft) at Beaufort, Duke Marine Lab, MLLW."
+   "low 4:58 AM ET (-0.0 ft), high 11:32 AM ET (3.8 ft), low 6:05 PM ET (0.2 ft), high 11:59 PM ET (3.1 ft) at Beaufort, Duke Marine Lab, MLLW."
   ],
   [
    "Water temp",
-   "56°F inshore (Beaufort, Duke Marine Lab), 68°F offshore (buoy 41159)."
+   "56°F inshore (Beaufort, Duke Marine Lab), 67°F offshore (buoy 41159)."
   ]
  ],
- "marineUpdated": "2026-11-28T04:39:00-05:00",
+ "marineUpdated": "2026-11-29T04:11:00-05:00",
  "marineZone": "AMZ158",
  "missing": [],
  "ok": true,
@@ -201,14 +196,14 @@
   "periods": [
    {
     "name": "Tonight",
-    "text": "W winds 15 to 20 kt. Seas 2 to 4 ft."
+    "text": "S winds 15 to 20 kt with gusts up to 25 kt, increasing to 25 to 30 kt with gusts up to 35 kt after midnight. Seas 3 to 5 ft, building to 5 to 8 ft after midnight."
    },
    {
-    "name": "Sun",
-    "text": "W winds 5 to 10 kt, becoming SW 10 to 15 kt in the afternoon. Seas 2 to 3 ft."
+    "name": "Mon",
+    "text": "SW winds 25 to 30 kt, becoming W 20 to 25 kt in the afternoon. Gusts up to 35 kt."
    }
   ],
-  "source": "NWS AMZ158, issued Sat 4:39 AM ET"
+  "source": "NWS AMZ158, issued Sun 4:11 AM ET"
  },
  "reason": "scheduled",
  "region": {
@@ -231,11 +226,12 @@
  "regionId": "crystal-coast",
  "sources": "NOAA NDBC, NOAA CO-OPS, NWS (api.weather.gov)",
  "take": [
-  "Gale Watch begins Mon 1:00 AM ET until Mon 1:00 PM ET — S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM.",
-  "Offshore water is 12°F warmer than inshore."
+  "Gale Warning begins Mon 1:00 AM ET until Mon 1:00 PM ET — S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM.",
+  "Seas are short-period wind chop, so expect a steep, close-together ride.",
+  "Offshore water is 11°F warmer than inshore."
  ],
  "validation": {
-  "checkedAt": "2026-11-28T10:15:00.269429+00:00",
+  "checkedAt": "2026-11-29T10:15:00.240972+00:00",
   "checks": [
    "region",
    "location",
@@ -249,5 +245,5 @@
   "status": "ok"
  },
  "waterType": "saltwater",
- "words": 304
+ "words": 314
 }
