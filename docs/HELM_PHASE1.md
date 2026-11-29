@@ -75,3 +75,11 @@ No new application files were added. Styles live in
 `preview/helm-phase1/chrome.css`. The tape is applied in `helm_phase1.py`
 to preview HTML and to preview BYL JSON fragments; card values in the JSON
 are unchanged.
+
+The 29 November refinement (Ed t608u) keeps the same tape and data
+rules. Y-axis ticks are evenly spaced (for example 0/5/10/15/20/25) and
+never an odd leftover max such as 23 beside 20. The plot band is about
+29% taller, speed and hour labels are larger on mobile, and the long
+sentence legend is a compact graphical key (sustained line, gust cap,
+downwind arrow) next to the Forecast tag. The NWS source line on the
+card is unchanged.
