@@ -18,7 +18,7 @@ import nav_v2  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 KEY = "preview-test-key-24-chars-ok"
-PROD = "4aabd47"
+PROD = "b9dec48"
 ENV_KEYS = ("PREVIEW_KEY", "NAV_V2", "MORNING_BRIEF_ENABLED", "FRESHWATER_ENABLED",
             "PUBLIC_WHATS_BITING", "PUBLIC_RAMPS", "PUBLIC_RAMP_MAP")
 LIVE = {"PUBLIC_WHATS_BITING": "1", "PUBLIC_RAMPS": "1", "MORNING_BRIEF_ENABLED": "1", "FRESHWATER_ENABLED": "1"}
@@ -259,15 +259,24 @@ class Budget(unittest.TestCase):
         proc = subprocess.run(["git", "diff", "--name-only", PROD, "--", "."], cwd=ROOT,
                               capture_output=True, text=True, check=True)
         changed = {x for x in proc.stdout.split() if x != "data/ads.json"}
-        # 15f1fdd landed NAV_V2 on production. This freshwater first-paint repair may also change:
-        repair = {
-            "freshwater.py", "sprint_home.py", "server.py", "fresh-home.js",
-            "preview/sprint-home/hybrid.css",
-            "tests/test_nav_v2.py", "tests/test_freshwater_first_paint.py",
-            "tests/test_freshwater_warm.py", "tests/test_ramp_finder_preview.py",
-            "tests/test_freshwater.py",
+        # Re-pinned to b9dec48 (Ed t591u, Nov 29, 2026): every application file in
+        # production is now identical to b9dec48, so NO non-test, non-docs file may
+        # differ. The only paths allowed to differ are exactly the files below, listed
+        # one by one (no wildcards): this guard and the Nov 29 test-maintenance files.
+        # The Nov 24 allowlist (nav_v2.py, server.py, freshwater.py, sprint_home.py,
+        # fresh-home.js, preview/sprint-home/hybrid.css and four other test files) was
+        # removed: those files are part of b9dec48 itself now, and allowing them would
+        # let an unauthorized edit to them pass.
+        authorized = {
+            "tests/test_nav_v2.py",
+            "tests/_clock.py",
+            "tests/test_alert_display_1126.py", "tests/test_brief_refine_1123.py",
+            "tests/test_freshwater_first_paint.py", "tests/test_freshwater_v4.py",
+            "tests/test_homepage_boot.py", "tests/test_signature_helm_preview.py",
+            "tests/test_wind_phase_b4.py",
+            "tests/test_freshwater.py", "docs/ROADMAP.md", "docs/TESTING.md",
         }
-        self.assertLessEqual(changed, {"nav_v2.py", "server.py", "tests/test_nav_v2.py"} | repair, changed)
+        self.assertLessEqual(changed, authorized, changed - authorized)
 
 
 if __name__ == "__main__":
