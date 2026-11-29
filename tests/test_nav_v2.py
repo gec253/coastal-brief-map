@@ -282,6 +282,12 @@ class Budget(unittest.TestCase):
             "stations/byl_coastal_review.json",
             "tests/test_byl_wind_backup.py",
             "docs/BEFORE_YOU_LAUNCH.md",
+            # Ed t606u: Signature Helm Phase 1 gated preview only. Production baseline stays b9dec48.
+            "server.py",
+            "helm_phase1.py",
+            "preview/helm-phase1/chrome.css",
+            "tests/test_helm_phase1.py",
+            "docs/HELM_PHASE1.md",
         }
         self.assertLessEqual(changed, authorized, changed - authorized)
 
