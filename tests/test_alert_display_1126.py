@@ -19,6 +19,10 @@ import json
 import subprocess
 import sys
 import unittest
+import sys as _sys
+from pathlib import Path as _P
+_sys.path.insert(0, str(_P(__file__).resolve().parent))
+from _clock import freeze_modules  # noqa: E402
 from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
@@ -332,6 +336,8 @@ class UpcomingLabels(unittest.TestCase):
         self.assertEqual(A.label_for({"start": A.start_of(r), "ends": None}, NOON)["when"], "no end time given by NWS")
 
     def _home_alerts(self, rid, now):
+        # et_time() prefixes a weekday unless the time is 'today'; judge 'today' at the fixture's instant.
+        freeze_modules(self, now, "homepage_boot")
         zones = REGIONS[rid]["alertZones"]
         fd = {"type": "FeatureCollection", "features": [f for f in FIX["active"]["features"]
                                                        if set(f["properties"]["geocode"]["UGC"]) & set(zones)]}

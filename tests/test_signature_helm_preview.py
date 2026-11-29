@@ -6,6 +6,10 @@ import re
 import subprocess
 import threading
 import unittest
+import sys as _sys
+from pathlib import Path as _P
+_sys.path.insert(0, str(_P(__file__).resolve().parent))
+from _clock import freeze_modules  # noqa: E402
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -86,6 +90,7 @@ GRID = {"ok": True, "run": "2026-11-27T12:00Z", "valid": "2026-11-27T18:00Z", "f
 
 class Render(unittest.TestCase):
     def setUp(self):
+        freeze_modules(self, NOW, "signature_helm", "sprint_home", "homepage_boot", "conditions", "alert_status")
         import server  # noqa: F401  (installs the cache hooks other modules expect)
         import signature_helm
         import sprint_home

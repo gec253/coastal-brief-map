@@ -1,6 +1,11 @@
 """First-paint homepage conditions come from the same assemble() payload."""
 import json
 import unittest
+from datetime import datetime, timezone
+import sys as _sys
+from pathlib import Path as _P
+_sys.path.insert(0, str(_P(__file__).resolve().parent))
+from _clock import freeze_modules  # noqa: E402
 from pathlib import Path
 
 import homepage_boot
@@ -49,6 +54,8 @@ class HomepageBoot(unittest.TestCase):
         self.assertEqual(homepage_boot.et_time("2026-11-15T09:00:00-05:00"), "Sun 9:00 AM ET")
 
     def test_inject_adds_boot_json_and_replaces_skeleton(self):
+        # The fixture is generated 2026-11-14 14:18Z; 'Updated 9:18 AM ET' (no weekday) is the same-day form.
+        freeze_modules(self, datetime(2026, 11, 14, 14, 30, tzinfo=timezone.utc), "homepage_boot")
         src = (ROOT / "index.html").read_bytes()
         d = {
             "ok": True,

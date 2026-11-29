@@ -5,6 +5,10 @@ import copy
 import json
 import sys
 import unittest
+import sys as _sys
+from pathlib import Path as _P
+_sys.path.insert(0, str(_P(__file__).resolve().parent))
+from _clock import freeze_modules  # noqa: E402
 from datetime import date, datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
@@ -165,6 +169,10 @@ class DaytimeHigh(unittest.TestCase):
 
 
 class ExpiredTides(unittest.TestCase):
+    def setUp(self):
+        # brief builds its glance/tide cells and weekday prefixes from datetime.now(); anchor it at the fixture's issue time.
+        freeze_modules(self, NOW, "brief", "homepage_boot", "conditions")
+
     def _brief_with_tides(self):
         b = _build(_salt_payload())
         b["regionId"] = "crystal-coast"
