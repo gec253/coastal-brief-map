@@ -120,11 +120,15 @@ def _forecast_ok():
 
 
 class AssembleJordanNeuse(unittest.TestCase):
+    # reset_caches() also clears the failure backoff, partial/complete markers and
+    # in-flight bookkeeping that other freshwater tests (and their still-running
+    # worker threads) can leave behind; clearing only _ASSEMBLED let that state leak
+    # into test_falls_lake_still_assembles_with_guide_251_5 under load.
     def setUp(self):
-        freshwater._ASSEMBLED.clear()
+        freshwater.reset_caches()
 
     def tearDown(self):
-        freshwater._ASSEMBLED.clear()
+        freshwater.reset_caches()
 
     def _assemble(self, rid, iv7=None, ivq=None, names=None):
         iv7 = iv7 or {}
