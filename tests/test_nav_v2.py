@@ -275,6 +275,13 @@ class Budget(unittest.TestCase):
             "tests/test_homepage_boot.py", "tests/test_signature_helm_preview.py",
             "tests/test_wind_phase_b4.py",
             "tests/test_freshwater.py", "docs/ROADMAP.md", "docs/TESTING.md",
+            # Ed t596u: gated wind-backup preview only. Production baseline stays b9dec48.
+            "byl_data.py",
+            "byl_page.py",
+            "preview/before-you-launch/byl.css",
+            "stations/byl_coastal_review.json",
+            "tests/test_byl_wind_backup.py",
+            "docs/BEFORE_YOU_LAUNCH.md",
         }
         self.assertLessEqual(changed, authorized, changed - authorized)
 
