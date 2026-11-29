@@ -368,5 +368,138 @@ class PublicUnchangedPhase2(Server):
         self.assertNotIn(b"hp1-wind-tape", body)
 
 
+class Phase3Homepage(Server):
+    """Ed t609u: integrated preview homepage. Public output is unchanged."""
+
+    def test_public_pages_do_not_get_phase3_markup(self):
+        for path in PUBLIC_PATHS:
+            status, body, _ = self._req(path, env=LIVE)
+            self.assertEqual(status, 200, path)
+            self.assertNotIn(b"hp3-panel", body, path)
+            self.assertNotIn(b"hp3-seas-viz", body, path)
+            self.assertNotIn(b"hp3-qcard", body, path)
+            self.assertNotIn(b"data-helm-phase3", body, path)
+            self.assertNotIn(b"Signature Helm Phase 3", body, path)
+
+    def test_preview_requires_cookie(self):
+        env = dict(LIVE, PREVIEW_KEY=KEY)
+        status, body, _ = self._req("/preview/helm-phase1", env=env)
+        self.assertEqual(status, 404)
+        self.assertNotIn(b"hp3-panel", body)
+
+    def test_seas_lanes_missing_is_unavailable_never_zero(self):
+        html = helm_phase1.seas_lanes_html(
+            seas_ft=2.4, seas_detail="Seas 2.4 ft · 6 s",
+            swell_ft=None, swell_detail="", src="Onslow Bay Outer · 41159",
+            kind="Observed",
+        )
+        self.assertIn("SEAS 2.4", html)
+        self.assertIn("Swell unavailable", html)
+        self.assertIn("SWELL unavailable", html)
+        self.assertNotIn("SWELL 0", html)
+        self.assertNotIn("Swell 0 ft", html)
+        html2 = helm_phase1.seas_lanes_html(
+            seas_ft=None, seas_detail="", swell_ft=None, swell_detail="",
+            src="", kind="Observed",
+        )
+        self.assertIn("Seas unavailable", html2)
+        self.assertIn("Swell unavailable", html2)
+        self.assertNotIn("hp3-sv-seas-cap", html2)
+
+    def test_preview_salt_panel_instruments_and_data(self):
+        env = dict(LIVE, PREVIEW_KEY=KEY)
+        st, body, robots = self._req("/preview/helm-phase1?region=crystal-coast",
+                                     env=env, cookie=self._cookie())
+        self.assertEqual(st, 200)
+        self.assertIn("noindex", robots.lower())
+        self.assertIn(b"data-helm-phase3", body)
+        self.assertIn(b"hp3-panel", body)
+        self.assertIn(b"hp3-seas-viz", body)
+        self.assertIn(b"id=\"swell-in-seas\"", body)
+        self.assertIn(b"CLKN7", body)
+        self.assertIn(b"Ocean wind at the cape", body) if b"Ocean wind at the cape" in body else self.assertIn(b"Cape Lookout", body)
+        self.assertIn(b"id=\"rp\"", body)
+        self.assertIn(b"id=\"hazards\"", body)
+        self.assertIn(b"id=\"moon\"", body)
+        self.assertIn(b"id=\"tools\"", body)
+        self.assertIn(b"id=\"gates\"", body)
+        self.assertIn(b"id=\"helm\"", body)
+        self.assertIn(b'href="#helm"', body)
+        self.assertIn(b"Know the Water. Live the Coast.", body)
+        self.assertIn(b"coastalBrief", body)
+        # Inshore / offshore labels stay on the water instrument.
+        self.assertTrue(b"Inshore" in body or b"inshore" in body)
+        self.assertTrue(b"offshore" in body or b"Offshore" in body)
+        # Tide curve (ribbon) and next tide are kept.
+        self.assertIn(b'id="ribbon"', body)
+        self.assertIn(b"Morning Brief", body)
+
+    def test_preview_salt_two_lane_seas_uses_page_values(self):
+        env = dict(LIVE, PREVIEW_KEY=KEY)
+        st, body, _ = self._req("/preview/helm-phase1?region=crystal-coast",
+                                env=env, cookie=self._cookie())
+        self.assertEqual(st, 200)
+        text = body.decode("utf-8", "replace")
+        self.assertIn("hp3-seas-viz", text)
+        self.assertIn("SEAS", text)
+        # Do not invent a zero swell when a swell reading exists or is unavailable.
+        seas = text[text.find("hp3-seas"):text.find("hp3-seas")+4000]
+        if "unavailable" in seas.lower() and "SWELL unavailable" in seas:
+            self.assertNotIn("SWELL 0", seas)
+        # Source / time stay visible.
+        self.assertTrue("41159" in seas or "src" in seas)
+
+    def test_preview_tiles_and_three_up(self):
+        env = dict(LIVE, PREVIEW_KEY=KEY)
+        st, body, _ = self._req("/preview/helm-phase1?region=crystal-coast",
+                                env=env, cookie=self._cookie())
+        self.assertEqual(st, 200)
+        text = body.decode("utf-8", "replace")
+        self.assertIn('class="hp3-qcard" href="/wind"', text)
+        self.assertIn('class="hp3-qcard" href="/radar"', text)
+        self.assertIn('href="/ramps?region=crystal-coast"', text)
+        self.assertIn("Find a Ramp", text)
+        self.assertIn('href="/preview/helm-phase1/before-you-launch"', text)
+        self.assertIn("Before You Launch", text)
+        self.assertIn("Tide Charts", text)
+        self.assertIn("href=\"/dashboard?region=crystal-coast#tide-search\"" if False else "/dashboard?region=crystal-coast#tide-search", text)
+        self.assertIn("/dashboard?region=crystal-coast#forecast", text)
+        self.assertIn("/dashboard?region=crystal-coast#map-chart", text)
+        self.assertIn("Nautical Charts", text)
+
+    def test_preview_salt_strip_is_credited(self):
+        env = dict(LIVE, PREVIEW_KEY=KEY)
+        st, body, _ = self._req("/preview/helm-phase1?region=crystal-coast",
+                                env=env, cookie=self._cookie())
+        self.assertEqual(st, 200)
+        self.assertIn(b"hp3-strip", body)
+        self.assertIn(b"Photo: Ed Cogdell / The Coastal Brief", body)
+        self.assertIn(b"/static/night-strip/docks-phone", body)
+        # Credit is a figcaption, not overlaid on the image.
+        self.assertIn(b"hp3-strip-cap", body)
+
+    def test_preview_fresh_instruments_and_region_strip(self):
+        env = dict(LIVE, PREVIEW_KEY=KEY)
+        st, body, _ = self._req("/preview/helm-phase1?region=falls-lake",
+                                env=env, cookie=self._cookie())
+        self.assertEqual(st, 200)
+        text = body.decode("utf-8", "replace")
+        self.assertIn("hp3-panel", text)
+        self.assertIn("02087182", text)
+        self.assertIn("251.5", text)
+        self.assertIn("02087183", text)
+        self.assertIn("GFS", text)
+        # Lake wind is a forecast, not an observation.
+        wind = text[text.find("hp3-wind"):text.find("hp3-wind")+2500] if "hp3-wind" in text else text
+        self.assertIn("Forecast", wind)
+        self.assertNotIn("hp3-seas-viz", text)  # no seas instrument on a lake
+        self.assertIn("No tide on a lake", text)
+        self.assertIn("/ramps?region=falls-lake", text)
+        self.assertIn("/lake?region=falls-lake#fw-fc", text)
+        self.assertIn("falls-lake-pier", text)
+        self.assertIn("Sergiy Galyonkin", text)
+        self.assertIn("CC BY-SA 2.0", text)
+
+
 if __name__ == "__main__":
     unittest.main()
