@@ -56,7 +56,7 @@ COASTAL = {}
 MARINE_EVENT = re.compile(r"marine|small craft|gale|storm warning|hurricane force|special marine|rip current|"
                           r"beach hazard|coastal flood|high surf|brisk wind|hazardous seas|low water", re.I)
 LABELS = {"obs": "Observed", "fcst": "Forecast", "pred": "Predicted", "rel": "Related station", "comp": "Computed",
-          "stale": "Stale", "unav": "Unavailable", "rec": "Recorded status"}
+          "stale": "Stale", "unav": "Unavailable", "rec": "Recorded status", "ref": "Regional reference"}
 FRESH_CLASSES = ("reservoir", "natural_lake", "river")
 
 
@@ -406,6 +406,51 @@ def accepted(rows, typ=None):
     return [x for x in rows or [] if x.get("decision") == "accepted" and (typ is None or x.get("type") == typ)]
 
 
+# Wind-only distance exception (Ed t594u). Cookie-gated preview only. Exactly these
+# two ramps. The 8-mile default stays everywhere else. Public /before-you-launch
+# pages never take this path (assemble(..., preview=False), the default).
+WIND_REFERENCE_EXCEPTION = {
+    "baa-emerald-isle": {
+        "primary_id": "KNJM", "primary_name": "Bogue Field MCALF",
+        "secondary_id": "8656483", "secondary_name": "Beaufort, Duke Marine Lab",
+        "secondary_source": "NOAA CO-OPS", "distance_mi": 19.3, "direction": "E",
+    },
+    "baa-gordon-s-myers-at-cedar-point": {
+        "primary_id": "KNJM", "primary_name": "Bogue Field MCALF",
+        "secondary_id": "8656483", "secondary_name": "Beaufort, Duke Marine Lab",
+        "secondary_source": "NOAA CO-OPS", "distance_mi": 25.0, "direction": "E",
+    },
+}
+# Align with conditions.coops_url(station, "wind", "date=latest") so the preview
+# secondary can share a cache key with Crystal Coast harborWind if the process
+# already has that entry. The two cache stores are not merged.
+COOPS_WIND_LATEST = (
+    "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=wind"
+    "&application=CoastalBrief&station=%s&time_zone=gmt&units=english&format=json&date=latest"
+)
+COOPS_STATION_HOME = "https://tidesandcurrents.noaa.gov/stationhome.html?id=%s"
+ASOS_WIND_FRESH_S = 75 * 60
+HARBOR_WIND_FRESH_S = 45 * 60
+KNJM_AIR_TEMP_FRESH_S = 150 * 60
+
+
+def stale_after_s(kind, sid=None, source=None):
+    """Seconds after which a preview-path reading of this kind is no longer fresh.
+
+    Per-kind, then per station. KNJM air temperature keeps a 150-minute allowance;
+    KNJM wind does not inherit it. Public BYL pages do not use this helper
+    (they keep STALE['wind_obs'] = 90 min / 3 h). Regional and Wind Viewer
+    thresholds are unchanged.
+    """
+    if kind in ("airTemp", "air_temp") and sid == "KNJM":
+        return KNJM_AIR_TEMP_FRESH_S
+    if kind == "wind" and (sid == "8656483" or (source or "").startswith("NOAA CO-OPS")):
+        return HARBOR_WIND_FRESH_S
+    if kind == "wind":
+        return ASOS_WIND_FRESH_S
+    raise ValueError("unknown kind %s" % kind)
+
+
 def _compass(deg):
     if deg is None:
         return ""
@@ -446,7 +491,108 @@ def wind_obs(st, now, f=FETCH):
                  deg=round(deg) if deg is not None else None, dir=_compass(deg), calm=kt < 1)
 
 
+
+def _fmt_last(t):
+    """Last-observation clock for unavailable / reference notes, or 'not reporting'."""
+    return _fmt(t) if t else "not reporting"
+
+
+def _wind_fetch(st, now, f=FETCH, url=None):
+    """Latest wind from one official station. Returns (values_or_none, time_or_none, error_or_none).
+
+    values is a dict with kt, gust_kt, deg, dir, calm when the report is usable.
+    A missing wind value or a fetch failure returns (None, last_time_or_None, why).
+    Freshness is applied by the caller.
+    """
+    try:
+        if st["source"] == "NOAA CO-OPS":
+            url = url or ("https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=wind&date=latest&station=%s&units=english&time_zone=gmt"
+                          "&format=json&application=thecoastalbrief" % st["id"])
+            x = f.get("coops_obs", url)["data"][-1]
+            t = datetime.strptime(x["t"], "%Y-%m-%d %H:%M").replace(tzinfo=timezone.utc)
+            kt = float(x["s"])
+            gkt = float(x["g"]) if x.get("g") not in (None, "") else None
+            deg = (float(x["d"]) if x.get("d") not in (None, "") else None)
+        else:
+            url = url or ("https://api.weather.gov/stations/%s/observations?limit=6" % st["id"])
+            feats = f.get("nws_obs", url).get("features") or []
+            p = next((x["properties"] for x in feats if ((x.get("properties") or {}).get("windSpeed") or {}).get("value") is not None), None)
+            if p is None:
+                return None, None, "The station's recent reports carry no wind value."
+            t = datetime.fromisoformat(p["timestamp"])
+            ws, wg, wd = (p.get("windSpeed") or {}).get("value"), (p.get("windGust") or {}).get("value"), (p.get("windDirection") or {}).get("value")
+            kt = ws * 0.539957
+            gkt = (wg * 0.539957 if wg is not None else None)
+            deg = wd
+    except SourceDown:
+        return None, None, "The wind station could not be reached just now."
+    except Exception:
+        return None, None, "The wind station response was not usable."
+    if deg is not None and kt >= 1:
+        direction = _compass(deg)
+    elif kt < 1:
+        direction = ""
+        deg = None  # calm: no arrow; do not treat 0° as North
+    else:
+        direction = ""
+    vals = dict(kt=round(kt), mph=round(kt / KT),
+                gust_kt=round(gkt) if gkt is not None else None,
+                gust_mph=round(gkt / KT) if gkt is not None else None,
+                deg=round(deg) if deg is not None else None,
+                dir=direction, calm=kt < 1)
+    return vals, t, None
+
+
+def select_preview_wind(site_id, primary, now, f=FETCH):
+    """Preview-only chain for the two exception ramps (Ed t594u).
+
+    KNJM is primary, fresh at 75 minutes. 8656483 is the regional reference,
+    fresh at 45 minutes, fetched only when the primary is not fresh. The two
+    are never blended. Forecast is never a fallback. Public pages do not call this.
+    """
+    cfg = WIND_REFERENCE_EXCEPTION[site_id]
+    key, label = "wind_obs", "Wind now (observed)"
+    src_p = "%s %s · %s, %.1f mi" % (primary["source"], primary["id"], primary["name"], primary["distance_mi"])
+    pvals, pt, perr = _wind_fetch(primary, now, f)
+    p_fresh = pvals is not None and pt is not None and (now - pt).total_seconds() <= stale_after_s("wind", primary["id"], primary["source"])
+    if p_fresh:
+        note = "Measured at the station, not at the ramp." + (" Airport anemometer over land." if primary.get("exposure") == "airport" else "")
+        return _card(key, label, "rel", src_p, _fmt(pt), note=note, role="primary", **pvals)
+    # Secondary only when the primary is not fresh.
+    sec = {
+        "source": cfg["secondary_source"], "id": cfg["secondary_id"],
+        "name": cfg["secondary_name"], "distance_mi": cfg["distance_mi"],
+        "exposure": "harbor_inlet",
+    }
+    surl = COOPS_WIND_LATEST % cfg["secondary_id"]
+    svals, st, serr = _wind_fetch(sec, now, f, url=surl)
+    s_fresh = svals is not None and st is not None and (now - st).total_seconds() <= stale_after_s("wind", sec["id"], sec["source"])
+    last_p, last_s = _fmt_last(pt), _fmt_last(st)
+    if s_fresh:
+        link = COOPS_STATION_HOME % cfg["secondary_id"]
+        src = "%s %s · %s, %.1f mi %s" % (sec["source"], sec["id"], sec["name"], cfg["distance_mi"], cfg["direction"])
+        note = (
+            "Measured at %s, %.1f mi %s of this ramp, at the east end of Bogue Sound. "
+            "Observed %s. %s (%s) last observed %s."
+            % (cfg["secondary_name"], cfg["distance_mi"], cfg["direction"], _fmt(st),
+               cfg["primary_name"], cfg["primary_id"], last_p)
+        )
+        return _card(key, "Regional Wind Reference", "ref", src, _fmt(st), note=note, role="regional_wind_reference",
+                     source_url=link, primary_last=last_p, distance_mi=cfg["distance_mi"],
+                     direction=cfg["direction"], station_name=cfg["secondary_name"], **svals)
+    # Both unusable: name both last times, no values.
+    why = ("Wind not reporting: %s (%s) last %s; %s (NOAA %s) last %s. Local wind is unavailable."
+           % (cfg["primary_name"], cfg["primary_id"], last_p,
+              cfg["secondary_name"], cfg["secondary_id"], last_s))
+    card = _unav(key, label, why, src_p)
+    card["role"] = "none"
+    card["primary_last"] = last_p
+    card["secondary_last"] = last_s
+    return card
+
+
 def coops_obs(st, now, f=FETCH):
+
     typ = st["type"]
     key, label = ("coastal_temp", "Water temperature") if typ == "water_temp" else ("water_level", "Water level (observed)")
     src = "NOAA CO-OPS %s · %s, %.1f mi" % (st["id"], st["name"], st["distance_mi"])
@@ -665,7 +811,7 @@ def start_startup_warm(log=None):
 
 
 # ---------- assemble
-def assemble(site_id, f=FETCH, now=None, sites=None, records=None, coastal=None, budget=None):
+def assemble(site_id, f=FETCH, now=None, sites=None, records=None, coastal=None, budget=None, preview=False):
     sites = sites or load_sites()
     records = records or load_records()
     coastal = load_coastal() if coastal is None else coastal
@@ -679,7 +825,10 @@ def assemble(site_id, f=FETCH, now=None, sites=None, records=None, coastal=None,
     # Atmospheric and forecast instruments do not depend on the water class.
     w = accepted(cz.get("wind"))
     if w:
-        jobs["wind_obs"] = lambda: wind_obs(w[0], now, f)
+        if preview and site_id in WIND_REFERENCE_EXCEPTION:
+            jobs["wind_obs"] = lambda: select_preview_wind(site_id, w[0], now, f)
+        else:
+            jobs["wind_obs"] = lambda: wind_obs(w[0], now, f)
     z = cz.get("marine_zone") or {}
     if z.get("decision") == "accepted":
         jobs["marine"] = lambda: marine_zone(z, now, f)

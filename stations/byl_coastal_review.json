@@ -499,6 +499,19 @@
      "decision": "accepted",
      "label": "Related station",
      "reason": "Official station reporting wind, 2.1 mi away; shown as wind at the station, not at the ramp. Airport anemometer over land."
+    },
+    {
+     "source": "NOAA CO-OPS",
+     "id": "8656483",
+     "name": "Beaufort, Duke Marine Lab",
+     "distance_mi": 19.3,
+     "direction": "E",
+     "exposure": "harbor_inlet",
+     "decision": "rejected",
+     "role": "preview_regional_reference",
+     "label": "Regional Wind Reference",
+     "wind_only_distance_exception": true,
+     "reason": "More than 8 mi from the ramp. Authorized as a preview-only Regional Wind Reference when KNJM is not fresh (Ed t594u, wind only, this ramp and the other listed exception ramp only). Not an accepted Related station. Not used on public /before-you-launch pages. Not measured at the ramp."
     }
    ],
    "marine_zone": {
@@ -553,6 +566,19 @@
      "decision": "accepted",
      "label": "Related station",
      "reason": "Official station reporting wind, 4.7 mi away; shown as wind at the station, not at the ramp. Airport anemometer over land."
+    },
+    {
+     "source": "NOAA CO-OPS",
+     "id": "8656483",
+     "name": "Beaufort, Duke Marine Lab",
+     "distance_mi": 25.0,
+     "direction": "E",
+     "exposure": "harbor_inlet",
+     "decision": "rejected",
+     "role": "preview_regional_reference",
+     "label": "Regional Wind Reference",
+     "wind_only_distance_exception": true,
+     "reason": "More than 8 mi from the ramp. Authorized as a preview-only Regional Wind Reference when KNJM is not fresh (Ed t594u, wind only, this ramp and the other listed exception ramp only). Not an accepted Related station. Not used on public /before-you-launch pages. Not measured at the ramp."
     }
    ],
    "marine_zone": {
@@ -1948,5 +1974,28 @@
     "url": "https://www.charts.noaa.gov/OnLineViewer/11552.shtml"
    }
   }
- ]
+ ],
+ "wind_distance_exceptions": {
+  "authorized": "Ed t594u",
+  "scope": "wind only, cookie-gated /preview/before-you-launch only, not public /before-you-launch",
+  "rule": "The 8-mile default assignment rule stays. This exception is documented and applied only for the two ramps listed. It is not extended to Shell Rock Landing, Willis Landing, Newport, or any other ramp without separate approval.",
+  "ramps": {
+   "baa-emerald-isle": {
+    "primary": "KNJM",
+    "secondary": "8656483",
+    "secondary_name": "Beaufort, Duke Marine Lab",
+    "distance_mi": 19.3,
+    "direction": "E",
+    "label": "Regional Wind Reference"
+   },
+   "baa-gordon-s-myers-at-cedar-point": {
+    "primary": "KNJM",
+    "secondary": "8656483",
+    "secondary_name": "Beaufort, Duke Marine Lab",
+    "distance_mi": 25.0,
+    "direction": "E",
+    "label": "Regional Wind Reference"
+   }
+  }
+ }
 }

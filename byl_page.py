@@ -231,10 +231,10 @@ def hilo_svg(events, now, W=330, H=118):
             f'<line class="now" x1="{nx:.1f}" x2="{nx:.1f}" y1="8" y2="{H-22}"/><text class="tb" x="{nx+4:.1f}" y="14">now</text></svg>')
 
 
-def compass_svg(deg, kt, R=34):
+def compass_svg(deg, kt, R=34, fill="var(--obs)"):
     arrow = ""
     if deg is not None:
-        arrow = f'<g transform="rotate({(deg + 180) % 360})"><path d="M0 -{R-8} L7 6 L0 1 L-7 6Z" fill="var(--obs)"/></g>'
+        arrow = f'<g transform="rotate({(deg + 180) % 360})"><path d="M0 -{R-8} L7 6 L0 1 L-7 6Z" fill="{fill}"/></g>'
     ticks = "".join(f'<text x="{(R+9)*__import__("math").sin(a*3.14159/180):.1f}" y="{-(R+9)*__import__("math").cos(a*3.14159/180)+4:.1f}" text-anchor="middle">{n}</text>'
                     for n, a in (("N", 0), ("E", 90), ("S", 180), ("W", 270)))
     return (f'<svg width="{2*R+34}" height="{2*R+34}" viewBox="{-R-17} {-R-17} {2*R+34} {2*R+34}" role="img" aria-label="Wind direction: arrow points where the wind is blowing toward">'
@@ -305,8 +305,11 @@ def card_html(c):
         c = dict(c, note="")
     elif key == "wind_obs":
         g = f' · gusts {c["gust_mph"]} mph' if c.get("gust_mph") is not None else ""
-        body = (f'<div class="wind">{compass_svg(None if c.get("calm") else c.get("deg"), c["kt"])}<div><div class="big">{c["mph"]}<small>mph</small></div>'
+        fill = "var(--rel)" if c.get("role") == "regional_wind_reference" else "var(--obs)"
+        body = (f'<div class="wind">{compass_svg(None if c.get("calm") else c.get("deg"), c["kt"], fill=fill)}<div><div class="big">{c["mph"]}<small>mph</small></div>'
                 f'<p class="delta">{"Calm" if c.get("calm") else ("From " + E(c["dir"]) if c.get("dir") and c.get("deg") is not None else "Direction variable or not reported")}{g}</p><p class="note">{c["kt"]} kt{f" · gusts {c[chr(103)+chr(117)+chr(115)+chr(116)+chr(95)+chr(107)+chr(116)]} kt" if c.get("gust_kt") is not None else ""}</p></div></div>')
+        if c.get("role") == "regional_wind_reference":
+            body = ('<p class="ref-banner" role="status"><b>Local wind is unavailable.</b> This reading was not measured at the ramp.</p>' + body)
     elif key == "tide":
         cv = c.get("curve")
         if cv:
@@ -334,7 +337,12 @@ def card_html(c):
         elif c.get("spark"):
             body += spark_svg(c["spark"], c["label"], c.get("unit") or "")
     note = f'<p class="note">{E(c["note"])}</p>' if c.get("note") else ""
-    return f'<section class="card rd {_slot(key)}{" s-marine-o" if key == "marine" and "ocean" in c["label"].lower() else ""}" data-card="{E(key)}">{head}{body}{stale}{note}{src_d(c["source"], c["when"], k)}</section>'
+    href = c.get("source_url")
+    source_html = src_d(c["source"], c["when"], k)
+    if href:
+        source_html = (source_html + f'<p class="src official"><a href="{E(href)}" rel="noopener">Official source: NOAA CO-OPS{ic("ext")}</a></p>')
+    extra = " wind-ref" if c.get("role") == "regional_wind_reference" else ""
+    return f'<section class="card rd {_slot(key)}{extra}{" s-marine-o" if key == "marine" and "ocean" in c["label"].lower() else ""}" data-card="{E(key)}">{head}{body}{stale}{note}{source_html}</section>'
 
 
 def fragments(data):
@@ -572,7 +580,7 @@ def resolve_request(path, public=False):
         sid = sub[:-5]
         if sid not in sites:
             return 404, "", b""
-        d = byl_data.assemble(sid, sites=sites, records=records)
+        d = byl_data.assemble(sid, sites=sites, records=records, preview=not public)
         import json
         return 200, "application/json; charset=utf-8", json.dumps({"id": sid, "generated": d["generated"], "withheld": d["withheld"],
                                                                      "cards": d["cards"], "fragments": fragments(d),

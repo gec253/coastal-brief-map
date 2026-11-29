@@ -229,3 +229,13 @@ html.dark .loc .nm-w{fill:#d3e9f5;stroke:rgba(36,80,107,.85)}
 html.dark .loc .nm-p{fill:#e0d5bc;stroke:rgba(19,41,58,.9)}html.dark .loc .nm-d{fill:#e0d5bc}
 .grid2>.card{min-width:0}.srcd summary{flex-wrap:wrap;row-gap:0}.srcd summary>span{min-width:0}
 .lk2s{color:var(--carolina);font-weight:600;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+
+/* Regional Wind Reference (Ed t594u, preview only): secondary, muted, clearly not the local reading. */
+.card.wind-ref{border:2px solid var(--rel);background:var(--p2);box-shadow:none}
+.card.wind-ref .lbl{color:var(--rel)}
+.card.wind-ref .big{font-size:28px;color:var(--ink)}
+.ref-banner{margin:0 0 8px;padding:7px 9px;border-left:3px solid var(--rel);background:rgba(91,63,143,.08);color:var(--ink);font-size:14px;line-height:1.35}
+html.dark .ref-banner, .dark .ref-banner{background:rgba(212,201,247,.12);color:var(--ink)}
+.card.wind-ref .official a{color:var(--carolina);text-decoration:underline;text-underline-offset:2px;font-weight:600;display:inline-flex;align-items:center;gap:4px;flex-wrap:nowrap}
+.card.wind-ref .official a:hover{color:var(--ink)}
+html.dark .card.wind-ref{border-color:var(--rel);background:#0A2232}
