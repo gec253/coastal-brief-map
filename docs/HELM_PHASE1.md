@@ -216,3 +216,13 @@ CSS only, in the "Signature Helm Phase 3.1 (Ed t629u)" section at the end of `pr
 5. **Northern Outer Banks station coverage.** DUCN7 returned 404. Document a primary/backup map (Duck Pier 8651370, FRF/CDIP 243 / 44086, Oregon Inlet 8652587) with coastal vs. offshore labels.
 6. **Fishing-report freshness and source development.** Track the source and date on every report, mark stale ones (e.g. Bogue Inlet Pier report dated 15 Nov), and fill gaps only with dated, attributable sources. Never Fisherman's Post.
 7. **Intermittent test skips.** An 11-skip run (9 extra skips) appears intermittently; the documented baseline is 2 skips (`test_share_open_opens_dialog_in_browser`, `test_live_regions_render`). The freshwater NegativeCache test is order-dependent. Future: find the shared state behind the extra skips.
+
+## Phase 3.2 · Regional Wind Reference in the BYL instrument (Ed t633u D2, audit item 46)
+
+Two exception ramps fall back to the Beaufort reference: Gordon S. Myers at Cedar Point and Emerald Isle. When KNJM is not fresh, `byl_data.select_preview_wind` substitutes the Beaufort, Duke Marine Lab (NOAA CO-OPS 8656483) reading, with `role: regional_wind_reference`. The preview `helm_phase1.wi_byl_wind_fragment` (outside the pinned Concept B block, which it reuses unchanged) then:
+
+- titles the instrument **Regional Wind Reference** (never "Wind now");
+- uses the classification tag **Regional reference**, and the dial's spoken label matches it;
+- leads the note with "Local wind is unavailable. This reading was not measured at the ramp.", followed by the card's own note (station, 25.0 mi E, observation time, KNJM's last report). The Source line keeps the station, id, distance, direction and time.
+
+The Concept B hero compass, arrow and direction phrase are unchanged (`tests/test_helm_phase1.py`, P32RegionalReference; the pinned block hash is unchanged). Primary and unavailable states still read "Wind now". The public BYL page was already correct and is unchanged. The rendered check is `p31-item46/item46.py`: 20 browser states, mutual exclusivity and labelling.
