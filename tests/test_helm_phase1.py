@@ -671,6 +671,75 @@ class WindInstrumentLetterClearance(unittest.TestCase):
             self.assertAlmostEqual(math.hypot(float(m.group(1)), float(m.group(2))), r, delta=0.2)
 
 
+# ===== Ed t633u D2 (audit item 46): Regional Wind Reference in the preview BYL wind instrument =====
+import byl_data as _p32_byl_data  # noqa: E402
+from datetime import datetime, timedelta, timezone  # noqa: E402
+P32_SID = "baa-gordon-s-myers-at-cedar-point"
+P32_NOW = datetime.now(timezone.utc)
+P32_V = dict(kt=12, mph=14, gust_kt=17, gust_mph=20, deg=225, dir="SW", calm=False)
+P32_PRIM = {"source": "NWS", "id": "KNJM", "name": "Bogue Field MCALF", "distance_mi": 6.1, "exposure": "airport"}
+
+
+def _p32_card(p, s):
+    seq = {"KNJM": p, "8656483": s}
+    orig = _p32_byl_data._wind_fetch
+    _p32_byl_data._wind_fetch = lambda st, n, f=None, url=None: seq[st["id"]]
+    try:
+        return _p32_byl_data.select_preview_wind(P32_SID, P32_PRIM, P32_NOW)
+    finally:
+        _p32_byl_data._wind_fetch = orig
+
+
+def _p32_text(h):
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", h))
+
+
+P32_FRESH, P32_STALE = P32_NOW - timedelta(minutes=20), P32_NOW - timedelta(hours=5)
+
+
+class P32RegionalReference(unittest.TestCase):
+    def setUp(self):
+        self.ref = _p32_card((P32_V, P32_STALE, None), (dict(P32_V, kt=9, mph=10), P32_FRESH, None))
+        self.html = helm_phase1.wi_byl_wind_fragment(self.ref, None)
+        self.t = _p32_text(self.html)
+
+    def test_title_and_classification(self):
+        self.assertEqual(self.ref["role"], "regional_wind_reference")
+        self.assertIn('<h3 class="wi-title">Regional Wind Reference</h3>', self.html)
+        self.assertIn("Regional reference", self.t)
+        self.assertNotIn("Wind now", self.t)
+        self.assertNotIn("Related station", self.t)
+
+    def test_note_station_distance_direction_time(self):
+        self.assertIn("Local wind is unavailable. This reading was not measured at the ramp.", self.t)
+        self.assertIn("8656483", self.t)
+        self.assertIn("Beaufort, Duke Marine Lab", self.t)
+        self.assertIn("25.0 mi E", self.t)
+        self.assertIn(_p32_byl_data._fmt(P32_FRESH), self.t)
+
+    def test_compass_and_direction_unchanged(self):
+        prim = helm_phase1.wi_byl_wind_fragment(_p32_card((dict(P32_V, kt=9, mph=10), P32_FRESH, None), (None, None, "x")), None)
+        dial = lambda h: re.sub(r'aria-label="[^"]*"', "", re.search(r'<svg class="wi-dial"[\s\S]*?</svg>', h).group(0))
+        self.assertEqual(dial(self.html), dial(prim))   # same Concept B hero dial and arrow (only the spoken label differs)
+        self.assertIn("regional reference", re.search(r'<svg class="wi-dial"[^>]*>', self.html).group(0))
+        self.assertIn('class="wi wi--hero', self.html)
+        self.assertIn("From the Southwest · Blowing Northeast", self.t)
+        self.assertIn('data-card="wind_obs"', self.html)   # still the one wind slot
+
+    def test_local_and_unavailable_states_unchanged(self):
+        prim = _p32_text(helm_phase1.wi_byl_wind_fragment(_p32_card((P32_V, P32_FRESH, None), (None, None, "x")), None))
+        self.assertIn("Wind now", prim)
+        self.assertNotIn("Regional", prim)
+        un = _p32_text(helm_phase1.wi_byl_wind_fragment(_p32_card((None, P32_STALE, "d"), (None, P32_STALE, "d")), None))
+        self.assertIn("Wind now", un)
+        self.assertIn("Unavailable", un)
+        self.assertNotIn("Regional Wind Reference", un)
+
+    def test_public_page_unchanged(self):
+        import byl_page
+        self.assertIn("Regional Wind Reference", _p32_text(byl_page.card_html(self.ref)))
+
+
 if __name__ == "__main__":
     unittest.main()
 
