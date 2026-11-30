@@ -2492,6 +2492,29 @@ def sh3_tools(quay: str, fresh: bool, rid: str = "") -> tuple[str, str]:
     return row, slim
 
 
+SH3_FBROW = ('<p class="fbrow"><button type="button" class="fb-open fb-chip" data-feedback-open aria-haspopup="dialog" '
+             'aria-controls="fb-dlg">Feedback</button></p>')
+
+
+def sh3_restore_feedback_chip(text: str) -> str:
+    """Preservation fix: public / ends the viewers block with a Feedback chip (signature_helm gates / _swap_gates).
+    The earlier preview tools rebuild dropped it with the gates. Restore it at the same place, once, and only
+    when the page carries the feedback dialog it opens."""
+    if "fb-chip" in text or 'id="fb-dlg"' not in text:
+        return text
+    anchor = '<h2 id="gates-h" class="vh">Wind and Radar Viewers</h2>'
+    i = text.find(anchor)
+    if i < 0:
+        return text
+    sc = text.find('<section class="sc ', i)
+    at = i + len(anchor)
+    if sc >= 0:   # showcase on: public puts the chip right after the showcase section
+        j = _balanced_s(text, sc, "section")
+        if j > sc:
+            at = j
+    return text[:at] + SH3_FBROW + text[at:]
+
+
 def sh3_home_html(text: str, rid: str) -> str:
     if 'class="sh3-tools"' in text:
         return text
@@ -2509,6 +2532,7 @@ def sh3_home_html(text: str, rid: str) -> str:
         return text
     text = text[:qi] + slim + text[qj:]
     text = text[:wj] + row + text[wj:]
+    text = sh3_restore_feedback_chip(text)
     # Tablet/desktop grid hook only (no visual change below 768 px).
     kind = "sh3-panel-fresh" if fresh else "sh3-panel-salt"
     return text.replace('<div class="hp3-panel"', '<div class="hp3-panel %s"' % kind, 1)
