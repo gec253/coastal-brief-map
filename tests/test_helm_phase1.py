@@ -673,3 +673,260 @@ class WindInstrumentLetterClearance(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# ---------------------------------------------------------------------------
+# Phase 2 (Ed t625u): Signature Helm integration and visual balance. Preview only.
+# ---------------------------------------------------------------------------
+
+_P2_ALERTS = ('<section class="sec"><h2>Official notices<em>NWS</em></h2><section class="card rd skel slot s-alerts" '
+              'data-card="alerts" aria-busy="true"><div class="top"><span class="lbl">Weather alerts</span></div></section></section>')
+_P2_ACC = ('<section class="card"><div class="acc"><div class="ico lo"></div><div><div class="row"><span class="lbl">Access</span>'
+           '<span class="tag t-rec"><i class="g"></i>Recorded status</span></div><h3>%s</h3><p>Recorded official status.</p></div></div>'
+           '<p class="src" style="margin-top:8px"><span><b>NCWRC Boating Access Areas feature service</b> · recorded 2026-11-22 · not a live check</span></p>'
+           '<details class="more"><summary>Ramp details</summary><dl class="kv"><dt>Launch</dt><dd>Trailer launch</dd></dl></details></section>')
+_P2_SUN = '<section class="card rd sunrow" data-card="sun"><div class="sm1">Sunrise</div></section>'
+_P2_WX = ('<section class="sec"><h2>Weather and wind<em>NWS · NOAA</em></h2>%s'
+          '<section class="card rd skel slot s-forecast" data-card="forecast" aria-busy="true"></section></section>')
+_P2_WIND = '<section class="card rd skel slot s-wind" data-card="wind_obs" aria-busy="true"><div class="top">Wind</div></section>'
+
+
+def _p2_byl_doc(status="Listed as open (not a live check)", wind=True):
+    return ('<!DOCTYPE html><html lang="en"><head></head><body><main id="main" data-id="x"><div class="head"><h1>Ramp</h1></div>'
+            + _P2_ALERTS + (_P2_ACC % status) + _P2_SUN + (_P2_WX % (_P2_WIND if wind else ""))
+            + '<section class="sec"><h2>Water</h2></section></main></body></html>')
+
+
+class Phase2BylOrder(unittest.TestCase):
+    def test_wind_above_detailed_access_with_summary_near_top(self):
+        out = helm_phase1.p2_byl_html(_p2_byl_doc())
+        i_al = out.index('data-card="alerts"')
+        i_sum = out.index('class="hp2-acc"')
+        i_wind = out.index('data-card="wind_obs"')
+        i_det = out.index('id="hp2-access"')
+        i_fc = out.index('data-card="forecast"')
+        self.assertLess(i_al, i_sum)
+        self.assertLess(i_sum, i_wind)
+        self.assertLess(i_wind, i_det)
+        self.assertLess(i_det, i_fc)
+        self.assertEqual(out.count('data-card="wind_obs"'), 1)
+        self.assertIn('class="sec hp2-windsec"', out)
+
+    def test_summary_is_verbatim_record(self):
+        out = helm_phase1.p2_byl_html(_p2_byl_doc())
+        s = out[out.index('class="hp2-acc"'):out.index("</aside>")]
+        self.assertIn("<b>Listed as open (not a live check)</b>", s)
+        self.assertIn("NCWRC Boating Access Areas feature service</b> · recorded 2026-11-22 · not a live check", s)
+        self.assertIn('href="#hp2-access"', s)
+
+    def test_confirmed_closure_stays_above_wind(self):
+        for status in ("Closed for repairs", "Temporarily closed", "Restricted: no trailer launch"):
+            out = helm_phase1.p2_byl_html(_p2_byl_doc(status))
+            self.assertNotIn('class="hp2-acc"', out, status)
+            self.assertIn("hp2-acc-crit", out, status)
+            self.assertLess(out.index("hp2-acc-crit"), out.index('data-card="wind_obs"'), status)
+            self.assertLess(out.index('data-card="alerts"'), out.index("hp2-acc-crit"), status)
+
+    def test_unverified_access_is_uncertainty_not_open(self):
+        out = helm_phase1.p2_byl_html(_p2_byl_doc("Access status unverified"))
+        s = out[out.index('class="hp2-acc"'):out.index("</aside>")]
+        self.assertIn("Access status unverified", s)
+        self.assertNotIn("open", s.lower().replace("not a live check", ""))
+        self.assertFalse(helm_phase1.p2_access_is_critical(_P2_ACC % "Access status unverified"))
+        self.assertFalse(helm_phase1.p2_access_is_critical(_P2_ACC % "Listed as open (not a live check)"))
+
+    def test_page_without_wind_slot_keeps_order_and_summary(self):
+        out = helm_phase1.p2_byl_html(_p2_byl_doc(wind=False))
+        self.assertNotIn("hp2-windsec", out)
+        self.assertLess(out.index('class="hp2-acc"'), out.index('id="hp2-access"'))
+
+    def test_idempotent_and_marked(self):
+        once = helm_phase1.p2_byl(_p2_byl_doc().encode()).decode()
+        self.assertIn('data-helm-p2="byl"', once)
+        self.assertEqual(helm_phase1.p2_byl(once.encode()).decode(), once)
+
+
+_P2_FRAG = ('<section class="card adv slot s-alerts" data-card="alerts" role="alert"><div class="ico"></div><div class="advb">'
+            '<div class="eyebrow">Official notice · NWS · checked 6:29 AM</div><h3 class="clamp2">Gale Warning, High Surf Advisory</h3>'
+            '<div class="advrow"><details><summary>Details</summary><ul><li><b>Gale Warning</b>: Gale Warning issued November 30 at 4:00AM EST '
+            'until November 30 at 10:00AM EST by NWS Newport/Morehead City NC</li><li><b>High Surf Advisory</b>: High Surf Advisory issued</li></ul>'
+            '<p class="src"><span><b>NWS active alerts for this point</b> · checked 6:29 AM</span></p></details>'
+            '<a class="lk2" href="https://forecast.weather.gov/MapClick.php?lat=34.6779&amp;lon=-77.1089" rel="noopener">Full NWS text<svg></svg></a></div></div></section>')
+
+
+def _p2_card(**first):
+    a = {"event": "Gale Warning", "headline": "Gale Warning issued", "severity": "Moderate", "ends": "2026-11-30T10:00:00-05:00"}
+    a.update(first)
+    return {"alerts": [a, {"event": "High Surf Advisory", "headline": "x", "severity": "Minor"}],
+            "link": "https://forecast.weather.gov/MapClick.php?lat=34.6779&lon=-77.1089"}
+
+
+class Phase2Warnings(unittest.TestCase):
+    NOW = helm_phase1.datetime(2026, 11, 30, 6, 30, tzinfo=helm_phase1.ET)
+
+    def test_compact_keeps_title_timing_severity_and_nws_link(self):
+        out = helm_phase1.p2_warn_html(_P2_FRAG, _p2_card(), now=self.NOW)
+        self.assertIn("hp2-warn", out)
+        self.assertIn('role="alert"', out)
+        self.assertIn('data-card="alerts"', out)
+        self.assertIn('<h3 class="hp2-w-t">Gale Warning</h3>', out)
+        self.assertIn("Until 10:00 AM ET · Severity: Moderate", out)
+        self.assertIn('<b>+1</b> High Surf Advisory', out)
+        self.assertIn('href="https://forecast.weather.gov/MapClick.php?lat=34.6779&amp;lon=-77.1089"', out)
+        self.assertIn("Full NWS text", out)
+        self.assertIn("Gale Warning issued November 30 at 4:00AM EST until November 30 at 10:00AM EST", out)
+        self.assertIn("NWS active alerts for this point", out)
+        self.assertIn("Official notice · NWS · checked 6:29 AM", out)
+        self.assertIn('aria-label="Details for 2 NWS alerts"', out)
+        self.assertIn('aria-label="Official NWS notice: Gale Warning, High Surf Advisory"', out)
+
+    def test_status_current_upcoming_active(self):
+        self.assertIn('hp2-w-st">Active<', helm_phase1.p2_warn_html(_P2_FRAG, _p2_card(), now=self.NOW))
+        cur = helm_phase1.p2_warn_html(_P2_FRAG, _p2_card(onset="2026-11-30T04:00:00-05:00"), now=self.NOW)
+        self.assertIn('hp2-w-st">Current<', cur)
+        up = helm_phase1.p2_warn_html(_P2_FRAG, _p2_card(onset="2026-11-30T13:00:00-05:00"), now=self.NOW)
+        self.assertIn('hp2-w-st">Upcoming<', up)
+        self.assertIn("From 1:00 PM ET · until 10:00 AM ET", up)
+        self.assertIn("hp2-w-up", up)
+
+    def test_no_alerts_or_unknown_markup_unchanged(self):
+        none = '<section class="card none slot s-alerts" data-card="alerts"><p><b>No NWS alert listed for this point.</b></p></section>'
+        self.assertEqual(helm_phase1.p2_warn_html(none, {"alerts": []}), none)
+        self.assertEqual(helm_phase1.p2_warn_html(_P2_FRAG, None), _P2_FRAG)
+        once = helm_phase1.p2_warn_html(_P2_FRAG, _p2_card(), now=self.NOW)
+        self.assertEqual(helm_phase1.p2_warn_html(once, _p2_card(), now=self.NOW), once)
+
+    def test_wi_byl_alerts_uses_compact_card(self):
+        self.assertIn("hp2-warn", helm_phase1.wi_byl_alerts(_P2_FRAG, _p2_card()))
+
+    def test_compact_css_targets_and_reserved_height(self):
+        css = helm_phase1.css_bytes().decode()
+        p2 = css[css.index("Phase 2 (Ed t625u)"):]
+        self.assertIn(".adv.hp2-warn{display:block", p2)
+        self.assertRegex(p2, r"\.hp2-w-det>summary\{min-height:44px")
+        self.assertRegex(p2, r"\.hp2-acc-lk\{display:inline-flex;align-items:center;min-height:44px")
+        self.assertIn('html[data-helm-p2="byl"] .s-alerts.skel{min-height:104px}', p2)
+
+
+_P2_HOME = ('<!DOCTYPE html><html lang="en" data-helm-phase3><head></head><body><main id="main">'
+            '<section class="helm" id="helm"><div class="hp3-panel"><div class="hp3-zones %s"></div></div></section>'
+            '<figure class="strip hp3-strip"><div class="hp3-strip-media"><picture><source type="image/avif" '
+            'srcset="/static/night-strip/docks-phone-l-390.avif 390w"><img src="/static/night-strip/docks-phone-l-390.webp" alt="docks"></picture>'
+            '<picture><source type="image/avif" srcset="/static/night-strip/docks-phone-r-390.avif 390w"><img alt=""></picture></div>'
+            '<figcaption class="hp3-strip-cap"><span class="cr">Photo: Ed Cogdell / The Coastal Brief</span></figcaption></figure>'
+            '<section class="mwt hp3-quay" id="tools"><h2 id="mwt-h">Open the instruments</h2></section>'
+            '<section class="sc sc-a" id="showcase"><h2 id="sc-h">Wind &amp; Radar</h2></section>'
+            '<section class="chapter water"><h2 id="ow-h" class="chap">On the Water</h2></section>'
+            '<section class="chapter coast"><h2 class="chap" id="cl-h">The Coast</h2><a href="/catch-wall">Catch Wall</a>'
+            '<a href="/coastal-life">Coastal Life</a><a href="/photos">All Photos</a></section></main></body></html>')
+
+
+class Phase2HomeCohesion(unittest.TestCase):
+    def test_lanes_and_next_links_in_order(self):
+        out = helm_phase1.p2_home_html(_P2_HOME % "salt", "crystal-coast")
+        order = ['hp2-lane-water', 'id="tools"', 'href="#showcase"', 'id="showcase"', 'href="#ow-h"', 'class="chapter water"',
+                 'href="#cl-h"', 'hp2-lane-coast', 'class="chapter coast"', 'class="hp2-onward"']
+        idx = [out.index(k) for k in order]
+        self.assertEqual(idx, sorted(idx))
+        self.assertIn("Know the Water", out)
+        self.assertIn("Live the Coast", out)
+        onward = out[out.index('class="hp2-onward"'):]
+        for h in ("/catch-wall", "/photos", "/coastal-life"):
+            self.assertIn('href="%s"' % h, onward)
+        self.assertNotIn("Fisherman", out)
+
+    def test_onward_links_only_for_existing_destinations(self):
+        doc = (_P2_HOME % "salt").replace('<a href="/photos">All Photos</a>', "")
+        out = helm_phase1.p2_home_html(doc, "crystal-coast")
+        onward = out[out.index('class="hp2-onward"'):]
+        self.assertNotIn('href="/photos"', onward)
+
+    def test_wide_strip_reuses_existing_credited_crops(self):
+        out = helm_phase1.p2_home_html(_P2_HOME % "salt", "crystal-coast")
+        for side in ("l", "r"):
+            self.assertIn('media="(min-width:768px)"', out)
+            self.assertIn("/static/night-strip/docks-wide-%s-768.avif" % side, out)
+            self.assertTrue((ROOT / ("static/night-strip/docks-wide-%s-1152.webp" % side)).is_file())
+        self.assertIn("Photo: Ed Cogdell / The Coastal Brief", out)
+        fresh = helm_phase1.p2_home_html(_P2_HOME % "fresh", "falls-lake")
+        self.assertNotIn("docks-wide", fresh)
+        self.assertIn("Lake conditions, tools and viewers", fresh)
+        self.assertNotIn("Jordan", fresh)
+
+    def test_marked_and_flag_updated(self):
+        doc = (_P2_HOME % "salt").replace("<main", helm_phase1._flag(phase="3").decode() + "<main")
+        out = helm_phase1.p2_home(doc.encode(), "crystal-coast").decode()
+        self.assertIn('data-helm-p2="home"', out)
+        self.assertIn("Signature Helm Phase 2", out)
+        self.assertNotIn("Signature Helm Phase 3", out)
+
+
+class Phase2Layout(unittest.TestCase):
+    def setUp(self):
+        css = helm_phase1.css_bytes().decode()
+        self.p2 = css[css.index("Phase 2 (Ed t625u)"):]
+        self.before = css[:css.index("Phase 2 (Ed t625u)")]
+
+    def _media(self, q):
+        i = self.p2.index("@media (%s){" % q)
+        depth, k = 0, self.p2.index("{", i)
+        for j in range(k, len(self.p2)):
+            depth += {"{": 1, "}": -1}.get(self.p2[j], 0)
+            if depth == 0:
+                return self.p2[k:j]
+        return ""
+
+    def test_tablet_grid_and_content_width(self):
+        t = self._media("min-width:768px")
+        self.assertIn("--hp2-w:min(calc(100vw - 48px),880px)", t)
+        self.assertIn('.hp3-zones{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}', t)
+        self.assertIn(".hp3-zones .hp3-wind{grid-column:1;grid-row:1/span 3}", t)
+        self.assertIn(".wi--hero .wi-dialbox{max-width:260px}", t)
+        self.assertIn('html[data-helm-p2="byl"] main{max-width', t)
+
+    def test_desktop_grid(self):
+        d = self._media("min-width:1200px")
+        self.assertIn("--hp2-w:min(calc(100vw - 80px),1200px)", d)
+        self.assertIn(".hp3-zones{grid-template-columns:minmax(0,1.25fr) repeat(2,minmax(0,1fr))}", d)
+        self.assertIn(".wi--hero .wi-dialbox{max-width:280px}", d)
+        self.assertIn('html[data-helm-p2="byl"] main>.hp2-windsec{grid-column:1}', d)
+        self.assertIn('html[data-helm-p2="byl"] main>.hp2-side{grid-column:2', d)
+
+    def test_mobile_wind_instrument_rules_untouched(self):
+        # Every Phase 2 rule that touches the wind instrument sits inside a min-width (>=768px) query.
+        outside = self.p2
+        for q in ("min-width:768px", "min-width:1200px"):
+            outside = outside.replace(self._media(q), "")
+        self.assertNotRegex(outside, r"\.wi[-\s{.]")
+        self.assertIn(".wi--hero .wi-body{grid-template-columns:minmax(0,54fr) minmax(0,46fr);gap:12px}", self.before)
+
+
+class Phase2SwapFixes(unittest.TestCase):
+    def test_preview_home_passes_showcase_and_radar_meta(self):
+        import signature_helm
+        seen = {}
+
+        def fake_page(rid, public=False, **kw):
+            seen.update(kw, rid=rid, public=public)
+            return b"<html><body></body></html>"
+
+        saved_page, saved_states = signature_helm.page, helm_phase1.wi_home_states
+        signature_helm.page = fake_page
+        helm_phase1.wi_home_states = lambda rid: ({}, None)
+        try:
+            meta = object()
+            helm_phase1.home_page("crystal-coast", showcase_v="A", radar_meta=meta)
+            self.assertEqual(seen.get("showcase_v"), "A")
+            self.assertIs(seen.get("radar_meta"), meta)
+            self.assertTrue(seen.get("public"))
+            seen.clear()
+            helm_phase1.home_page("falls-lake")
+            self.assertNotIn("showcase_v", seen)
+        finally:
+            signature_helm.page, helm_phase1.wi_home_states = saved_page, saved_states
+
+    def test_preview_route_uses_public_showcase_variant(self):
+        src = (ROOT / "server.py").read_text()
+        body = src[src.index("def _helm_phase1_route"):src.index("def _signature_helm_route")]
+        self.assertIn("helm_phase1.home_page(rid, showcase_v=showcase.variant(q, rid), radar_meta=handle_radar_meta)", body)
+        self.assertIn("if not self._preview_ok():", body)
