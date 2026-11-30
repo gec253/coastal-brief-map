@@ -291,6 +291,10 @@ class Budget(unittest.TestCase):
             # Ed (Nov 30, via Scout): Signature Wind Instrument Phase 1 shared state module, private preview only.
             "wind_instrument.py",
             "tests/test_wind_instrument.py",
+            # Ed t630u / t633u / t634u (Nov 30, 2026): Phase 3.2 operational groups, unpushed branch ops/p32.
+            # Exactly these named files, no wildcards; each group adds its own lines.
+            # Group D5 (ADS_FORCE_OFF):
+            "tests/test_ads_force_off.py", "docs/ADS_FORCE_OFF.md",
         }
         self.assertLessEqual(changed, authorized, changed - authorized)
 

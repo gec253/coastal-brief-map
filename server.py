@@ -1383,7 +1383,42 @@ def ads_stale(data: dict, max_age: int = 5 * 60) -> bool:
     return (now_utc() - ts).total_seconds() > max_age
 
 
+# Manual emergency pause (Ed t629u D5 / t630u). ADS_FORCE_OFF on the existing Render service can only turn
+# ads OFF. It is read on every call, before any cached decision is returned, and it is never written to
+# data/ads.json: the automatic safeguard keeps evaluating and persisting its own state (warnings, the
+# 12-hour hold, outage/fail-closed) underneath, so removing the variable returns to exactly that state.
+ADS_FORCE_OFF_ENV = "ADS_FORCE_OFF"
+ADS_FORCE_OFF_VALUES = frozenset({"1", "true", "yes", "on"})
+
+
+def ads_force_off() -> bool:
+    return str(os.environ.get(ADS_FORCE_OFF_ENV, "")).strip().lower() in ADS_FORCE_OFF_VALUES
+
+
+def _apply_manual_ads_pause(result: dict) -> dict:
+    """Overlay the manual pause on an automatic decision. Can only remove ads; never adds them."""
+    if not ads_force_off():
+        return result
+    auto = result if isinstance(result, dict) else {}
+    out = dict(auto)
+    out["adsOn"] = False
+    out["mode"] = "paused"
+    out["reducedRegions"] = []
+    out["manualPause"] = True
+    out["pauseReason"] = "manual"
+    out["automatic"] = {"adsOn": bool(auto.get("adsOn")), "mode": auto.get("mode"),
+                        "pauseReason": auto.get("pauseReason"), "hardPause": bool(auto.get("hardPause")),
+                        "holdUntil": auto.get("holdUntil")}
+    out["reasons"] = (["Manual emergency pause is on (ADS_FORCE_OFF). Ads stay off until it is removed."]
+                      + list(auto.get("reasons") or []))
+    return out
+
+
 def get_ads(force: bool = False) -> dict:
+    return _apply_manual_ads_pause(_get_ads_automatic(force))
+
+
+def _get_ads_automatic(force: bool = False) -> dict:
     with ADS_LOCK:
         current = load_ads()
         # Refresh on the usual 5-minute cadence, and never serve a cached

@@ -599,10 +599,33 @@ class ServerFetchAndGuards(unittest.TestCase):
                  and ("ads" in n.name.lower() or "warning" in n.name.lower())]
         self.assertIn("evaluate_ads", names)
         for n in names:
+            if n in self.T630U_AD_REPIN:
+                continue   # Ed t630u: re-pinned below, with the replacement protections
             self.assertEqual(self._func_src(base, n), self._func_src(cur, n), n)
+        self._t630u_ad_repin(base, cur)
         for rel in ("tests/test_ads_marine_1126.py", "data/ads.json"):
             out = subprocess.run(["git", "diff", "--name-only", PROD, "--", rel], cwd=ROOT, capture_output=True, text=True)
             self.assertEqual(out.stdout.strip(), "", rel)
+
+    # Ed t630u (Nov 30, 2026), D5 ADS_FORCE_OFF only. get_ads became a two-line wrapper that overlays the
+    # manual pause. Replacement protections: (1) _get_ads_automatic must be byte-identical to the f4b091c
+    # get_ads body, so the automatic safeguard (5-min cadence, 15-min safe-cache rule, never serving an
+    # unsafe ads-on result, persistence) is unchanged; (2) the wrapper and the two new manual-pause
+    # functions are pinned by SHA-256; (3) every other ads/warning function still equals f4b091c exactly;
+    # behaviour is covered by tests/test_ads_force_off.py.
+    T630U_AD_REPIN = {"get_ads": "a89ce5dbcf1a835dac518a3ce185a01a75e8081f20b30871b05fe4bf9c29ff4f"}
+    T630U_AD_NEW = {"ads_force_off": "0694c66f52252604b571b876376cea800d59104a2aabc457230c809aa9546ec7",
+                    "_apply_manual_ads_pause": "e04a876cda068ced896e2b148b36f8c41922a950a86ff1de87662bdd3552e70a"}
+
+    def _t630u_ad_repin(self, base, cur):
+        import hashlib
+        for n, digest in dict(self.T630U_AD_REPIN, **self.T630U_AD_NEW).items():
+            src = self._func_src(cur, n)
+            self.assertIsNotNone(src, n)
+            self.assertEqual(hashlib.sha256(src.encode()).hexdigest(), digest, n)
+        old_body = self._func_src(base, "get_ads").split("\n", 1)[1]
+        new_body = self._func_src(cur, "_get_ads_automatic").split("\n", 1)[1]
+        self.assertEqual(old_body, new_body, "_get_ads_automatic must equal the reviewed get_ads body")
 
     def test_protected_public_files_unchanged(self):
         # Ed t489u: the three files changed for the Full Dashboard (t488u) stay protected, pinned to d5ea520.
