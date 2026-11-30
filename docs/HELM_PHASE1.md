@@ -142,3 +142,39 @@ No new application files were added.
 - Layout: side by side from 300 px container width (375/390/430 phones), stacked below.
 - BYL: wind_obs fragment and a visible timing line on the official alert ("In effect · until … · Severity").
 - Dark theme: homepage `.haz` banner fill restored (chrome's text-colour `--haz` had washed out white text).
+
+## Signature Helm Phase 2 — integration and visual balance (Ed t625u, 30 Nov 2026, preview only)
+
+Still cookie-gated on `/preview/helm-phase1`. Public `/`, `/wind`, `/radar` and `/before-you-launch` are not
+rewritten. Immediate rollback `6224634`; earlier rollback `253c96b`. Code lives in the delimited
+"Phase 2 block" at the end of `helm_phase1.py` and the Phase 2 section at the end of `chrome.css`.
+
+- **Swap fix: Wind & Radar showcase.** The preview homepage called `signature_helm.page` without the
+  showcase variant, so the Wind & Radar section (region coverage, GFS/radar attribution and the radar
+  disclaimer) and `/showcase.js` were missing. The preview route now passes the same
+  `showcase.variant(q, rid)` and `handle_radar_meta` as public `/` (`server.py`, preview route only).
+- **Verified unchanged:** Morning Brief links, `coastalBrief.theme` persistence across reloads and pages,
+  `#rp` region selection for all nine regions, favicon, manifest, OG/Twitter, skip link, nav/footer,
+  Find a Ramp vs Before You Launch as distinct destinations, official NWS banners, freshwater cold start
+  (pending state + `/api/fresh-home` swap; same timing as public).
+- **Before You Launch order:** official notices → (a confirmed closure/restriction access card, if any) →
+  compact recorded access summary (headline and "recorded …" source line verbatim; "Access status
+  unverified" stays uncertainty) → Wind instrument → detailed access card + sun → forecasts, water, map.
+  Cards still load by `data-card` selector, so `byl.js` is unchanged.
+- **Compact official NWS card (BYL):** status chip (Current / Upcoming from a stated onset / Active when the
+  feed gives no onset), official title, "+N" other hazards by name, "Until … ET · Severity: …", Details
+  (every headline + source) and Full NWS text, 44 px targets. About 104 px on phones (was 152). The
+  homepage banner was already 92–109 px and is unchanged.
+- **Tablet / desktop:** content width `min(100vw − 48px, 880px)` from 768 px and `min(100vw − 80px, 1200px)`
+  from 1200 px for helm, strip, tools, showcase and chapters (aligned to one edge). Panel grid: wind beside
+  seas/tide/water (tablet), wind + two instrument columns (desktop). Compass capped at 260/280 px. The docks
+  strip uses the existing wide crops of the same credited photograph. BYL gets a wider column and, on
+  desktop, wind beside the detailed access + sun. Below 768 px nothing in the wind instrument changes.
+- **One publication:** brass "Know the Water" lane over the tools and "Live the Coast" lane over The Coast,
+  "Next" links (Wind & Radar → I. On the Water → II. The Coast) and an onward row to Catch Wall, All Photos
+  and Coastal Life (only destinations already on the page). Freshwater keeps no tide or chart tools.
+
+### Maintenance backlog
+
+- The full suite intermittently reports 11 skips instead of the 2 documented ones (nine extra, unnamed in
+  the log). Logged for later test maintenance; not worked in Phase 2 (Ed t625u, directive 6).
