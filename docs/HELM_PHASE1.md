@@ -178,3 +178,23 @@ rewritten. Immediate rollback `6224634`; earlier rollback `253c96b`. Code lives 
 
 - The full suite intermittently reports 11 skips instead of the 2 documented ones (nine extra, unnamed in
   the log). Logged for later test maintenance; not worked in Phase 2 (Ed t625u, directive 6).
+
+## Signature Helm Phase 3 — BYL first screen, essential tools, grid fit (Ed t626u, 30 Nov 2026, preview only)
+
+Code lives in the delimited "Phase 3 block" of `helm_phase1.py` (`sh3_home`, `sh3_byl`) and the "Signature Helm Phase 3 (Ed t626u)" section at the end of `preview/helm-phase1/chrome.css`. The root element is marked `data-helm-p3="home"` or `"byl"`. Nothing public changes, and no flags were touched.
+
+- **Concept B wind instrument is unchanged.** Its size and every state are the same. The CSS hashes are pinned in `Phase3Css`. Phase 3 CSS has no `.wi` selectors.
+- **BYL first screen.** Speed, gust and the phrase now sit fully above the trip bar at 375×812, 390×844 and 430×932. Warnings, confirmed closures and restrictions still come first.
+  - The access summary is a single 44 px disclosure line: recorded status, "recorded <date> · not a live check", and Source. Expanding it shows the verbatim record and a link to #hp2-access. A closure keeps its full card.
+  - The preview flag is one line.
+  - Phone spacing is tightened and scoped to `html[data-helm-p3="byl"]`.
+- **Trip bar.** Height drops from 73 to 61 px. Actions are 48 px. The safe-area inset and Driving directions are kept.
+- **Essential tools row** (`nav.sh3-tools`), placed right after the wind instrument: Find a Ramp, Before You Launch, Tide Charts (salt), or Lake Level / River Gauges (fresh), then Forecasts, Wind and Radar.
+  - Links come from the existing tool tiles. Those tiles are slimmed to the remaining tools ("Charts, briefs and regulations" or "More lake tools"), so nothing is duplicated.
+  - Find a Ramp appears only when `PUBLIC_RAMPS` or `PUBLIC_RAMP_MAP` is on.
+  - Chips are at least 44 px.
+- **Tablet/desktop grid.** At ≥768 and ≥1200 the zones are placed by content, removing the empty instrument-grid cells, especially on Falls Lake. No filler content and no invented data.
+- **Know the Water → Live the Coast.** Typography and spacing only. All credits are kept.
+- **Feedback chip.** The public `/` Feedback chip (`p.fbrow`), which the t609u rebuild had dropped, is restored after the viewers block or the showcase.
+- **Audit.** `PRESERVATION-AUDIT.md` (repo root, untracked working file) holds the 52-item individual audit: 52/52 PASS.
+- **Rollback order:** 417ecf4, then 6224634, then 253c96b.
