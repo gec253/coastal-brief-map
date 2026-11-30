@@ -2437,10 +2437,10 @@ def _sh3_chip(href: str, label: str, kind: str) -> str:
         _esc(href), _ico(kind), html.escape(label, False))
 
 
-def sh3_tools(quay: str, fresh: bool) -> tuple[str, str]:
+def sh3_tools(quay: str, fresh: bool, rid: str = "") -> tuple[str, str]:
     """(tools_row, slim_quay). Destinations come only from the existing tools section.
     Salt: Find a Ramp, Before You Launch, Tide Charts, Forecasts, Wind, Radar.
-    Fresh: Find a Ramp, Before You Launch, Lake Level (the lake/river gauges page), Forecasts, Wind, Radar.
+    Fresh: Find a Ramp, Before You Launch, Lake Level (River Gauges on a river), Forecasts, Wind, Radar.
     A lake never gets a tide chart. Find a Ramp and Before You Launch stay distinct destinations."""
     hrefs = {}
     for h, w in _iter_anchors(quay):
@@ -2460,7 +2460,8 @@ def sh3_tools(quay: str, fresh: bool) -> tuple[str, str]:
         elif t.startswith("Lake") and "Gauge" in t and fresh:
             hrefs["gauge"] = h
     order = [("ramp", "Find a Ramp", "ramp"), ("byl", "Before You Launch", "byl")]
-    order += [("gauge", "Lake Level", "gauge")] if fresh else [("tide", "Tide Charts", "tide")]
+    gauge_label = "River Gauges" if "river" in (rid or "") else "Lake Level"   # Neuse River is not a lake
+    order += [("gauge", gauge_label, "gauge")] if fresh else [("tide", "Tide Charts", "tide")]
     order += [("forecast", "Forecasts", "forecast"), ("wind", "Wind", "wind"), ("radar", "Radar", "radar")]
     chips = [_sh3_chip(hrefs[k], lab, ico) for k, lab, ico in order if hrefs.get(k)]
     if len(chips) < 4:
@@ -2492,7 +2493,7 @@ def sh3_home_html(text: str, rid: str) -> str:
     wj = _balanced_s(text, wi, "article")
     if qj <= qi or wj <= wi or wj > qi:
         return text
-    row, slim = sh3_tools(text[qi:qj], fresh)
+    row, slim = sh3_tools(text[qi:qj], fresh, rid)
     if not row:
         return text
     text = text[:qi] + slim + text[qj:]
