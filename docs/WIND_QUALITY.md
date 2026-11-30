@@ -1,0 +1,60 @@
+# Wind observation quality flag (Ed t629u D3, authorized t630u)
+
+A separate `quality` record sits beside every displayed observed wind reading. Three things stay separate:
+- **Freshness:** the reading's `status` (ok, stale or unavailable). This is unchanged.
+- **Source type:** `sourceRole` / `sourceType` (primary, coastal backup). This is unchanged.
+- **Reliability:** `quality.status`, which is one of:
+  - `ok`
+  - `questionable`, labelled "Questionable · uncorroborated"
+  - `unchecked`, which carries only a neutral note
+
+The original value, station, time and units are never changed or replaced. No forecast or backup value is substituted.
+
+## Rule (wind_quality.wind_quality)
+The code lives in the new `wind_quality.py`, so the protected `conditions.py` is unchanged. It is attached on copies:
+- `/api/conditions`, in server.py;
+- the brief, through `build_salt`.
+
+The cached payload and the readings are never mutated.
+
+- Only a near-zero report is examined: sustained ≤ 2 kt, and gust ≤ 2 kt or not reported.
+- A station counts as comparable only if all of these hold:
+  - it is within 40 km and was observed within 60 minutes of the report;
+  - it is fresh in the Wind Viewer station bundle;
+  - its exposure class is the same as the reporting station's or more sheltered. The classes are offshore buoy, exposed coastal, and airfield/harbour (`wind_quality.WIND_EXPOSURE`). An exposed buoy blowing 20 kt says little about a sheltered harbour.
+- If any comparable station reports ≤ 5 kt, the calm is corroborated and no flag is shown.
+- A reading is **Questionable** only with two independent signs:
+  - two comparable stations at ≥ 15 kt sustained; or
+  - one such station plus this station's own ≥ 15 kt report in the previous 90 minutes, from an in-memory history only.
+- A single stronger neighbour is never enough alone, and neither is a recent drop in speed. That is why a front passing through, where a neighbour is also light, is not flagged.
+- If no comparable station is available, the status is `unchecked` and only a neutral note is shown.
+- The NWS forecast range is quoted in the note as context only and never decides anything.
+
+## Wording
+The note reads: "Questionable, uncorroborated reading: <station> reports <n> kt at <time>, but <evidence>. Shown exactly as reported; nothing has been substituted." It never says broken or faulty.
+
+## Surfaces (Ed t633u D1 / t634u: all seven)
+Each surface shows a compact text chip, "Questionable reading", built from existing chip styles. The text carries the meaning, never colour alone, and there is no banner. Freshness chips (Stale / Not reporting), source-type chips (Observed, Related station, PARTIAL · coastal backup) and the reading itself (value, time, station, units) are unchanged and stay separate.
+
+| Surface | Where |
+|---|---|
+| Public homepage wind tile, first paint **and** async refresh | `sprint_home.salt_model` → `tile_html` chip (`c-wq`, with the full note as its title). The async `/api/home-section` path returns the same `conditions_html(model)`. |
+| Legacy public homepage (`signature_helm.page`) | `signature_helm.kind_badge`: `QUESTIONABLE READING` chip beside OBSERVED / STALE |
+| Signature Helm homepage instrument (preview) | `helm_phase1._build_panel` → `wi_quality_chip` next to the classification tag. The pinned Concept B block is unchanged. |
+| Homepage first-paint glance strip / its async refresh | `homepage_boot.render_glance_html` / `dashboard.js renderGlance`: wind sub-line starts "questionable reading · " |
+| Regional dashboards | `dashboard.js qualityChip(r)` beside `statusChip(r)` (freshness) and `kindTag` (source type), plus the note in the source details |
+| Wind Viewer station panel | `wind-viewer.js obsBody`: one extra line "Questionable reading · shown as reported". This adds 150 bytes; own assets are 81,831 of the 81,920-byte budget, so **no budget change**. The animation engine (`wind-lab.js`) is untouched. |
+| Before You Launch | public card tag (`byl_page.card_html`) and preview instrument chip (`helm_phase1.wi_byl_wind_fragment`) |
+| New Morning Briefs | the note in the wind line (`brief.build_salt`). Issued briefs are stored and never recomputed. |
+
+The corroborator lookup (`wind_stations.assemble`, 2 s budget) runs only for a near-zero report (≤2 kt), so ordinary first paints do no extra work.
+
+## Guard amendments (Ed t633u D1, narrowly)
+`tests/_t633u_pins.py` lists the exact approved hunks for `sprint_home.py`, `homepage_boot.py`, `dashboard.js` and `wind-viewer.js`. Five guards keep their previous pins, but now check "previous pinned bytes + exactly these hunks":
+- `test_signature_helm_preview.Frozen`
+- `test_whats_biting_preview.ProtectedSurfacesUnchanged`
+- `test_alert_display_1126.test_protected_public_files_unchanged`
+- `test_radar_preview_1127`
+- `test_wind_phase_a_preview`
+
+Any other edit to those files still fails. `test_nav_v2` lists the D1 files by name. The asset budgets are unchanged.
