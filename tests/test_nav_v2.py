@@ -303,6 +303,8 @@ class Budget(unittest.TestCase):
             "tests/test_whats_biting_preview.py", "tests/test_radar_preview_1127.py", "tests/test_wind_phase_a_preview.py",
             # Group D3 (swell precision):
             "tests/test_launch_audit_1119.py", "tests/test_swell_precision.py", "docs/SWELL_PRECISION.md",
+            # Group G5 (release documents):
+            "docs/RELEASE_A_OPERATIONAL.md", "docs/RELEASE_B_HELM_ACTIVATION.md",
         }
         self.assertLessEqual(changed, authorized, changed - authorized)
 
