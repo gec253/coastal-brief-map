@@ -1028,6 +1028,16 @@ class Phase3BylAccessLine(unittest.TestCase):
 
 
 class Phase3ToolsRow(unittest.TestCase):
+    def setUp(self):
+        self._saved = os.environ.get("PUBLIC_RAMPS")
+        os.environ["PUBLIC_RAMPS"] = "1"   # production state; the switch itself is covered below
+
+    def tearDown(self):
+        if self._saved is None:
+            os.environ.pop("PUBLIC_RAMPS", None)
+        else:
+            os.environ["PUBLIC_RAMPS"] = self._saved
+
     def test_salt_row_order_destinations_and_no_duplicates(self):
         out = helm_phase1.sh3_home_html(_sh3_home("salt", _SH3_QUAY_SALT), "crystal-coast")
         row = out[out.index('<nav class="sh3-tools"'):out.index("</nav>", out.index('<nav class="sh3-tools"'))]
@@ -1133,3 +1143,27 @@ class Phase3ToolsRowRiver(unittest.TestCase):
         self.assertIn("River Gauges", row)
         self.assertNotIn("Lake Level", row)
         self.assertNotIn("Tide", row)
+
+
+class Phase3ToolsRowSwitches(unittest.TestCase):
+    def _row(self, env):
+        saved = {k: os.environ.get(k) for k in ENV_KEYS}
+        try:
+            for k in ENV_KEYS:
+                os.environ.pop(k, None)
+            os.environ.update(env)
+            out = helm_phase1.sh3_home_html(_sh3_home("salt", _SH3_QUAY_SALT), "crystal-coast")
+        finally:
+            for k, v in saved.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+        return out[out.index('<nav class="sh3-tools"'):out.index("</nav>", out.index('<nav class="sh3-tools"'))]
+
+    def test_find_a_ramp_chip_follows_public_ramps_switch(self):
+        self.assertIn('href="/ramps?region=crystal-coast"', self._row({"PUBLIC_RAMPS": "1"}))
+        self.assertIn('href="/ramps?region=crystal-coast"', self._row({"PUBLIC_RAMP_MAP": "1"}))
+        off = self._row({})
+        self.assertNotIn("/ramps", off)
+        self.assertIn('href="/wind"', off)
