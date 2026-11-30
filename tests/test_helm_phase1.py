@@ -517,8 +517,8 @@ def _wi_fx(**kw):
 WI_STATES = {
     "observed": _wi_fx(),
     "forecast": _wi_fx(kind="forecast", basis="forecast", label="FORECAST (valid 5:00 AM)", gust_kt=None,
-                       from_deg=248, from_name="West", from_short="WSW", blowing_name="East", arrow_deg=68,
-                       phrase="From the West · Blowing East", time=None,
+                       from_deg=248, from_name="West-Southwest", from_short="WSW", blowing_name="East-Northeast",
+                       arrow_deg=68, phrase="From the West-Southwest · Blowing East-Northeast", time=None,
                        valid_time="2026-11-30T05:00:00-05:00", run_time="2026-11-30T01:00:00-05:00"),
     "related": _wi_fx(kind="related", basis="related", label="RELATED STATION", station_name="KNJM"),
     "stale": _wi_fx(kind="stale", label="STALE", age_min=95),
@@ -557,9 +557,24 @@ class WindInstrumentRenderTests(unittest.TestCase):
     def test_phrase_and_names(self):
         out = helm_phase1.render_wind_instrument(_wi_fx(from_deg=180, arrow_deg=None, from_name=None,
                                                         blowing_name=None, phrase=""))
-        self.assertIn("From the South · Blowing North", out)
+        self.assertIn("From the South", out)
+        self.assertIn("Blowing North", out)
+        self.assertIn("wi-ph-sep", out)
         self.assertEqual(helm_phase1.wi_name8(22), "North")
         self.assertEqual(helm_phase1.wi_name8(337), "Northwest")
+        self.assertEqual(helm_phase1.wi_name16(22), "North-Northeast")
+        self.assertEqual(helm_phase1.wi_name16(337), "North-Northwest")
+        self.assertEqual(helm_phase1.wi_name16(240), "West-Southwest")
+        # Renderer always aligns the phrase to the 16-point abbreviation, even if
+        # an 8-point phrase is passed in.
+        wsw = helm_phase1.render_wind_instrument(_wi_fx(from_deg=240, from_short="WSW",
+                                                         from_name="West", blowing_name="East",
+                                                         phrase="From the West · Blowing East"))
+        self.assertIn("From the West-Southwest", wsw)
+        self.assertIn("Blowing East-Northeast", wsw)
+        self.assertIn("WSW", wsw)
+        self.assertNotIn("From the West ·", wsw)
+        self.assertNotIn("From the Southwest", wsw)
 
     def test_true_circle_markup_and_css(self):
         out = helm_phase1.render_wind_instrument(WI_STATES["observed"])

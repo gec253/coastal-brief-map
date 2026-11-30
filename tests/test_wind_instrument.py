@@ -36,7 +36,9 @@ class Directions(unittest.TestCase):
     CASES = {0: ("North", "South"), 45: ("Northeast", "Southwest"), 90: ("East", "West"),
              135: ("Southeast", "Northwest"), 180: ("South", "North"), 225: ("Southwest", "Northeast"),
              270: ("West", "East"), 315: ("Northwest", "Southeast"),
-             22: ("North", "South"), 170: ("South", "North"), 190: ("South", "North"), 337: ("Northwest", "Southeast")}
+             22: ("North-Northeast", "South-Southwest"), 170: ("South", "North"),
+             190: ("South", "North"), 240: ("West-Southwest", "East-Northeast"),
+             337: ("North-Northwest", "South-Southeast")}
 
     def test_principal_and_intermediate_bearings(self):
         for deg, (frm, to) in self.CASES.items():
@@ -53,6 +55,18 @@ class Directions(unittest.TestCase):
         self.assertEqual(obs(from_deg=22)["from_short"], "NNE")
         self.assertEqual(obs(from_deg=337)["from_short"], "NNW")
         self.assertEqual(obs(from_deg=190)["from_short"], "S")
+        self.assertEqual(obs(from_deg=240)["from_short"], "WSW")
+
+    def test_phrase_matches_16_point_abbreviation(self):
+        # Never "WSW 240°" beside "From the Southwest" or "From the West".
+        s = obs(from_deg=240)
+        self.assertEqual(s["from_short"], "WSW")
+        self.assertEqual(s["from_name"], "West-Southwest")
+        self.assertEqual(s["blowing_name"], "East-Northeast")
+        self.assertEqual(s["phrase"], "From the West-Southwest · Blowing East-Northeast")
+        self.assertNotIn("From the Southwest", s["phrase"])
+        self.assertNotIn("From the West ·", s["phrase"])
+        self.assertEqual(obs(from_deg=180)["phrase"], "From the South · Blowing North")
 
     def test_contract_example_and_units(self):
         s = obs(speed_kt=10, gust_kt=10, from_deg=180)
