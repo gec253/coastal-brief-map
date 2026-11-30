@@ -1170,20 +1170,20 @@ class Phase3ToolsRowSwitches(unittest.TestCase):
 
 
 class Phase3FeedbackChip(unittest.TestCase):
-    DOC = ('<main><section class="mwt hp3-quay" id="tools"></section><span id="gates"></span>'
+    DOC = ('<style>.fb-chip{margin:0}</style><main><section class="mwt hp3-quay" id="tools"></section><span id="gates"></span>'
            '<h2 id="gates-h" class="vh">Wind and Radar Viewers</h2>%s<section class="chapter water"></section></main>'
            '<dialog id="fb-dlg"></dialog>')
 
     def test_restored_once_after_the_viewers_block(self):
         out = helm_phase1.sh3_restore_feedback_chip(self.DOC % "")
-        self.assertEqual(out.count("fb-chip"), 1)
-        self.assertLess(out.index('id="gates-h"'), out.index("fb-chip"))
-        self.assertLess(out.index("fb-chip"), out.index('class="chapter water"'))
+        self.assertEqual(out.count('class="fb-open fb-chip"'), 1)
+        self.assertLess(out.index('id="gates-h"'), out.index("fb-open fb-chip"))
+        self.assertLess(out.index("fb-open fb-chip"), out.index('class="chapter water"'))
         self.assertEqual(helm_phase1.sh3_restore_feedback_chip(out), out)
 
     def test_after_showcase_when_present_and_never_without_dialog(self):
         doc = self.DOC % '<section class="sc sc-a" id="showcase"><p>x</p></section>'
         out = helm_phase1.sh3_restore_feedback_chip(doc)
-        self.assertLess(out.index('id="showcase"'), out.index("fb-chip"))
+        self.assertLess(out.index('id="showcase"'), out.index("fb-open fb-chip"))
         no_dlg = (self.DOC % "").replace('<dialog id="fb-dlg"></dialog>', "")
         self.assertEqual(helm_phase1.sh3_restore_feedback_chip(no_dlg), no_dlg)
