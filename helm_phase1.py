@@ -2432,6 +2432,15 @@ def sh3_byl(data: bytes) -> bytes:
 
 # --- Homepage: essential tools row (merged with the old tool tiles; no duplication) ----------------
 
+def _sh3_ramps_routes_on() -> bool:
+    """Public /ramps is reachable when PUBLIC_RAMPS or PUBLIC_RAMP_MAP is on (launch_flags)."""
+    try:
+        import launch_flags
+        return bool(launch_flags.ramps_routes_public())
+    except Exception:
+        return False
+
+
 def _sh3_chip(href: str, label: str, kind: str) -> str:
     return '<a class="hp3-qcard" href="%s">%s<span class="sh3-chip-t">%s</span></a>' % (
         _esc(href), _ico(kind), html.escape(label, False))
@@ -2463,6 +2472,8 @@ def sh3_tools(quay: str, fresh: bool, rid: str = "") -> tuple[str, str]:
     gauge_label = "River Gauges" if "river" in (rid or "") else "Lake Level"   # Neuse River is not a lake
     order += [("gauge", gauge_label, "gauge")] if fresh else [("tide", "Tide Charts", "tide")]
     order += [("forecast", "Forecasts", "forecast"), ("wind", "Wind", "wind"), ("radar", "Radar", "radar")]
+    if not _sh3_ramps_routes_on():
+        hrefs.pop("ramp", None)   # PUBLIC_RAMPS off: never offer a chip to a route that 404s
     chips = [_sh3_chip(hrefs[k], lab, ico) for k, lab, ico in order if hrefs.get(k)]
     if len(chips) < 4:
         return "", quay
