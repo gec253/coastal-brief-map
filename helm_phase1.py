@@ -646,6 +646,29 @@ def replace_hourly_wind(markup: str, hourly=None) -> str:
     return new if n else markup
 
 
+WI_REF_LABEL = "Regional reference"
+WI_REF_NOTE = "Local wind is unavailable. This reading was not measured at the ramp."
+
+
+def wi_byl_wind_fragment(card, hourly=None) -> str:
+    """BYL wind slot (Ed t633u D2, audit item 46). A distant Regional Wind Reference that stands in for unavailable
+    local wind is never presented as current wind at the ramp: it keeps its own title, classification and note.
+    The Concept B instrument (wi_byl_fragment and render_wind_instrument, the pinned block) is reused unchanged."""
+    if not (isinstance(card, dict) and card.get("role") == "regional_wind_reference"):
+        return wi_byl_fragment(card, hourly)
+    try:
+        import wind_instrument
+        from datetime import timezone
+        now = datetime.now(timezone.utc)
+        st = wind_instrument.from_byl_card(card, now=now)
+        strip = wind_instrument.hourly_strip(hourly or [], now=now, hours=8)
+    except Exception:  # same fallback adapter as wi_byl_fragment
+        st, strip = wi_state_from_byl(card), wi_strip_from_hourly(hourly)
+    st = dict(st, label=WI_REF_LABEL, note=WI_REF_NOTE + ((" " + str(card.get("note"))) if card.get("note") else ""))
+    inner = render_wind_instrument(st, strip=strip, size="hero", title="Regional Wind Reference")
+    return '<section class="card slot s-wind wi-card wi-card-ref" data-card="wind_obs">%s</section>' % inner
+
+
 def upgrade_byl_json(data: bytes) -> bytes:
     """Rewrite forecast-bar HTML inside preview BYL JSON fragments only. Card values are unchanged."""
     try:
@@ -666,7 +689,7 @@ def upgrade_byl_json(data: bytes) -> bytes:
     changed = False
     # Concept B Signature Wind Instrument + compact official banner (Ed t617u).
     if isinstance(cards, dict) and isinstance(fr.get("wind_obs"), str) and isinstance(cards.get("wind_obs"), dict):
-        fr["wind_obs"] = wi_byl_fragment(cards["wind_obs"], hourly)
+        fr["wind_obs"] = wi_byl_wind_fragment(cards["wind_obs"], hourly)
         changed = True
     if isinstance(cards, dict) and isinstance(fr.get("alerts"), str):
         new_al = wi_byl_alerts(fr["alerts"], cards.get("alerts"))
