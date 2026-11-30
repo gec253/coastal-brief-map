@@ -288,6 +288,9 @@ class Budget(unittest.TestCase):
             "preview/helm-phase1/chrome.css",
             "tests/test_helm_phase1.py",
             "docs/HELM_PHASE1.md",
+            # Ed (Nov 30, via Scout): Signature Wind Instrument Phase 1 shared state module, private preview only.
+            "wind_instrument.py",
+            "tests/test_wind_instrument.py",
         }
         self.assertLessEqual(changed, authorized, changed - authorized)
 
