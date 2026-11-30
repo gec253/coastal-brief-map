@@ -1187,3 +1187,65 @@ class Phase3FeedbackChip(unittest.TestCase):
         self.assertLess(out.index('id="showcase"'), out.index("fb-open fb-chip"))
         no_dlg = (self.DOC % "").replace('<dialog id="fb-dlg"></dialog>', "")
         self.assertEqual(helm_phase1.sh3_restore_feedback_chip(no_dlg), no_dlg)
+
+
+class Phase31Layout(unittest.TestCase):
+    """Phase 3.1 (Ed t629u): saltwater tablet grid and the six phone tools. Preview CSS only."""
+
+    def setUp(self):
+        css = helm_phase1.css_bytes().decode()
+        self.p31 = css[css.index("Signature Helm Phase 3.1 (Ed t629u)"):]
+
+    def _block(self, query):
+        i = self.p31.index(query)
+        depth, j = 0, self.p31.index("{", i)
+        for k in range(j, len(self.p31)):
+            depth += {"{": 1, "}": -1}.get(self.p31[k], 0)
+            if depth == 0:
+                return self.p31[j:k]
+        return self.p31[j:]
+
+    def test_salt_tablet_instruments_pinned_beside_the_wind(self):
+        tab = self._block("@media (min-width:768px){")
+        for sel, row in ((".hp3-seas", "1"), (".hp3-tide", "2"), (".hp3-water", "3"), (".sh3-tools", "4")):
+            self.assertIn('html[data-helm-p3="home"] .hp3-zones.salt>%s{grid-row:%s}' % (sel, row), tab)
+
+    def test_salt_desktop_keeps_phase3_columns_and_tools_last(self):
+        desk = self._block("@media (min-width:1200px){")
+        self.assertIn(".hp3-zones.salt>.hp3-seas{grid-row:1/span 2}", desk)
+        self.assertIn(".hp3-zones.salt>.sh3-tools{grid-row:3}", desk)
+
+    def test_phone_tools_fit_without_sideways_scroll(self):
+        ph = self._block("@media (max-width:767px){")
+        self.assertIn("grid-template-columns:repeat(4,minmax(0,1fr))", ph)
+        self.assertIn("overflow:visible", ph)
+        self.assertIn("mask-image:none", ph)
+        self.assertIn(".hp3-qcard:nth-child(-n+2){grid-column:span 2;min-height:48px", ph)
+        for m in re.finditer(r"min-height:(\d+)px", ph):
+            self.assertGreaterEqual(int(m.group(1)), 44)
+        body = re.sub(r"/\*.*?\*/", "", ph[1:], flags=re.S)
+        for sel in re.findall(r"([^{}]+)\{", body):
+            for part in sel.split(","):
+                self.assertTrue(part.strip().startswith("html[data-helm-p3="), part)
+
+    def test_compass_rules_untouched(self):
+        self.assertNotRegex(self.p31, r"\.wi[-\s{.]")
+        self.assertNotIn("wi-dial", self.p31)
+
+    def test_primary_chips_first_and_no_duplicates(self):
+        quay = ('<section class="mwt hp3-quay" id="tools"><a href="/ramps?region=crystal-coast"><b>Find a Ramp</b></a>'
+                '<a href="/before-you-launch"><b>Before You Launch</b></a><a href="/tides"><b>Tide Charts</b></a>'
+                '<a href="/dashboard#forecast"><b>Forecasts</b></a><a href="/wind">Wind</a><a href="/radar">Radar</a></section>')
+        old = os.environ.get("PUBLIC_RAMPS")
+        os.environ["PUBLIC_RAMPS"] = "1"
+        try:
+            row, _ = helm_phase1.sh3_tools(quay, False, "crystal-coast")
+        finally:
+            if old is None:
+                os.environ.pop("PUBLIC_RAMPS", None)
+            else:
+                os.environ["PUBLIC_RAMPS"] = old
+        labels = re.findall(r'<span class="sh3-chip-t">([^<]+)</span>', row)
+        self.assertEqual(labels[:2], ["Find a Ramp", "Before You Launch"])
+        self.assertEqual(len(labels), len(set(labels)))
+        self.assertEqual(len(labels), 6)
