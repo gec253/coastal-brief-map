@@ -501,5 +501,160 @@ class Phase3Homepage(Server):
         self.assertIn("CC BY-SA 2.0", text)
 
 
+# --- Concept B Signature Wind Instrument, Phase 1 (Ed t617u). Inline fixtures shaped like the
+# Data Specialist's wind_instrument.wind_state() output. SAMPLE values, not live readings.
+def _wi_fx(**kw):
+    base = {"kind": "observed", "basis": "observed", "label": "OBSERVED", "speed_kt": 16, "speed_mph": 18,
+            "gust_kt": 27, "gust_same": False, "from_deg": 225, "from_name": "Southwest", "from_short": "SW",
+            "blowing_name": "Northeast", "arrow_deg": 45, "phrase": "From the Southwest · Blowing Northeast",
+            "calm": False, "variable": False, "station_id": "CLKN7", "station_name": "Cape Lookout",
+            "time": "2026-11-30T04:50:00-05:00", "age_min": 20, "source": "NDBC", "valid_time": None,
+            "run_time": None, "stale_after_min": 75, "note": None}
+    base.update(kw)
+    return base
+
+
+WI_STATES = {
+    "observed": _wi_fx(),
+    "forecast": _wi_fx(kind="forecast", basis="forecast", label="FORECAST (valid 5:00 AM)", gust_kt=None,
+                       from_deg=248, from_name="West", from_short="WSW", blowing_name="East", arrow_deg=68,
+                       phrase="From the West · Blowing East", time=None,
+                       valid_time="2026-11-30T05:00:00-05:00", run_time="2026-11-30T01:00:00-05:00"),
+    "related": _wi_fx(kind="related", basis="related", label="RELATED STATION", station_name="KNJM"),
+    "stale": _wi_fx(kind="stale", label="STALE", age_min=95),
+    "calm": _wi_fx(kind="calm", label="CALM", speed_kt=0, gust_kt=None, from_deg=None, from_name=None,
+                   from_short=None, blowing_name=None, arrow_deg=None, phrase="Calm", calm=True),
+    "variable": _wi_fx(kind="variable", label="VARIABLE", speed_kt=4, gust_kt=None, from_deg=None,
+                       from_name=None, from_short=None, blowing_name=None, arrow_deg=None,
+                       phrase="Variable direction", variable=True),
+    "unavailable": _wi_fx(kind="unavailable", label="UNAVAILABLE", speed_kt=None, gust_kt=None, from_deg=None,
+                          from_name=None, from_short=None, blowing_name=None, arrow_deg=None,
+                          phrase="Wind unavailable"),
+}
+
+
+def _wi_rot(markup, cls):
+    m = re.search(r'class="%s"[^>]*transform="rotate\(([-\d.]+)\)"' % cls, markup)
+    return float(m.group(1)) if m else None
+
+
+class WindInstrumentRenderTests(unittest.TestCase):
+    def test_downwind_rotation_principal_and_intermediate(self):
+        cases = {0: 180, 45: 225, 90: 270, 135: 315, 180: 0, 225: 45, 270: 90, 315: 135,
+                 22.5: 202.5, 170: 350, 359: 179, 190: 10, 337.5: 157.5}
+        for frm, want in cases.items():
+            with self.subTest(from_deg=frm):
+                st = _wi_fx(from_deg=frm, arrow_deg=None, from_name=None, blowing_name=None, phrase="")
+                out = helm_phase1.render_wind_instrument(st)
+                self.assertAlmostEqual(_wi_rot(out, "wi-arrow"), want)
+                self.assertAlmostEqual(_wi_rot(out, "wi-from-g"), frm % 360)
+
+    def test_bad_arrow_deg_cannot_point_upwind(self):
+        # R3 found the live salt dial at rotate(170) labelled "from S" (upwind). Always derive from from_deg.
+        out = helm_phase1.render_wind_instrument(_wi_fx(from_deg=170, arrow_deg=170))
+        self.assertAlmostEqual(_wi_rot(out, "wi-arrow"), 350)
+
+    def test_phrase_and_names(self):
+        out = helm_phase1.render_wind_instrument(_wi_fx(from_deg=180, arrow_deg=None, from_name=None,
+                                                        blowing_name=None, phrase=""))
+        self.assertIn("From the South · Blowing North", out)
+        self.assertEqual(helm_phase1.wi_name8(22), "North")
+        self.assertEqual(helm_phase1.wi_name8(337), "Northwest")
+
+    def test_true_circle_markup_and_css(self):
+        out = helm_phase1.render_wind_instrument(WI_STATES["observed"])
+        self.assertIn('viewBox="-100 -100 200 200"', out)
+        css = helm_phase1.CSS_FILE.read_text()
+        rule = re.search(r"\.wi-dial\{([^}]*)\}", css).group(1)
+        self.assertIn("aspect-ratio:1/1", rule)
+        self.assertIn("height:auto", rule)
+        for n in ("N", "NE", "E", "SE", "S", "SW", "W", "NW"):
+            self.assertRegex(out, r'class="wi-cd[^"]*"[^>]*>%s</text>' % n)
+        self.assertGreaterEqual(out.count('class="wi-tk'), 32)  # bezel ticks between the letters
+
+    def test_state_labels_and_visuals(self):
+        want = {"observed": ">Observed<", "forecast": ">Forecast (valid 5:00 AM)<", "related": ">Related station<",
+                "stale": ">Stale · 95 min old<", "calm": ">Calm<", "variable": ">Variable<",
+                "unavailable": ">Unavailable<"}
+        for k, st in WI_STATES.items():
+            with self.subTest(kind=k):
+                out = helm_phase1.render_wind_instrument(st)
+                self.assertIn('data-wi-kind="%s"' % k, out)
+                self.assertIn("wi--%s" % k, out)
+                self.assertIn(want[k], out)
+                if k != "observed":
+                    self.assertNotIn(">Observed<", out)
+                if k != "unavailable":
+                    self.assertNotIn(">Unavailable<", out)
+                    self.assertNotIn("Wind reading unavailable", out)
+
+    def test_calm_variable_unavailable_have_no_arrow(self):
+        calm = helm_phase1.render_wind_instrument(WI_STATES["calm"])
+        vrb = helm_phase1.render_wind_instrument(WI_STATES["variable"])
+        off = helm_phase1.render_wind_instrument(WI_STATES["unavailable"])
+        for out in (calm, vrb, off):
+            self.assertNotIn('class="wi-arrow"', out)
+            self.assertNotIn('class="wi-from-g"', out)
+        self.assertIn(">CALM</text>", calm)
+        self.assertIn('<p class="wi-spd">4<small>kt</small></p>', vrb)  # variable keeps its speed
+        self.assertIn(">VRB</text>", vrb)
+        self.assertNotIn("0<small>kt", off)  # missing is unavailable, never zero
+        # A calm forecast stays FORECAST, with no arrow.
+        cf = helm_phase1.render_wind_instrument(dict(WI_STATES["forecast"], calm=True, speed_kt=0,
+                                                     from_deg=None, arrow_deg=None))
+        self.assertIn('data-wi-kind="forecast"', cf)
+        self.assertNotIn('class="wi-arrow"', cf)
+
+    def test_strip_only_with_data_and_harbor_separate(self):
+        bare = helm_phase1.render_wind_instrument(WI_STATES["observed"], strip=[])
+        self.assertNotIn("wi-strip", bare)
+        strip = [{"time": "2026-11-30T06:00:00-05:00", "speed_kt": 14, "from_deg": 225, "from_short": "SW"}]
+        out = helm_phase1.render_wind_instrument(WI_STATES["observed"], strip=strip,
+                                                 harbor=_wi_fx(station_name="Beaufort, Duke Marine Lab"))
+        self.assertIn("NWS hourly", out)
+        self.assertIn(">6a<", out)
+        self.assertIn('rotate(45)', out.split("wi-strip", 1)[1])
+        self.assertIn('class="wi-harbor"', out)
+        self.assertIn("Harbor wind", out)
+        self.assertLess(out.index("wi-read"), out.index("wi-harbor"))
+
+    def test_preview_adapters(self):
+        dial = ('<div class="dial-wrap" role="group" aria-label="Wind, observed"><g transform="rotate(170.0 80 80)">'
+                '</g><div class="dial-read"><span class="dir">from S</span><span class="big">5<small>kt</small></span>'
+                '<span class="gust">GUST <b>7</b> kt</span></div><p class="src">Cape Lookout · CLKN7</p></div>')
+        st, _ = helm_phase1.wi_state_from_dial(dial)
+        self.assertEqual(st["from_deg"], 170)
+        out = helm_phase1.render_wind_instrument(st)
+        self.assertAlmostEqual(_wi_rot(out, "wi-arrow"), 350)
+        led = ('<div class="led"><span class="lk">HARBOR WIND <i class="k obs">OBSERVED</i></span>'
+               '<b>WSW 16 kt G24</b><span class="ls">Beaufort, Duke Marine Lab · 8656483 · 5:24 AM ET</span></div>')
+        hb, rest = helm_phase1.wi_harbor_from_ledger("<x>" + led + "</x>")
+        self.assertEqual((hb["speed_kt"], hb["gust_kt"], hb["from_deg"]), (16, 24, 247.5))
+        self.assertEqual(rest, "<x></x>")
+        card = {"kind": "rel", "tag": "Related station", "kt": None, "deg": None}
+        self.assertEqual(helm_phase1.wi_state_from_byl(card)["kind"], "unavailable")
+        self.assertEqual(helm_phase1.wi_state_from_byl({"kind": "obs", "kt": 0, "calm": True})["kind"], "calm")
+
+
+class WindInstrumentLetterClearance(unittest.TestCase):
+    def test_arrow_stays_inside_letter_ring(self):
+        import math
+        reach = 0.0
+        # Per element, padded by half its stroke: shaft 12 (round caps) -> +6, tail 5 -> +2.5, head edge 2 -> +1.
+        for tag, pad in (("wi-shaft", 6.0), ("wi-tail", 2.5), ("wi-head", 1.0)):
+            el = re.search(r'<[a-z]+ class="%s"([^>]*)>' % tag, helm_phase1.WI_ARROW).group(1)
+            nums = [float(n) for n in re.findall(r"-?\d+(?:\.\d+)?", el)]
+            reach = max(reach, max(math.hypot(a, b) for a, b in zip(nums[0::2], nums[1::2])) + pad)
+        clear = min(r - half for r, half in helm_phase1.WI_LABEL_R.values())
+        self.assertLess(reach, clear)
+        # Large, substantial arrow: tip at r >= 70 (Ed, 30 Nov).
+        head = re.search(r'class="wi-head" d="M(-?[\d.]+) (-?[\d.]+)', helm_phase1.WI_ARROW)
+        self.assertGreaterEqual(math.hypot(float(head.group(1)), float(head.group(2))), 70)
+        out = helm_phase1.render_wind_instrument(_wi_fx())
+        for n, (r, _h) in (("N", helm_phase1.WI_LABEL_R["cardinal"]), ("NE", helm_phase1.WI_LABEL_R["intercardinal"])):
+            m = re.search(r'<text class="wi-cd[^"]*" x="([-\d.]+)" y="([-\d.]+)">%s</text>' % n, out)
+            self.assertAlmostEqual(math.hypot(float(m.group(1)), float(m.group(2))), r, delta=0.2)
+
+
 if __name__ == "__main__":
     unittest.main()
