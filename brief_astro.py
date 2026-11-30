@@ -240,6 +240,40 @@ def _fmt_time(dt: datetime) -> str:
     return dt.strftime("%-I:%M %p")
 
 
+
+NOON_LABEL = "calculated for local noon (12:00 PM ET)"
+
+
+def local_date_et(now: datetime) -> date:
+    """The America/New_York calendar date for an instant (an aware datetime; naive is taken as UTC)."""
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=ZoneInfo("UTC"))
+    return now.astimezone(ET).date()
+
+
+def local_noon_et(on: date) -> datetime:
+    """12:00 local time on `on` in America/New_York (EDT or EST as that date has it)."""
+    return datetime(on.year, on.month, on.day, 12, 0, tzinfo=ET)
+
+
+def moon_at_local_noon(on: date) -> dict | None:
+    """The one lunar illumination every surface shows (Ed t629u D4): Meeus at local noon ET on `on`.
+    No network. Returns name, illuminationPct, fraction, waxing, calculatedAt (ISO with offset) and label."""
+    noon = local_noon_et(on)
+    m = moon_illumination(noon)
+    if not m:
+        return None
+    frac = m["fraction"]
+    name = phase_name(frac, m["waxing"])
+    pct = int(round(frac * 100))
+    if pct == 100 and name != "Full Moon":
+        pct = 99
+    if pct == 0 and name != "New Moon":
+        pct = 1
+    return {"name": name, "illuminationPct": pct, "fraction": round(frac, 4), "waxing": m["waxing"],
+            "date": on.isoformat(), "calculatedAt": noon.isoformat(), "label": NOON_LABEL}
+
+
 def for_region(region_id: str, on: date, tz=ET) -> dict:
     """Sun and moon for a supported region on a local calendar date.
 
@@ -275,22 +309,15 @@ def for_region(region_id: str, on: date, tz=ET) -> dict:
         out["sunsetEt"] = _fmt_time(sett.astimezone(tz))
     else:
         out["sunrise"] = out["sunset"] = None
-    # Moon phase at local noon, which matches a daily "today's phase" reading.
-    noon = datetime(on.year, on.month, on.day, 12, 0, tzinfo=tz)
-    moon = moon_illumination(noon)
+    # Moon phase at local noon ET: the shared calculation every surface uses (Ed t629u D4).
+    moon = moon_at_local_noon(on)
     if moon:
-        frac = moon["fraction"]
-        name = phase_name(frac, moon["waxing"])
-        pct = int(round(frac * 100))
-        if pct == 100 and name != "Full Moon":
-            pct = 99
-        if pct == 0 and name != "New Moon":
-            pct = 1
         out["moon"] = {
-            "name": name,
-            "illuminationPct": pct,
-            "fraction": round(frac, 4),
+            "name": moon["name"],
+            "illuminationPct": moon["illuminationPct"],
+            "fraction": moon["fraction"],
             "waxing": moon["waxing"],
+            "calculatedFor": "local noon ET",
         }
     if not out["sunriseEt"] and not out["moon"]:
         return {"status": "unavailable", "regionId": region_id, "date": on.isoformat()}

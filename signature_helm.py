@@ -163,16 +163,18 @@ def moon_svg(frac: float, waxing: bool) -> str:
 
 
 def moon(now: datetime, place: str) -> tuple[str, dict | None]:
-    m = brief_astro.moon_illumination(now)
+    # Ed t629u D4: local noon ET on today's ET date, the same calculation as the briefs and BYL (was `now`).
+    on = brief_astro.local_date_et(now)
+    n = brief_astro.moon_at_local_noon(on)
+    m = {"fraction": n["fraction"], "waxing": n["waxing"]} if n else None
     if not m:
         return ('<div class="led"><span class="lk">MOON PHASE <i class="k off">UNAVAILABLE</i></span><b>—</b>'
                 '<span class="ls">Moon phase could not be computed.</span></div>'), None
-    name = brief_astro.phase_name(m["fraction"], m["waxing"])
-    pct = int(round(m["fraction"] * 100))
-    info = {"name": name, "pct": pct, "frac": m["fraction"], "waxing": m["waxing"]}
+    name, pct = n["name"], n["illuminationPct"]
+    info = {"name": name, "pct": pct, "frac": m["fraction"], "waxing": m["waxing"], "calculatedAt": n["calculatedAt"]}
     return ('<div class="led" id="moon"><span class="lk">MOON PHASE</span><b>%s %s · %d%%</b>'
-            '<span class="ls">Computed locally (NOAA solar / Meeus lunar equations) for %s. Not a live fetch.</span></div>'
-            % (moon_svg(m["fraction"], m["waxing"]), _e(name), pct, _e(place))), info
+            '<span class="ls">Illumination %s, %s. Computed locally (NOAA solar / Meeus lunar equations) for %s. Not a live fetch.</span></div>'
+            % (moon_svg(m["fraction"], m["waxing"]), _e(name), pct, brief_astro.NOON_LABEL, on.strftime("%b %-d"), _e(place))), info
 
 
 # ---------------------------------------------------------------- compass

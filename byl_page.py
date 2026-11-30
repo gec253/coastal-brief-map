@@ -458,7 +458,7 @@ def sun_card(c):
         return _unav_html(c)
     k = (c.get("moon_pct") or 0) / 100
     return (f'<section class="card rd sunrow" data-card="sun"><div class="sm1"><span class="lbl">Sunrise</span><b>{E(c["sunrise"])}</b></div><div class="sm1"><span class="lbl">Sunset</span><b>{E(c["sunset"])}</b></div>'
-            f'<div class="sm1 mn">{moon_svg(k, 13)}<span><b>{E(c["moon_pct"])}%</b> {E(c["moon_phase"])}</span></div>'
+            f'<div class="sm1 mn">{moon_svg(k, 13)}<span><b>{E(c["moon_pct"])}%</b> {E(c["moon_phase"])}{(" <small>" + E(c["moon_calc"]) + "</small>") if c.get("moon_calc") else ""}</span></div>'
             f'<p class="src sun-src"><span>{tag("comp")} {E(c["when"])} · for the ramp coordinates (NOAA solar equations; Meeus lunar phase)</span></p></section>')
 
 

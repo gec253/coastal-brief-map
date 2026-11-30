@@ -1038,9 +1038,11 @@ def _astro_html(b: dict, esc) -> str:
             '<div class="mb-moon-cell">%s'
             '<div class="mb-moon-meta"><span class="mb-astro-k">Moon</span>'
             '<span class="mb-astro-v">%s</span>'
-            '<span class="mb-moon-pct">%s%% illuminated</span></div></div>'
+            '<span class="mb-moon-pct">%s%% illuminated</span>%s</div></div>'
             % (_moon_svg(int(pct or 0), bool(moon.get("waxing"))), esc(moon["name"]),
-               esc(str(pct) if pct is not None else "—"))
+               esc(str(pct) if pct is not None else "—"),
+               # Ed t629u D4: label only when the stored record says so; issued briefs render exactly as stored.
+               ('<span class="mb-moon-calc">%s</span>' % esc(brief_astro.NOON_LABEL)) if moon.get("calculatedFor") == "local noon ET" else "")
         )
     else:
         moon_html = '<div class="mb-moon-cell"><p>Moon phase not available.</p></div>'

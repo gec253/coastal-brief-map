@@ -384,14 +384,15 @@ def sun_moon(rec, on=None):
         return _unav("sun", "Sun & moon", "No coordinates for this listing, so times are not computed.")
     on = on or datetime.now(ET).date()
     st = brief_astro.sun_times(rec["la"], rec["lo"], on)
-    m = brief_astro.moon_illumination(datetime.combine(on, datetime.min.time(), ET).replace(hour=12))
+    n = brief_astro.moon_at_local_noon(on)   # Ed t629u D4: the shared local-noon ET calculation
+    m = {"fraction": n["fraction"], "waxing": n["waxing"]} if n else None
     if not st or not m:
         return _unav("sun", "Sun & moon", "Could not compute times for this date.")
     rise, set_ = st.get("sunrise"), st.get("sunset")
     frac = m.get("fraction")
     return _card("sun", "Sun & moon", "comp", "Computed for the ramp coordinates (NOAA solar equations; Meeus lunar phase)", on.strftime("%b %-d"),
                  sunrise=_fmt(rise) if rise else None, sunset=_fmt(set_) if set_ else None,
-                 moon_pct=round(frac * 100) if frac is not None else None, moon_phase=brief_astro.phase_name(frac, m.get("waxing", True)) if frac is not None else None)
+                 moon_pct=n["illuminationPct"], moon_phase=n["name"], moon_calc=brief_astro.NOON_LABEL)
 
 
 # ---------- coastal (Phase 3C reviewed instruments: stations/byl_coastal_review.json)

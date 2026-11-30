@@ -295,6 +295,8 @@ class Budget(unittest.TestCase):
             # Exactly these named files, no wildcards; each group adds its own lines.
             # Group D5 (ADS_FORCE_OFF):
             "tests/test_ads_force_off.py", "docs/ADS_FORCE_OFF.md",
+            # Group D4 (lunar at local noon ET):
+            "brief_astro.py", "signature_helm.py", "brief.py", "tests/test_lunar_noon.py", "docs/LUNAR.md",
         }
         self.assertLessEqual(changed, authorized, changed - authorized)
 
