@@ -1123,3 +1123,13 @@ class Phase3Css(unittest.TestCase):
         for line in block.splitlines()[1:]:
             if line.strip():
                 self.assertTrue(line.strip().startswith('html[data-helm-p3='), line)
+
+
+class Phase3ToolsRowRiver(unittest.TestCase):
+    def test_river_region_says_river_gauges_not_lake_level(self):
+        quay = _SH3_QUAY_FRESH.replace("falls-lake", "neuse-river")
+        out = helm_phase1.sh3_home_html(_sh3_home("fresh", quay), "neuse-river")
+        row = out[out.index('<nav class="sh3-tools"'):out.index("</nav>", out.index('<nav class="sh3-tools"'))]
+        self.assertIn("River Gauges", row)
+        self.assertNotIn("Lake Level", row)
+        self.assertNotIn("Tide", row)
