@@ -508,3 +508,106 @@ html[data-theme="dark"] .wi,html.dark .wi{--wi-face1:#123651;--wi-face2:#081F2E;
 /* Dark theme: chrome's --haz/--adv are TEXT tokens (light pink/gold); the homepage .haz banner uses them as
    a BACKGROUND, which washed white official text out (AA fail). Restore the deep fills on the banner only. */
 html[data-theme="dark"] .haz,html.dark .haz{--haz:#8F1D16;--adv:#7A4A00}
+
+/* -------------------------------------------------------------------------
+   Phase 2 (Ed t625u): Signature Helm integration and visual balance.
+   Preview only. Mobile (<768px) wind-instrument geometry is unchanged.
+   ------------------------------------------------------------------------- */
+
+/* Compact official NWS banner on Before You Launch (~90-110px on phones). */
+.adv.hp2-warn{display:block;padding:7px 12px 0;border-left-width:6px;min-height:0}
+html[data-helm-p2="byl"] .s-alerts.skel{min-height:104px}
+.hp2-w-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+.hp2-w-st{font:700 11px/1.5 "Barlow Condensed",sans-serif;letter-spacing:.1em;text-transform:uppercase;
+  color:#fff;background:var(--haz);border-radius:4px;padding:0 6px;align-self:center}
+.hp2-w-up .hp2-w-st{background:none;color:var(--haz);border:1.5px solid var(--haz)}
+.adv.hp2-warn h3.hp2-w-t{font:600 19px/1.15 "Fraunces",serif;margin:0}
+.hp2-w-more{font:600 13.5px/1.3 "Source Sans 3",sans-serif;color:var(--haz)}
+.hp2-w-more b{font:700 12px "Barlow Condensed",sans-serif;border:1px solid currentColor;border-radius:9px;padding:0 5px;margin-right:2px}
+.adv.hp2-warn .hp2-w-when{margin:2px 0 0;font:600 14px/1.3 "Source Sans 3",sans-serif;color:var(--haz)}
+.hp2-w-act{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px}
+.hp2-w-det{order:1}
+.hp2-w-det>summary{min-height:44px;display:inline-flex;align-items:center;cursor:pointer;font-weight:700;color:var(--haz);text-decoration:underline;text-underline-offset:3px}
+.hp2-w-det[open]{flex-basis:100%;order:3;padding-bottom:6px}
+.adv .hp2-w-lk{order:2}
+.hp2-w-src{order:2;margin-left:auto;font:600 11px/1.3 "Barlow Condensed",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
+@media (max-width:440px){.hp2-w-src{flex-basis:100%;margin:-10px 0 5px}}
+
+/* Before You Launch: compact recorded access summary above the wind; details below it. */
+.hp2-acc{margin-top:10px;padding:8px 12px;border:1px solid var(--cellbd);border-left:4px solid var(--brass);
+  border-radius:12px;background:var(--p1)}
+.hp2-acc-h{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:0;font-size:15px}
+.hp2-acc-h .lbl{margin-right:2px}
+.hp2-acc-src{margin:2px 0 0;font-size:12.5px;line-height:1.35;color:var(--ink2)}
+.hp2-acc-lk{display:inline-flex;align-items:center;min-height:44px;font-weight:700;font-size:14px;color:var(--carolina-deep,var(--ink));text-decoration:underline;text-underline-offset:3px}
+.hp2-acc-crit{border-left:6px solid var(--haz);background:var(--haz-bg)}
+.hp2-windsec{margin-top:14px}
+
+/* Homepage: one publication. Shared brass kickers and natural "next" links. */
+.hp2-lane{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:22px 0 6px;padding-top:8px;
+  border-top:1px solid var(--brass)}
+.hp2-lane b{font:600 13px "Barlow Condensed",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--brass-ink)}
+.hp2-lane span{font:italic 400 14px/1.3 "Fraunces",serif;color:var(--ink2)}
+.hp2-next{margin:12px 0 0}
+.hp2-next a{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:0 10px;min-height:44px;padding:6px 0;
+  border-top:1px solid var(--hair);color:var(--ink);text-decoration:none}
+.hp2-next-k{font:600 11px "Barlow Condensed",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--brass-ink)}
+.hp2-next b{font:600 17px/1.2 "Fraunces",serif}
+.hp2-next-s{grid-column:2;font-size:13px;color:var(--ink2)}
+.hp2-next i{grid-row:1/span 2;grid-column:3;font-style:normal;color:var(--brass-ink)}
+.hp2-onward{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 4px}
+.hp2-onward a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:1px solid var(--brass);
+  border-radius:999px;font:600 14px "Barlow Condensed",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);text-decoration:none}
+.hp2-onward i{font-style:normal;color:var(--brass-ink)}
+html[data-helm-p2="home"] .chap{border-top-color:var(--brass)}
+
+/* Tablet 768-1199: one content column, instruments side by side. */
+@media (min-width:768px){
+  html[data-helm-p2="home"]{--hp2-w:min(calc(100vw - 48px),880px)}
+  html[data-helm-p2="home"] main>.helm,
+  html[data-helm-p2="home"] main>.hp3-quay,
+  html[data-helm-p2="home"] main>.sc,
+  html[data-helm-p2="home"] main>.chapter,
+  html[data-helm-p2="home"] main>.hp2-lane{max-width:var(--hp2-w);width:100%;margin-left:auto;margin-right:auto;box-sizing:border-box}
+  html[data-helm-p2="home"][data-helm-phase3] main>figure.strip.hp3-strip{max-width:var(--hp2-w);width:100%;margin:14px auto 0!important;box-sizing:border-box}
+  html[data-helm-p2="home"] .hp3-strip-media{height:calc(var(--hp2-w) * .1458)}
+  html[data-helm-p2="home"] .hp3-strip-media picture{height:100%}
+  html[data-helm-p2="home"] .hp3-strip-media picture img{width:100%;height:100%}
+  html[data-helm-p2="home"] .hp3-strip[data-hp3-strip="fresh"] .hp3-strip-media,
+  html[data-helm-p2="home"] .hp3-strip.one .hp3-strip-media{height:150px}
+  html[data-helm-p2="home"] .hp3-zones{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+  html[data-helm-p2="home"] .hp3-zone{border:none!important}
+  html[data-helm-p2="home"] .hp3-zone:not(.hp3-wind){border-left:1px solid var(--hair)!important}
+  html[data-helm-p2="home"] .hp3-zone:not(.hp3-wind)+.hp3-zone:not(.hp3-wind){border-top:1px solid var(--hair)!important}
+  html[data-helm-p2="home"] .hp3-zones .hp3-wind{grid-column:1;grid-row:1/span 3}
+  html[data-helm-p2="home"] .hp3-zones.fresh .hp3-wind{grid-row:1/span 2}
+  html[data-helm-p2="home"] .hp3-zones>.hp3-zone:not(.hp3-wind){grid-column:2}
+  html[data-helm-p2="home"] .wi--hero .wi-dialbox{max-width:260px}
+  html[data-helm-p2="home"] .hp3-quay-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  html[data-helm-p2="home"] .hp3-tools-pri{grid-template-columns:repeat(3,minmax(0,1fr))}
+  html[data-helm-p2="home"] .chapter p:not(.hp2-next){max-width:72ch}
+  /* BYL: wider column, readable measure. */
+  html[data-helm-p2="byl"] body{max-width:none}
+  html[data-helm-p2="byl"] .wi--hero .wi-dialbox{max-width:260px}
+  html[data-helm-p2="byl"] main{max-width:min(calc(100vw - 48px),880px);margin-left:auto;margin-right:auto;box-sizing:border-box}
+}
+/* Desktop >=1200: wider helm grid; wind keeps the left column, the other instruments share two. */
+@media (min-width:1200px){
+  html[data-helm-p2="home"]{--hp2-w:min(calc(100vw - 80px),1200px)}
+  html[data-helm-p2="home"] .hp3-zones{grid-template-columns:minmax(0,1.25fr) repeat(2,minmax(0,1fr))}
+  html[data-helm-p2="home"] .hp3-zones .hp3-wind{grid-row:1/span 2}
+  html[data-helm-p2="home"] .hp3-zones.salt>.hp3-seas{grid-column:2;grid-row:1}
+  html[data-helm-p2="home"] .hp3-zones.salt>.hp3-tide{grid-column:3;grid-row:1;border-top:none!important}
+  html[data-helm-p2="home"] .hp3-zones.salt>.hp3-water{grid-column:2/span 2;grid-row:2;border-top:1px solid var(--hair)!important}
+  html[data-helm-p2="home"] .hp3-zones.fresh>.hp3-lake{grid-column:2;grid-row:1/span 2}
+  html[data-helm-p2="home"] .hp3-zones.fresh>.hp3-water{grid-column:3;grid-row:1/span 2;border-top:none!important}
+  html[data-helm-p2="home"] .wi--hero .wi-dialbox{max-width:280px}
+  html[data-helm-p2="home"] .hp3-panel .ledger{grid-template-columns:repeat(6,minmax(0,1fr))}
+  html[data-helm-p2="byl"] main{max-width:min(calc(100vw - 80px),1160px);display:grid;
+    grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);column-gap:24px;align-items:start}
+  html[data-helm-p2="byl"] main>*{grid-column:1/-1}
+  html[data-helm-p2="byl"] main>.hp2-windsec{grid-column:1}
+  html[data-helm-p2="byl"] main>.hp2-side{grid-column:2;margin-top:14px}
+  html[data-helm-p2="byl"] main>.hp2-acc{display:none} /* the full recorded access card sits beside the wind at the top */
+  html[data-helm-p2="byl"] .wi--hero .wi-dialbox{max-width:280px}
+}

@@ -4647,7 +4647,7 @@ class Handler(SimpleHTTPRequestHandler):
             q = parse_qs(parsed.query or "")
             rid = (q.get("region") or [""])[0].strip()[:40] or None
             try:
-                data = helm_phase1.home_page(rid)
+                data = helm_phase1.home_page(rid, showcase_v=showcase.variant(q, rid), radar_meta=handle_radar_meta)  # Phase 2: same showcase as "/"
             except Exception as e:
                 sys.stderr.write("helm phase1 home failed: %s\n" % e)
                 return self.send_error(500, "preview failed")

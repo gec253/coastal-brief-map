@@ -712,6 +712,7 @@ def apply_home(data: bytes, rid: str, wind: dict | None = None) -> bytes:
     data = _rewrite_home_links(data)
     data = _ensure_skip(data, b"#helm")
     data = apply_phase3(data, rid, wind)
+    data = p2_home(data, rid)
     return data
 
 
@@ -761,13 +762,20 @@ def apply_byl(data: bytes, path: str) -> bytes:
     swapped = replace_hourly_wind(text_html, None)
     if swapped != text_html:
         data = swapped.encode("utf-8")
-    return data
+    return p2_byl(data)
 
 
-def home_page(rid: str | None) -> bytes:
-    """Public Signature Helm homepage with Phase 1 chrome, for the preview route only."""
+def home_page(rid: str | None, showcase_v: str | None = None, radar_meta=None) -> bytes:
+    """Public Signature Helm homepage with Phase 1 chrome, for the preview route only.
+
+    Phase 2 (Ed t625u): the preview passes the same showcase variant and radar metadata as public "/",
+    so the Wind & Radar showcase (coverage + attribution) is no longer lost in the swap."""
     import signature_helm
     kw, wind = wi_home_states(rid)
+    if showcase_v:
+        kw["showcase_v"] = showcase_v
+    if radar_meta is not None:
+        kw["radar_meta"] = radar_meta
     data = signature_helm.page(rid, public=True, **kw)
     return apply_home(data, rid or "", wind)
 
@@ -2028,24 +2036,307 @@ def wi_byl_fragment(card, hourly=None) -> str:
 
 
 def wi_byl_alerts(fragment: str, card) -> str:
-    """Compact official banner: add the visible timing line beside the official title."""
-    if not fragment or not isinstance(card, dict):
+    """Compact official banner. Phase 2 (Ed t625u) rebuilds it in p2_warn_html (below)."""
+    return p2_warn_html(fragment, card)
+# ===== END wind-instrument block =====
+
+
+# ===== BEGIN Phase 2 block: Signature Helm integration and visual balance (Ed t625u, 30 Nov 2026, preview only) =====
+# Presentation only. Never changes readings, station choices, alert content or public routes.
+P2_MARK = "data-helm-p2"
+_P2_FLAG_HOME = ('<p class="hp1-flag"><b>Private preview</b> Signature Helm Phase 2 · integrated homepage, '
+                 'Concept B wind, tablet and desktop grid. Not public.</p>')
+_P2_FLAG_BYL = ('<p class="hp1-flag"><b>Private preview</b> Signature Helm Phase 2 · Before You Launch: '
+                'wind above the access details, compact official notice. Not public.</p>')
+_P2_CLOSURE = re.compile(
+    r"(?i)\b(clos(?:ed|ure|ing)|restrict\w*|limited|no (?:public )?launch|unsafe|danger\w*|hazard\w*|"
+    r"warning|advisory|do not|prohibit\w*|out of service|under construction|damaged)\b"
+)
+
+
+def _p2_text(frag: str) -> str:
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", frag or ""))).strip()
+
+
+def _p2_mark(text: str, kind: str) -> str:
+    if P2_MARK in text[:4000]:
+        return text
+    return re.sub(r"<html\b([^>]*)>", r'<html\1 %s="%s">' % (P2_MARK, kind), text, count=1)
+
+
+# --- Official warnings: compact card (BYL) --------------------------------------------------------
+
+def p2_alert_status(a: dict, now: datetime | None = None) -> tuple[str, str]:
+    """('Current'|'Upcoming'|'Active', css). Upcoming only when the alert states a future onset.
+    The BYL card carries no onset field today, so it reads 'Active' (listed by NWS as an active alert)."""
+    now = now or datetime.now(ET)
+    for k in ("onset", "effective", "starts", "begins"):
+        v = a.get(k) if isinstance(a, dict) else None
+        if not v:
+            continue
+        try:
+            t = _parse_t(v)
+        except (TypeError, ValueError):
+            t = None
+        if t is None:
+            continue
+        if t.tzinfo is None:
+            t = t.replace(tzinfo=ET)
+        if t > now:
+            return "Upcoming", "up"
+        return "Current", "cur"
+    return "Active", "act"
+
+
+def p2_warn_html(fragment: str, card, now: datetime | None = None) -> str:
+    """Rebuild the official NWS alert card as a compact banner (~90-110 px on phones).
+    Keeps: official title(s) verbatim, timing, severity, current/upcoming status, +N other hazards,
+    the Details expansion with every headline and source line, and the Full NWS text link."""
+    if not fragment or not isinstance(card, dict) or "hp2-warn" in fragment:
         return fragment
-    items = [a for a in (card.get("alerts") or []) if isinstance(a, dict)]
-    if not items or 'class="wi-when"' in fragment:
+    items = [a for a in (card.get("alerts") or []) if isinstance(a, dict) and a.get("event")]
+    if not items or 'data-card="alerts"' not in fragment:
         return fragment
     a = items[0]
-    bits = ["In effect"]
+    events = list(dict.fromkeys(str(x["event"]) for x in items))
+    others = events[1:]
+    st, st_cls = p2_alert_status(a, now)
+    bits = []
+    if st == "Upcoming":
+        for k in ("onset", "effective", "starts", "begins"):
+            if a.get(k):
+                try:
+                    bits.append("From " + _parse_t(a[k]).astimezone(ET).strftime("%-I:%M %p ET"))
+                except (TypeError, ValueError, AttributeError):
+                    pass
+                break
     try:
         if a.get("ends"):
-            bits.append("until " + _parse_t(a["ends"]).strftime("%-I:%M %p ET"))
-    except (TypeError, ValueError):
+            t = _parse_t(a["ends"])
+            bits.append(("until " if bits else "Until ") + t.astimezone(ET).strftime("%-I:%M %p ET"))
+    except (TypeError, ValueError, AttributeError):
         pass
     if a.get("severity"):
         bits.append("Severity: %s" % a["severity"])
-    line = '<p class="wi-when">%s</p>' % html.escape(" · ".join(bits), False)
-    i = fragment.find("</h3>")
-    if i < 0:
-        return fragment
-    return fragment[: i + 5] + line + fragment[i + 5:]
-# ===== END wind-instrument block =====
+    when_line = " · ".join(bits)
+    det = re.search(r"<details>[\s\S]*?</details>", fragment)
+    details = det.group(0) if det else ""
+    if details:
+        details = details.replace("<details>", '<details class="hp2-w-det">', 1).replace(
+            "<summary>Details</summary>",
+            '<summary aria-label="Details for %d NWS alert%s">Details</summary>' % (len(items), "" if len(items) == 1 else "s"),
+            1,
+        )
+    lk = re.search(r'<a class="lk2" href="([^"]*)"[^>]*>', fragment)
+    link = lk.group(1) if lk else html.escape(str(card.get("link") or "https://www.weather.gov/"), True)
+    ext = re.search(r'Full NWS text(<svg[\s\S]*?</svg>)', fragment)
+    eyebrow = re.search(r'<div class="eyebrow">([\s\S]*?)</div>', fragment)
+    eb = eyebrow.group(1) if eyebrow else "Official notice · NWS"
+    more = ""
+    if others:
+        more = '<span class="hp2-w-more"><b>+%d</b> %s</span>' % (len(others), html.escape(", ".join(others), False))
+    sev = str(a.get("severity") or "")
+    return (
+        '<section class="card adv slot s-alerts hp2-warn hp2-w-%s" data-card="alerts" role="alert" '
+        'aria-label="Official NWS notice: %s">'
+        '<div class="hp2-w-top"><span class="hp2-w-st">%s</span><h3 class="hp2-w-t">%s</h3>%s</div>'
+        '%s'
+        '<div class="hp2-w-act">%s<a class="lk2 hp2-w-lk" href="%s" rel="noopener">Full NWS text%s</a>'
+        '<span class="hp2-w-src">%s</span></div></section>'
+        % (
+            st_cls,
+            html.escape(", ".join(events), True),
+            st,
+            html.escape(events[0], False),
+            more,
+            ('<p class="hp2-w-when wi-when" data-sev="%s">%s</p>' % (html.escape(sev, True), html.escape(when_line, False))) if when_line else "",
+            details,
+            link,
+            ext.group(1) if ext else "",
+            eb,
+        )
+    )
+
+
+# --- Before You Launch order ------------------------------------------------------------------------
+
+def p2_access_is_critical(access_card: str) -> bool:
+    """A confirmed closure, restriction or safety notice in the recorded access card."""
+    m = re.search(r"<h3>([\s\S]*?)</h3>", access_card or "")
+    head = _p2_text(m.group(1)) if m else ""
+    if not head or "unverified" in head.lower():
+        return False
+    if re.search(r"(?i)not a live open/closed", head):
+        head = re.sub(r"(?i)not a live open/closed\w*", "", head)
+    return bool(_P2_CLOSURE.search(head))
+
+
+def p2_access_summary(access_card: str) -> str:
+    """Compact recorded access status: headline and the 'recorded ... ' source line, verbatim."""
+    m = re.search(r"<h3>([\s\S]*?)</h3>", access_card)
+    if not m:
+        return ""
+    head = m.group(1)
+    src = re.search(r'<p class="src"[^>]*><span>([\s\S]*?)</span></p>', access_card)
+    src_html = src.group(1) if src else ""
+    tagm = re.search(r'<span class="tag t-rec">[\s\S]*?</span>', access_card)
+    return (
+        '<aside class="hp2-acc" aria-label="Recorded access status">'
+        '<p class="hp2-acc-h"><span class="lbl">Access</span>%s<b>%s</b></p>'
+        '%s<a class="hp2-acc-lk" href="#hp2-access">Ramp access details</a></aside>'
+        % (tagm.group(0) if tagm else "", head, ('<p class="hp2-acc-src">%s</p>' % src_html) if src_html else "")
+    )
+
+
+def p2_byl_html(text: str) -> str:
+    """Preview BYL order: official notices -> (confirmed closure/restriction) -> compact access summary
+    -> Wind instrument -> detailed access card + sun -> forecasts, water, map ... (unchanged)."""
+    if 'class="hp2-acc"' in text or "hp2-windsec" in text:
+        return text
+    mi = text.find("<main")
+    if mi < 0:
+        return text
+    acc_i = text.find('<section class="card"><div class="acc">', mi)
+    acc_j = _balanced_s(text, acc_i, "section") if acc_i >= 0 else -1
+    if acc_i < 0 or acc_j < 0:
+        return text
+    acc = text[acc_i:acc_j]
+    # Sun card directly after access (kept beside it).
+    sun_i = text.find('<section class="card rd sunrow"', acc_j)
+    sun_j = _balanced_s(text, sun_i, "section") if sun_i == acc_j else -1
+    sun = text[sun_i:sun_j] if sun_j > 0 else ""
+    w_m = re.search(r'<section class="card[^"]*" data-card="wind_obs"', text[mi:])
+    wind = ""
+    if w_m:
+        w_i = mi + w_m.start()
+        w_j = _balanced_s(text, w_i, "section")
+        if w_j > w_i:
+            wind = text[w_i:w_j]
+            text = text[:w_i] + text[w_j:]
+    # Recompute after the wind cut (wind is after access in the public order).
+    acc_i = text.find(acc, mi)
+    end = acc_i + len(acc) + len(sun)
+    critical = p2_access_is_critical(acc)
+    acc_d = acc.replace('<section class="card">', '<section class="card hp2-acc-card%s" id="hp2-access">'
+                        % (" hp2-acc-crit" if critical else ""), 1)
+    wind_sec = (
+        '<section class="sec hp2-windsec"><h2>Wind<em>NWS · NOAA</em></h2>%s</section>' % wind
+    ) if wind else ""
+    if critical:
+        # A confirmed closure / restriction stays prominent above the wind.
+        block = acc_d + wind_sec + ('<div class="hp2-side">%s</div>' % sun if sun else "")
+    else:
+        block = p2_access_summary(acc) + wind_sec + '<div class="hp2-side">%s%s</div>' % (acc_d, sun)
+    return text[:acc_i] + block + text[end:]
+
+
+def p2_byl(data: bytes) -> bytes:
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        return data
+    try:
+        out = p2_byl_html(text)
+    except Exception:
+        return data
+    out = out.replace(_flag().decode("utf-8"), _P2_FLAG_BYL, 1)
+    return _p2_mark(out, "byl").encode("utf-8")
+
+
+# --- Homepage: one publication ----------------------------------------------------------------------
+
+def _p2_lane(kicker: str, sub: str, cls: str) -> str:
+    return '<p class="hp2-lane %s"><b>%s</b><span>%s</span></p>' % (cls, kicker, sub)
+
+
+def _p2_next(href: str, label: str, sub: str = "") -> str:
+    return (
+        '<p class="hp2-next"><a href="%s"><span class="hp2-next-k">Next</span><b>%s</b>%s'
+        '<i aria-hidden="true">→</i></a></p>'
+        % (_esc(href), label, ('<span class="hp2-next-s">%s</span>' % sub) if sub else "")
+    )
+
+
+def _p2_wide_strip(text: str) -> str:
+    """Tablet/desktop: serve the existing wide crops of the same credited docks photograph
+    (static/night-strip/docks-wide-*, Photo: Ed Cogdell / The Coastal Brief). No new image files."""
+    for side in ("l", "r"):
+        phone = '<source type="image/avif" srcset="/static/night-strip/docks-phone-%s-390.avif 390w">' % side
+        if phone in text and ("docks-wide-%s-768" % side) not in text:
+            wide = (
+                '<source media="(min-width:768px)" type="image/avif" sizes="50vw" '
+                'srcset="/static/night-strip/docks-wide-%(s)s-768.avif 768w, /static/night-strip/docks-wide-%(s)s-1152.avif 1152w">'
+                '<source media="(min-width:768px)" type="image/webp" sizes="50vw" '
+                'srcset="/static/night-strip/docks-wide-%(s)s-768.webp 768w, /static/night-strip/docks-wide-%(s)s-1152.webp 1152w">'
+            ) % {"s": side}
+            text = text.replace(phone, wide + phone, 1)
+    return text
+
+
+def p2_home_html(text: str, rid: str) -> str:
+    if "hp2-lane" in text:
+        return text
+    fresh = _is_fresh(rid)
+    if not fresh:
+        text = _p2_wide_strip(text)
+    has = lambda h: ('href="%s"' % h) in text  # noqa: E731
+    # Know the Water lane over the tools; Live the Coast lane over the coast chapter.
+    qi = text.find('<section class="mwt hp3-quay"')
+    if qi >= 0:
+        sub = "Lake conditions, tools and viewers" if fresh else "Conditions, marine tools and viewers"
+        text = text[:qi] + _p2_lane("Know the Water", sub, "hp2-lane-water") + text[qi:]
+    # Natural "next" links between chapters (existing destinations only).
+    ow = text.find('<section class="chapter water"')
+    sc = text.find('<section class="sc ')
+    qi = text.find('<section class="mwt hp3-quay"')
+    if qi >= 0:
+        qj = _balanced_s(text, qi, "section")
+        if qj > 0:
+            if sc >= 0:
+                nxt = _p2_next("#showcase", "Wind &amp; Radar", "Full-screen viewers for this water")
+            elif ow >= 0:
+                nxt = _p2_next("#ow-h", "I. On the Water", "Fishing reports and regulations")
+            else:
+                nxt = ""
+            text = text[:qj - len("</section>")] + nxt + text[qj - len("</section>"):]
+    sc = text.find('<section class="sc ')
+    if sc >= 0:
+        scj = _balanced_s(text, sc, "section")
+        if scj > 0 and text.find('<section class="chapter water"') >= 0:
+            nxt = _p2_next("#ow-h", "I. On the Water", "Fishing reports, regulations and the featured story")
+            text = text[:scj - len("</section>")] + nxt + text[scj - len("</section>"):]
+    ow = text.find('<section class="chapter water"')
+    cl = text.find('<section class="chapter coast"')
+    if ow >= 0 and cl >= 0:
+        owj = _balanced_s(text, ow, "section")
+        if 0 < owj <= cl:
+            parts = [n for h, n in (("/catch-wall", "Catch Wall"), ("/photos", "photography"), ("/coastal-life", "Coastal Life")) if has(h)]
+            nxt = _p2_next("#cl-h", "II. The Coast", " · ".join(parts))
+            text = text[:owj - len("</section>")] + nxt + text[owj - len("</section>"):]
+            cl = text.find('<section class="chapter coast"')
+            sub = "Catch Wall, photography and Coastal Life"
+            text = text[:cl] + _p2_lane("Live the Coast", sub, "hp2-lane-coast") + text[cl:]
+    cl = text.find('<section class="chapter coast"')
+    if cl >= 0:
+        clj = _balanced_s(text, cl, "section")
+        links = [(h, n) for h, n in (("/catch-wall", "Catch Wall"), ("/photos", "All Photos"), ("/coastal-life", "Coastal Life")) if has(h)]
+        if clj > 0 and links:
+            row = '<nav class="hp2-onward" aria-label="More from The Coastal Brief">%s</nav>' % "".join(
+                '<a href="%s">%s<i aria-hidden="true">→</i></a>' % (h, n) for h, n in links
+            )
+            text = text[:clj - len("</section>")] + row + text[clj - len("</section>"):]
+    return text
+
+
+def p2_home(data: bytes, rid: str) -> bytes:
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        return data
+    try:
+        out = p2_home_html(text, rid or "")
+    except Exception:
+        return data
+    out = out.replace(_flag(phase="3").decode("utf-8"), _P2_FLAG_HOME, 1)
+    return _p2_mark(out, "home").encode("utf-8")
+# ===== END Phase 2 block =====
