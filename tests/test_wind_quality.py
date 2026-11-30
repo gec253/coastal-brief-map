@@ -248,5 +248,114 @@ class SevenSurfaces(Base):
         self.assertIn("wind_quality.attach_from_payload(d)", (ROOT / "brief.py").read_text())
 
 
+class FinishedBriefRendered(Base):
+    """Ed t636u: the finished, rendered Morning Brief (not wiring). Local fixtures; network fetches stubbed out."""
+    DES = "Questionable reading"
+    NOTE = ("Questionable, uncorroborated reading: Wrightsville Beach, Johnnie Mercer's Pier reports 0 kt at 9:18 AM ET, "
+            "but Masonboro Inlet North 17 kt at 9:12 AM ET (6 km); Wilmington International 16 kt at 9:12 AM ET (12 km). "
+            "Shown exactly as reported; nothing has been substituted.")
+    REASSURING = ("verified", "trustworth", "confirmed", "reliable")
+
+    def setUp(self):
+        super().setUp()
+        self.saved = (wind_quality.WIND_CORROBORATOR_SOURCE, conditions.assemble, conditions.get_json)
+        conditions.get_json = lambda *a, **k: None
+
+    def tearDown(self):
+        wind_quality.WIND_CORROBORATOR_SOURCE, conditions.assemble, conditions.get_json = self.saved
+
+    def render(self, kt, gust, neighbours, kind="observed", status="ok", when=T, mins=0, marine=None):
+        import html as _h
+        import brief
+        wind_quality.WIND_CORROBORATOR_SOURCE = lambda: list(neighbours)
+        p = {"ok": True, "region": {"id": "wilmington"}, "readings": {"wind": {
+            "kind": kind, "status": status, "time": conditions.iso(T + timedelta(minutes=mins)),
+            "station": {"id": JM[0], "name": JM[1]},
+            "values": {"speedKt": kt, "gustKt": gust, "dirDeg": 225, "dirCompass": "SW"}}}}
+        if marine:
+            p["marine"] = marine
+        conditions.assemble = lambda rid, *a, **k: (200, copy.deepcopy(p))
+        b = brief.build_salt("wilmington", when)
+        b.update(issuedAt=conditions.iso(when), reason="scheduled", issueDate="2026-11-30")
+        out = _h.unescape(brief.page(b, view_now=when))
+        head = out.split('<details class="mb-details"', 1)[0]          # everything visible with Full readings collapsed
+        glance = head[head.find('aria-label="At a glance"'):]
+        desc = out.split('<meta name="description" content="', 1)[1].split('">', 1)[0]
+        full = dict(b["items"]).get("Wind", "")
+        return b, out, head, glance, desc, full
+
+    def no_reassurance(self, *texts):
+        for t in texts:
+            for w in self.REASSURING:
+                self.assertNotIn(w, t.lower())
+
+    def test_contradicted_calm(self):
+        b, out, head, glance, desc, full = self.render(0, 0, [MBNN7(17), KILM(16)])
+        self.assertEqual(full, "0 kt from the SW, gusting 0, at Wrightsville Beach, Johnnie Mercer's Pier. " + self.NOTE)
+        self.assertIn('<span class="mb-gv"><b>0</b><span class="mb-gu">kt</span></span>'
+                      '<span class="mb-gs">Questionable reading · from SW</span><span class="mb-gkind">observed</span>', glance)
+        self.assertIn("Wind 0 kt (observed), Questionable reading · from SW.", desc)   # survives the 300-char cut
+        self.assertIn(self.NOTE, out)                                                   # Full readings keeps the note
+        self.assertIn("Wind</span> <time>9:18 AM ET</time> <span class=\"mb-stn\">8658163</span>", head)
+
+    def test_genuine_uncontradicted_calm(self):
+        b, out, head, glance, desc, full = self.render(0, 0, [MBNN7(1), KILM(0)])
+        self.assertNotIn(self.DES, out)
+        self.assertIn('<span class="mb-gs">from SW</span>', glance)
+        self.assertIn("Wind 0 kt (observed), from SW.", desc)
+        self.no_reassurance(out)
+
+    def test_normal_observed_wind(self):
+        b, out, head, glance, desc, full = self.render(15, 21, [MBNN7(17), KILM(16)])
+        self.assertTrue(full.startswith("15 kt from the SW, gusting 21, at Wrightsville Beach, Johnnie Mercer's Pier."))
+        self.assertNotIn(self.DES, out)
+        self.assertIn("Wind 15 kt (observed), from SW.", desc)
+
+    def test_missing_quality_metadata_is_neither_verified_nor_questionable(self):
+        b, out, head, glance, desc, full = self.render(0, 0, [])
+        self.assertIn("Calm report not cross-checked", full)
+        self.assertNotIn(self.DES, out)
+        self.assertNotIn("Questionable", head)
+        self.no_reassurance(out)
+        import byl_data, byl_page, helm_phase1      # BYL KNJM chain: card without a quality record
+        c = byl_data._card("wind_obs", "Wind now (observed)", "rel", "NWS KNJM", "9:18 AM", kt=0, mph=0, gust_kt=0,
+                           gust_mph=0, deg=None, dir="", calm=True)
+        for h in (byl_page.card_html(c), helm_phase1.wi_byl_wind_fragment(c)):
+            self.assertNotIn(self.DES, h)
+            self.no_reassurance(h)
+
+    def test_stale_observation(self):
+        b, out, head, glance, desc, full = self.render(0, 0, [MBNN7(17), KILM(16)], status="stale", mins=-180)
+        self.assertNotIn(self.DES, out)
+        self.assertNotIn("Wind 0 kt (observed)", desc)
+        self.no_reassurance(out)
+
+    def test_forecast_wind(self):
+        # readings["wind"] is always an observation (conditions.py spec default); forecast wind reaches the brief
+        # only as the NWS marine forecast, which is never the basis for the designation and never carries it.
+        mar = {"status": "ok", "zone": "AMZ250", "updated": conditions.iso(T - timedelta(hours=2)),
+               "periods": [{"name": "Today", "text": "SW winds 20 to 25 kt. Seas 3 to 5 ft."}]}
+        b, out, head, glance, desc, full = self.render(0, 0, [MBNN7(1), KILM(0)], marine=mar)
+        self.assertIn("Today: SW winds 20 to 25 kt. (NWS AMZ250)", dict(b["items"]).get("Marine forecast", ""))
+        self.assertNotIn(self.DES, out)
+        self.no_reassurance(out)
+
+    def test_recovery_to_non_questionable(self):
+        self.assertIn(self.DES, self.render(0, 0, [MBNN7(17), KILM(16)])[2])
+        b, out, head, glance, desc, full = self.render(14, 19, [MBNN7(17), KILM(16)], when=T + timedelta(minutes=30), mins=0)
+        self.assertNotIn(self.DES, out)
+        self.assertIn("Wind 14 kt (observed), from SW.", desc)
+
+    def test_stored_brief_renders_as_stored(self):
+        import html as _h
+        import brief
+        rec = {"region": {"id": "wilmington"}, "waterType": "saltwater", "issuedAt": conditions.iso(T),
+               "items": [("Wind", "0 kt from the SW, gusting 0, at Wrightsville Beach, Johnnie Mercer's Pier.")]}
+        out = _h.unescape(brief.page(rec, view_now=T))
+        self.assertIn('<span class="mb-gs">from SW</span>', out)
+        self.assertNotIn(self.DES, out)
+        self.assertEqual(rec["items"][0][1], "0 kt from the SW, gusting 0, at Wrightsville Beach, Johnnie Mercer's Pier.")
+
+
 if __name__ == "__main__":
     unittest.main()
