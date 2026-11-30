@@ -713,6 +713,7 @@ def apply_home(data: bytes, rid: str, wind: dict | None = None) -> bytes:
     data = _ensure_skip(data, b"#helm")
     data = apply_phase3(data, rid, wind)
     data = p2_home(data, rid)
+    data = sh3_home(data, rid)
     return data
 
 
@@ -762,7 +763,7 @@ def apply_byl(data: bytes, path: str) -> bytes:
     swapped = replace_hourly_wind(text_html, None)
     if swapped != text_html:
         data = swapped.encode("utf-8")
-    return p2_byl(data)
+    return sh3_byl(p2_byl(data))
 
 
 def home_page(rid: str | None, showcase_v: str | None = None, radar_meta=None) -> bytes:
@@ -2340,3 +2341,178 @@ def p2_home(data: bytes, rid: str) -> bytes:
     out = out.replace(_flag(phase="3").decode("utf-8"), _P2_FLAG_HOME, 1)
     return _p2_mark(out, "home").encode("utf-8")
 # ===== END Phase 2 block =====
+
+
+# ===== BEGIN Phase 3 block: Signature Helm Phase 3 (Ed t626u, 30 Nov 2026, preview only) =====
+# Presentation only. Never changes readings, station choices, alert content, flags or public routes.
+SH3_MARK = "data-helm-p3"
+_SH3_FLAG_HOME = ('<p class="hp1-flag sh3-flag"><b>Private preview</b> Signature Helm Phase 3 · Not public.</p>')
+_SH3_FLAG_BYL = ('<p class="hp1-flag sh3-flag"><b>Private preview</b> Signature Helm Phase 3 · Not public.</p>')
+_SH3_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def _sh3_mark(text: str, kind: str) -> str:
+    if SH3_MARK in text[:4000]:
+        return text
+    return re.sub(r"<html\b([^>]*)>", r'<html\1 %s="%s">' % (SH3_MARK, kind), text, count=1)
+
+
+# --- Before You Launch: genuinely compact recorded access line -------------------------------------
+
+def sh3_recorded_date(src_html: str) -> str:
+    """'recorded 2026-11-22' -> 'Nov 22, 2026'. Empty when the record carries no date (never invented)."""
+    m = re.search(r"recorded\s+(\d{4})-(\d{2})-(\d{2})", _p2_text(src_html))
+    if not m:
+        return ""
+    y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    if not 1 <= mo <= 12:
+        return ""
+    return "%s %d, %d" % (_SH3_MONTHS[mo - 1], d, y)
+
+
+def sh3_access_line(aside: str) -> str:
+    """Rebuild the Phase 2 summary aside as one short line: recorded status, 'recorded <date> · not a live
+    check', and a disclosure that holds the verbatim record (headline + source line) and the link to the
+    detailed access card below. The detailed card keeps the full information."""
+    if not aside or "sh3-acc" in aside:
+        return aside
+    hm = re.search(r"<b>([\s\S]*?)</b></p>", aside)
+    if not hm:
+        return aside
+    head_html = hm.group(1)
+    head = _p2_text(head_html)
+    short = re.sub(r"(?i)\s*\(not a live check\)\s*", "", head).strip() or head
+    src = re.search(r'<p class="hp2-acc-src">([\s\S]*?)</p>', aside)
+    src_html = src.group(1) if src else ""
+    tag = re.search(r'<span class="tag t-rec">[\s\S]*?</span>', aside)
+    date = sh3_recorded_date(src_html)
+    qual = ("recorded %s · not a live check" % date) if date else "recorded status · not a live check"
+    return (
+        '<aside class="hp2-acc sh3-acc" aria-label="Recorded access status">'
+        '<details class="sh3-acc-d"><summary>'
+        '<span class="sh3-acc-k">Access</span><b class="sh3-acc-st">%s</b>'
+        '<span class="sh3-acc-q">%s</span><span class="sh3-acc-more">Source</span></summary>'
+        '<div class="sh3-acc-body"><p class="hp2-acc-h">%s<b>%s</b></p>%s'
+        '<a class="hp2-acc-lk" href="#hp2-access">Ramp access details</a></div></details></aside>'
+        % (
+            html.escape(short, False),
+            html.escape(qual, False),
+            tag.group(0) if tag else "",
+            head_html,
+            ('<p class="hp2-acc-src">%s</p>' % src_html) if src_html else "",
+        )
+    )
+
+
+def sh3_byl_html(text: str) -> str:
+    i = text.find('<aside class="hp2-acc"')
+    if i < 0:
+        return text
+    j = text.find("</aside>", i)
+    if j < 0:
+        return text
+    j += len("</aside>")
+    return text[:i] + sh3_access_line(text[i:j]) + text[j:]
+
+
+def sh3_byl(data: bytes) -> bytes:
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        return data
+    if 'data-helm-p2="byl"' not in text[:4000]:
+        return data
+    try:
+        out = sh3_byl_html(text)
+    except Exception:
+        return data
+    out = out.replace(_P2_FLAG_BYL, _SH3_FLAG_BYL, 1)
+    return _sh3_mark(out, "byl").encode("utf-8")
+
+
+# --- Homepage: essential tools row (merged with the old tool tiles; no duplication) ----------------
+
+def _sh3_chip(href: str, label: str, kind: str) -> str:
+    return '<a class="hp3-qcard" href="%s">%s<span class="sh3-chip-t">%s</span></a>' % (
+        _esc(href), _ico(kind), html.escape(label, False))
+
+
+def sh3_tools(quay: str, fresh: bool) -> tuple[str, str]:
+    """(tools_row, slim_quay). Destinations come only from the existing tools section.
+    Salt: Find a Ramp, Before You Launch, Tide Charts, Forecasts, Wind, Radar.
+    Fresh: Find a Ramp, Before You Launch, Lake Level (the lake/river gauges page), Forecasts, Wind, Radar.
+    A lake never gets a tide chart. Find a Ramp and Before You Launch stay distinct destinations."""
+    hrefs = {}
+    for h, w in _iter_anchors(quay):
+        t = _text_of(w)
+        if t.startswith("Find a Ramp") and "ramp" not in hrefs:
+            hrefs["ramp"] = h
+        elif t.startswith("Before You Launch") and "byl" not in hrefs:
+            hrefs["byl"] = h
+        elif h == "/wind":
+            hrefs["wind"] = h
+        elif h == "/radar":
+            hrefs["radar"] = h
+        elif t.startswith("Tide Charts") and not fresh:
+            hrefs["tide"] = h
+        elif t.startswith("Forecasts"):
+            hrefs.setdefault("forecast", h)
+        elif t.startswith("Lake") and "Gauge" in t and fresh:
+            hrefs["gauge"] = h
+    order = [("ramp", "Find a Ramp", "ramp"), ("byl", "Before You Launch", "byl")]
+    order += [("gauge", "Lake Level", "gauge")] if fresh else [("tide", "Tide Charts", "tide")]
+    order += [("forecast", "Forecasts", "forecast"), ("wind", "Wind", "wind"), ("radar", "Radar", "radar")]
+    chips = [_sh3_chip(hrefs[k], lab, ico) for k, lab, ico in order if hrefs.get(k)]
+    if len(chips) < 4:
+        return "", quay
+    row = ('<nav class="sh3-tools" aria-label="Essential tools"><div class="sh3-tools-in">%s</div></nav>'
+           % "".join(chips))
+    slim = re.sub(r'<div class="hp3-quay-grid">[\s\S]*?</div>', "", quay, count=1)
+    drop = ("Tide Charts", "Forecasts", "Lake &amp; River Gauges")
+
+    def keep_t3(m):
+        return "" if any(("<b>%s</b>" % d) in m.group(0) for d in drop) else m.group(0)
+    slim = re.sub(r'<a class="hp3-t3" href="[^"]*">[\s\S]*?</span></span></a>', keep_t3, slim)
+    slim = re.sub(r'<div class="hp3-tools-pri" aria-label="Charts and forecasts"></div>', "", slim)
+    slim = slim.replace('<h2 id="mwt-h" class="mwt-h">Open the instruments</h2>',
+                        '<h2 id="mwt-h" class="mwt-h">%s</h2>' % ("More lake tools" if fresh else "Charts, briefs and regulations"), 1)
+    slim = slim.replace('<section class="mwt hp3-quay"', '<section class="mwt hp3-quay sh3-quay"', 1)
+    return row, slim
+
+
+def sh3_home_html(text: str, rid: str) -> str:
+    if 'class="sh3-tools"' in text:
+        return text
+    fresh = _is_fresh(rid)
+    qi = text.find('<section class="mwt hp3-quay"')
+    wi = text.find('<article class="hp3-zone hp3-wind')
+    if qi < 0 or wi < 0:
+        return text
+    qj = _balanced_s(text, qi, "section")
+    wj = _balanced_s(text, wi, "article")
+    if qj <= qi or wj <= wi or wj > qi:
+        return text
+    row, slim = sh3_tools(text[qi:qj], fresh)
+    if not row:
+        return text
+    text = text[:qi] + slim + text[qj:]
+    text = text[:wj] + row + text[wj:]
+    # Tablet/desktop grid hook only (no visual change below 768 px).
+    kind = "sh3-panel-fresh" if fresh else "sh3-panel-salt"
+    return text.replace('<div class="hp3-panel"', '<div class="hp3-panel %s"' % kind, 1)
+
+
+def sh3_home(data: bytes, rid: str) -> bytes:
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        return data
+    if 'data-helm-p2="home"' not in text[:4000]:
+        return data
+    try:
+        out = sh3_home_html(text, rid or "")
+    except Exception:
+        return data
+    out = out.replace(_P2_FLAG_HOME, _SH3_FLAG_HOME, 1)
+    return _sh3_mark(out, "home").encode("utf-8")
+# ===== END Phase 3 block =====

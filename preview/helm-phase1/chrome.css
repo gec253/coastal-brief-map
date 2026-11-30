@@ -611,3 +611,100 @@ html[data-helm-p2="home"] .chap{border-top-color:var(--brass)}
   html[data-helm-p2="byl"] main>.hp2-acc{display:none} /* the full recorded access card sits beside the wind at the top */
   html[data-helm-p2="byl"] .wi--hero .wi-dialbox{max-width:280px}
 }
+
+/* -------------------------------------------------------------------------
+   Signature Helm Phase 3 (Ed t626u). Preview only. The Concept B instrument's
+   size, geometry and states are unchanged; no rule in this section targets it.
+   ------------------------------------------------------------------------- */
+
+/* Preview flag: one slim line (preview chrome only, never public). */
+.sh3-flag{flex-wrap:nowrap;padding:4px 12px;font-size:11.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sh3-flag b{font-size:10.5px;padding:0 4px}
+
+/* Before You Launch: one-line recorded access status with a source disclosure. */
+.sh3-acc{padding:0 10px 0 12px}
+.sh3-acc-d>summary{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;min-height:44px;padding:4px 0;cursor:pointer;list-style:none;font-size:14px;line-height:1.3}
+.sh3-acc-d>summary::-webkit-details-marker{display:none}
+.sh3-acc-k{font:600 11px "Barlow Condensed",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--brass-ink)}
+.sh3-acc-st{font-weight:700;color:var(--ink)}
+.sh3-acc-q{font-size:12.5px;color:var(--ink2)}
+.sh3-acc-more{margin-left:auto;font-weight:700;font-size:13px;color:var(--carolina-deep,var(--ink));text-decoration:underline;text-underline-offset:3px}
+.sh3-acc-more::after{content:" \25BE"}
+.sh3-acc-d[open] .sh3-acc-more::after{content:" \25B4"}
+.sh3-acc-body{padding:2px 0 4px;border-top:1px solid var(--hair)}
+.sh3-acc-body .hp2-acc-h{margin-top:6px}
+html[data-theme="dark"] .sh3-acc-more{color:var(--carolina)}
+
+/* Before You Launch phones: tighter vertical rhythm so the wind readings land on the first screen. */
+@media (max-width:767px){
+  html[data-helm-p3="byl"] .head{padding-bottom:6px}
+  html[data-helm-p3="byl"] .head h1{margin:3px 0 2px}
+  html[data-helm-p3="byl"] .head .addr{margin-top:6px}
+  html[data-helm-p3="byl"] .sec{margin-top:10px}
+  html[data-helm-p3="byl"] .sec h2{margin-bottom:5px}
+  html[data-helm-p3="byl"] .hp2-acc{margin-top:8px}
+  html[data-helm-p3="byl"] .hp2-windsec{margin-top:10px}
+}
+/* Fixed trip bar: 48 px actions (>= 44 px targets), safe-area inset kept, Driving directions kept. */
+html[data-helm-p3="byl"] .bar{padding:6px 12px calc(6px + env(safe-area-inset-bottom,0px));align-items:center}
+html[data-helm-p3="byl"] .bar .dir,html[data-helm-p3="byl"] .bar .sm{min-height:48px}
+html[data-helm-p3="byl"] .bar .dir{font-size:16px}
+html[data-helm-p3="byl"] .bar .dir small{font-size:12px}
+
+/* Homepage: essential tools row, directly beneath the warnings and the wind. Brass-ring chips. */
+.sh3-tools{min-width:0;padding:10px 0 12px;border-top:1px solid var(--hair)}
+.sh3-tools-in{display:flex;gap:8px;overflow-x:auto;padding:2px 14px;scroll-snap-type:x proximity;scrollbar-width:none;
+  -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+.sh3-tools-in::-webkit-scrollbar{display:none}
+.sh3-tools .hp3-qcard{flex:none;flex-direction:row;align-items:center;gap:8px;min-height:44px;padding:4px 14px 4px 5px;
+  border:1px solid var(--cellbd);border-radius:999px;background:var(--p1);scroll-snap-align:start}
+.sh3-tools .hp3-ico{width:34px;height:34px;padding:6px;box-sizing:border-box;border-radius:50%;
+  box-shadow:inset 0 0 0 1.5px var(--brass),0 0 0 2px var(--p1),0 0 0 3px rgba(196,163,106,.35);stroke:var(--carolina-deep);stroke-width:1.9}
+html[data-theme="dark"] .sh3-tools .hp3-ico{stroke:var(--carolina)}
+.sh3-chip-t{font:600 15px/1 "Barlow Condensed",sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--ink);white-space:nowrap}
+.sh3-tools .hp3-qcard:focus-visible{outline:2px solid var(--carolina);outline-offset:2px}
+/* The section below keeps only what the row does not carry (charts, dashboard, brief, regulations). */
+.sh3-quay .mwt-h{font-size:22px;margin-bottom:6px}
+.sh3-quay .hp3-tools-pri{margin-top:6px}
+.sh3-quay .mwt-h{font:600 22px/1.15 "Fraunces","Source Serif 4",Georgia,serif;letter-spacing:0;text-transform:none}
+@media (max-width:767px){
+  html[data-helm-p3="home"] main>.hp2-lane{margin-left:16px;margin-right:16px}
+  html[data-helm-p3="home"] main>.hp3-quay{padding-left:14px;padding-right:14px}
+}
+
+/* Know the Water -> Live the Coast: one publication, two registers. Typography and spacing only. */
+html[data-helm-p3="home"] .hp2-lane-coast{flex-direction:column;align-items:center;text-align:center;gap:4px;
+  margin-top:34px;padding-top:0;border-top:none}
+html[data-helm-p3="home"] .hp2-lane-coast b{display:flex;align-items:center;gap:12px;width:100%;justify-content:center}
+html[data-helm-p3="home"] .hp2-lane-coast b::before,html[data-helm-p3="home"] .hp2-lane-coast b::after{content:"";flex:1;max-width:90px;height:1px;background:var(--brass)}
+html[data-helm-p3="home"] .hp2-lane-coast span{font:italic 400 17px/1.35 "Fraunces",serif}
+html[data-helm-p3="home"] .hp2-lane-water b::before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:var(--brass);vertical-align:1px}
+
+@media (min-width:768px){
+  html[data-helm-p3="home"] .sh3-tools{grid-column:1/-1;border-top:1px solid var(--hair)!important}
+  html[data-helm-p3="home"] .sh3-tools-in{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;-webkit-mask-image:none;mask-image:none}
+  html[data-helm-p3="home"] .sh3-tools .hp3-qcard{min-width:0}
+  /* Falls Lake tablet: compass beside the lake-level gauge; water temperature as one slim full-width row. */
+  html[data-helm-p3="home"] .hp3-zones.fresh .hp3-wind{grid-row:1}
+  html[data-helm-p3="home"] .hp3-zones.fresh>.hp3-lake{grid-column:2;grid-row:1}
+  html[data-helm-p3="home"] .hp3-zones.fresh>.hp3-water{grid-column:1/-1;grid-row:2;border-left:none!important;border-top:1px solid var(--hair)!important;
+    display:flex;align-items:center;gap:16px}
+  html[data-helm-p3="home"] .hp3-zones.fresh>.hp3-water .hp3-zone-h{flex:0 0 auto;margin:0}
+  html[data-helm-p3="home"] .hp3-zones.fresh>.hp3-water .cell{flex:1;margin:0}
+}
+@media (min-width:1200px){
+  /* Saltwater desktop: seas and swell spans the wind's height; tide over water in the third column. */
+  html[data-helm-p3="home"] .hp3-zones.salt>.hp3-seas{grid-column:2;grid-row:1/span 2}
+  html[data-helm-p3="home"] .hp3-zones.salt>.hp3-tide{grid-column:3;grid-row:1}
+  html[data-helm-p3="home"] .hp3-zones.salt>.hp3-water{grid-column:3;grid-row:2;border-top:1px solid var(--hair)!important}
+  /* Falls Lake desktop: wind | lake level | water over the release, inflow, rain and moon ledger. */
+  html[data-helm-p3="home"] .sh3-tools-in{display:flex;flex-wrap:wrap}
+  html[data-helm-p3="home"] .sh3-panel-fresh{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,.95fr);grid-template-rows:auto 1fr}
+  html[data-helm-p3="home"] .sh3-panel-fresh>.hp3-zones{display:contents}
+  html[data-helm-p3="home"] .sh3-panel-fresh .hp3-zones.fresh .hp3-wind{grid-column:1;grid-row:1/span 2}
+  html[data-helm-p3="home"] .sh3-panel-fresh .hp3-zones.fresh>.hp3-lake{grid-column:2;grid-row:1/span 2;border-left:1px solid var(--hair)!important}
+  html[data-helm-p3="home"] .sh3-panel-fresh .hp3-zones.fresh>.hp3-water{grid-column:3;grid-row:1;display:block;border-left:1px solid var(--hair)!important;border-top:none!important}
+  html[data-helm-p3="home"] .sh3-panel-fresh>.ledger{grid-column:3;grid-row:2;grid-template-columns:1fr 1fr;border-left:1px solid var(--hair);align-content:start}
+  html[data-helm-p3="home"] .sh3-panel-fresh .sh3-tools{grid-column:1/-1;grid-row:3}
+  html[data-helm-p3="home"] .sh3-panel-fresh>.hp3-ribbon{grid-column:1/-1;grid-row:4}
+}
