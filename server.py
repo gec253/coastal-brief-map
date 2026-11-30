@@ -2368,6 +2368,7 @@ def stale_radar_tile(z: str, x: str, y: str, t: str) -> tuple[int, str, bytes] |
 
 
 import conditions  # noqa: E402
+import wind_quality  # noqa: E402  (Ed t629u D3)
 import homepage_boot  # noqa: E402
 import photos  # noqa: E402
 import catch_wall_public  # noqa: E402
@@ -4211,6 +4212,11 @@ class Handler(SimpleHTTPRequestHandler):
             except Exception as e:  # keep the page up if one feed misbehaves
                 sys.stderr.write("conditions failed: %s\n" % e)
                 status, payload = 502, {"ok": False, "error": "Conditions are unavailable right now."}
+            if status == 200 and isinstance(payload, dict) and payload.get("windSelection"):
+                try:   # Ed t629u D3: observation quality on a copy; the cached payload and readings are unchanged
+                    payload = dict(payload, windSelection=wind_quality.attach_from_payload(payload))
+                except Exception:
+                    pass
             if self._preview_ok() and (status != 200 or conditions.is_preview_salt_region(rid)):
                 # Preview-only data is never marked publicly cacheable.
                 return self._json_private(payload, status)
@@ -4443,6 +4449,8 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._send_rate_limited(retry)
             try:
                 g = wind_stations.assemble()
+                if isinstance(g, dict) and g.get("stations"):
+                    g = dict(g, stations=wind_quality.annotate_station_quality(g["stations"]))   # Ed t629u D3
             except Exception:
                 g = {"ok": False, "kind": "observed",
                      "error": "Observed stations unavailable right now."}

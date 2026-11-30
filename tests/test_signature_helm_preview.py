@@ -18,6 +18,9 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
+import sys as _t633u_sys
+_t633u_sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _t633u_pins  # noqa: E402  (Ed t633u/t634u approved-hunk pins)
 KEY = "h" * 32
 NOW = datetime(2026, 11, 27, 17, 30, tzinfo=timezone.utc)   # 12:30 PM ET
 MS = lambda dt: dt.timestamp() * 1000
@@ -411,10 +414,16 @@ class Frozen(unittest.TestCase):
         # Ed t576u (Phase 3C.1): wind-viewer.js (approved wind-direction standard) and sprint_home.py
         # (legacy tile dial arrow, no public output) are pinned to approved commit 960ebe1; all else stays on BASELINE.
         approved = ("wind-viewer.js", "sprint_home.py")
-        out = subprocess.run(["git", "diff", "--name-only", BASELINE, "HEAD", "--", *[p for p in FROZEN if p not in approved]], cwd=ROOT, capture_output=True, text=True)
+        out = subprocess.run(["git", "diff", "--name-only", BASELINE, "HEAD", "--", *[p for p in FROZEN if p not in approved and p not in _t633u_pins.APPROVED]], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(out.stdout.strip(), "")
-        out = subprocess.run(["git", "diff", "--name-only", "960ebe1", "HEAD", "--", *approved], cwd=ROOT, capture_output=True, text=True)
-        self.assertEqual(out.stdout.strip(), "")
+        rest = [p for p in approved if p not in _t633u_pins.APPROVED]
+        if rest:   # an empty pathspec would diff the whole tree
+            out = subprocess.run(["git", "diff", "--name-only", "960ebe1", "HEAD", "--", *rest], cwd=ROOT, capture_output=True, text=True)
+            self.assertEqual(out.stdout.strip(), "")
+        # Ed t633u/t634u D1 (wind observation quality): sprint_home.py / homepage_boot.py / wind-viewer.js keeps its previous pin, now checked as
+        # "previous pinned bytes + exactly the approved hunks in tests/_t633u_pins.py" (no other change passes).
+        for rel in [p for p in FROZEN if p in _t633u_pins.APPROVED]:
+            _t633u_pins.assert_pinned(self, ROOT, rel, "960ebe1" if rel in approved else BASELINE)
 
 
 if __name__ == "__main__":

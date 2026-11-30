@@ -13,6 +13,9 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
+import sys as _t633u_sys
+_t633u_sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _t633u_pins  # noqa: E402  (Ed t633u/t634u approved-hunk pins)
 KEY = "a" * 32
 BASELINE = "d0b0953000e8c6da95e27a25f1216019b1065e7c"
 FROZEN = (
@@ -407,6 +410,9 @@ class RadarPreview1127(unittest.TestCase):
         # Ed t576u (Phase 3C.1): wind-viewer.js is pinned to the approved wind-direction standard commit 960ebe1
         # (SHA-256 b3749937c6b564aead9dbbfc3c5f9d2dfafd98fd61cbf334bd15c9e7280f4c3e). All other files stay on BASELINE.
         for rel in FROZEN:
+            if rel in _t633u_pins.APPROVED:   # Ed t633u/t634u D1: wind-viewer.js station panel line only
+                _t633u_pins.assert_pinned(self, ROOT, rel, "960ebe1" if rel == "wind-viewer.js" else BASELINE)
+                continue
             current = (ROOT / rel).read_bytes()
             baseline = subprocess.check_output(["git", "show", "%s:%s" % ("960ebe1" if rel == "wind-viewer.js" else BASELINE, rel)], cwd=ROOT)
             self.assertEqual(current, baseline, rel)

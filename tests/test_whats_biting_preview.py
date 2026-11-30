@@ -16,6 +16,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import whats_biting  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
+import sys as _t633u_sys
+_t633u_sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _t633u_pins  # noqa: E402  (Ed t633u/t634u approved-hunk pins)
 KEY = "preview-test-key-24-chars-ok"
 
 
@@ -328,6 +331,11 @@ class ProtectedSurfacesUnchanged(unittest.TestCase):
         # refinements; homepage, viewers, and Catch Wall stay locked.
         for rel in whats_biting.PROTECTED_PATHS:
             if rel in ("brief.py", "brief.css"):
+                continue
+            # Ed t633u/t634u D1 (wind observation quality): homepage_boot.py / dashboard.js keeps its previous pin, now checked as
+            # "previous pinned bytes + exactly the approved hunks in tests/_t633u_pins.py" (no other change passes).
+            if rel in _t633u_pins.APPROVED:
+                _t633u_pins.assert_pinned(self, ROOT, rel, t444u.get(rel, baseline))
                 continue
             proc = subprocess.run(
                 ["git", "diff", "--name-only", t444u.get(rel, baseline), "--", rel],

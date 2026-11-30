@@ -23,6 +23,7 @@ from pathlib import Path
 
 import alert_status
 import conditions
+import wind_quality
 import homepage_boot
 import photo_rotation
 import wave_intro
@@ -446,7 +447,7 @@ def _marine(m) -> dict | None:
 
 def salt_model(payload: dict) -> dict:
     R = payload.get("readings") or {}
-    sel = conditions.chosen_wind(payload)
+    sel = wind_quality.attach_from_payload(payload)   # Ed t633u D1: chosen_wind plus the separate quality record
     wr = sel.get("reading") or R.get("wind")
     wname = "Wind"
     if sel.get("role") == "backup":
@@ -464,6 +465,9 @@ def salt_model(payload: dict) -> dict:
         )
     elif sel.get("role") == "none":
         wt["note"] = (sel.get("note") or (wr or {}).get("note") or wt.get("note") or "")
+    q = (wr or {}).get("quality") or {}
+    if q.get("status") == "questionable":   # observation quality: separate from freshness and source type
+        wt["quality"], wt["qualityNote"] = "questionable", q.get("note") or ""
     tide = _tide_tile(payload.get("tides"))
     cf = _coastal_flood(payload.get("alerts"))
     if cf:
@@ -930,6 +934,8 @@ def tile_html(t: dict, big: bool = False) -> str:
         chip = '<span class="t-kind %s">%s</span>' % (kind_cls, _esc(t["kind"]))
     else:
         chip = ""  # loading slot: do not imply an Observed value
+    if t.get("quality") == "questionable":
+        chip += '<span class="t-chip c-stale c-wq" title="%s">Questionable reading</span>' % _esc(t.get("qualityNote") or "", True)
     if t.get("badge"):
         chip += ('<span class="t-chip c-stale" title="Primary offshore source is not usable; coastal backup shown">%s</span>'
                  % _esc(t["badge"]))

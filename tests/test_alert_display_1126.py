@@ -28,6 +28,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
+import sys as _t633u_sys
+_t633u_sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _t633u_pins  # noqa: E402  (Ed t633u/t634u approved-hunk pins)
 sys.path.insert(0, str(ROOT))
 
 import alert_status as A  # noqa: E402
@@ -642,6 +645,11 @@ class ServerFetchAndGuards(unittest.TestCase):
         for rel in ("conditions.py", "homepage_boot.py", "dashboard.js", "app.js", "styles.css", "index.html",
                     "freshwater.py", "radar.html", "radar-viewer.js", "wind-lab.js", "wind.html", "wind-viewer.js",
                     "brief_preview.py", "brief_strings.py", "lake.js", "fresh-home.js"):
+            # Ed t633u/t634u D1 (wind observation quality): homepage_boot.py / dashboard.js / wind-viewer.js keeps its previous pin, now checked as
+            # "previous pinned bytes + exactly the approved hunks in tests/_t633u_pins.py" (no other change passes).
+            if rel in _t633u_pins.APPROVED:
+                _t633u_pins.assert_pinned(self, ROOT, rel, pins.get(rel, PROD))
+                continue
             out = subprocess.run(["git", "diff", "--name-only", pins.get(rel, PROD), "--", rel], cwd=ROOT, capture_output=True, text=True)
             self.assertEqual(out.stdout.strip(), "", rel)
 

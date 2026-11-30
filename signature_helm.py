@@ -132,6 +132,8 @@ def kind_badge(t: dict) -> str:
     out = ('<i class="k %s">%s</i>' % (cls, k)) if k else ""
     if st == "stale":
         out += '<i class="k stale">STALE</i>'
+    if t.get("quality") == "questionable":   # Ed t633u D1: observation quality, separate from freshness
+        out += '<i class="k stale wq" title="%s">QUESTIONABLE READING</i>' % _a(t.get("qualityNote") or "Shown exactly as reported")
     return out
 
 

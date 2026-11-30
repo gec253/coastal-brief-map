@@ -297,6 +297,10 @@ class Budget(unittest.TestCase):
             "tests/test_ads_force_off.py", "docs/ADS_FORCE_OFF.md",
             # Group D4 (lunar at local noon ET):
             "brief_astro.py", "signature_helm.py", "brief.py", "tests/test_lunar_noon.py", "docs/LUNAR.md",
+            # Group D1 (wind observation quality):
+            "wind_quality.py", "sprint_home.py", "homepage_boot.py", "dashboard.js", "wind-viewer.js",
+            "tests/_t633u_pins.py", "tests/test_wind_quality.py", "docs/WIND_QUALITY.md",
+            "tests/test_whats_biting_preview.py", "tests/test_radar_preview_1127.py", "tests/test_wind_phase_a_preview.py",
         }
         self.assertLessEqual(changed, authorized, changed - authorized)
 

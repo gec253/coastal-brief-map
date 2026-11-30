@@ -38,6 +38,7 @@ from zoneinfo import ZoneInfo
 import brief_astro
 import brief_format
 import conditions
+import wind_quality
 
 ET = ZoneInfo("America/New_York")
 ROOT = Path(__file__).resolve().parent
@@ -294,7 +295,13 @@ def build_salt(rid: str, now: datetime) -> dict:
             line += " (offshore buoy %s, observed %s)" % (w["station"].get("id"), _t(w["time"]))
         if wind_tr:
             line += "; %s from %d kt %d h earlier" % ("up" if wind_tr["now"] - wind_tr["then"] > 2 else "down" if wind_tr["then"] - wind_tr["now"] > 2 else "about steady", round(wind_tr["then"]), wind_tr["hours"])
-        items.append(("Wind", line + "."))
+        line += "."
+        # Observation quality (Ed t629u D3), same record as the homepage and dashboards. New briefs only:
+        # issued briefs are stored as published and are never recomputed.
+        wq = (wind_quality.attach_from_payload(d).get("quality") or {}) if isinstance(d, dict) else {}
+        if wq.get("status") in ("questionable", "unchecked") and wq.get("note"):
+            line += " " + wq["note"]
+        items.append(("Wind", line))
         if rid in WIND_BACKUP:
             wind_src = {"role": "primary", "type": "offshore", "station": w["station"].get("id"), "name": w["station"].get("name"),
                         "observed": w["time"]}

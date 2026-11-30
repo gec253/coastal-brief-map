@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
 import conditions
+import wind_quality
 
 ET = ZoneInfo("America/New_York")
 _WD = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
@@ -131,8 +132,9 @@ def render_glance_html(d: dict) -> str:
             + "</span></a>"
         )
 
-    sel = conditions.chosen_wind(d)
+    sel = wind_quality.attach_from_payload(d)   # Ed t633u D1: chosen_wind plus the separate quality record
     wr = sel.get("reading") if sel else R.get("wind")
+    wq = "questionable reading · " if ((wr or {}).get("quality") or {}).get("status") == "questionable" else ""
     w, se, wt = _val(wr), _val(R.get("seas")), _val(R.get("waterTemp"))
     evs = [e for e in ((d.get("tides") or {}).get("events") or []) if e.get("t") and e["t"] > _now_ms()]
     ev = evs[0] if evs else None
@@ -157,7 +159,7 @@ def render_glance_html(d: dict) -> str:
     return (
         cell("i-wind", "Wind · coastal backup" if (sel or {}).get("role") == "backup" else "Wind",
              wind_v,
-             ("PARTIAL · " + wind_s) if (sel or {}).get("role") == "backup" else wind_s,
+             wq + (("PARTIAL · " + wind_s) if (sel or {}).get("role") == "backup" else wind_s),
              wr)
         + cell("i-seas", "Seas", seas_v, seas_s, R.get("seas"))
         + cell("i-water", "Water", water_v, "inshore station", R.get("waterTemp"))

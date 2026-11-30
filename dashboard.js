@@ -112,8 +112,11 @@
     if (r.status === "unavailable") return '<span class="chip-off">Not reporting</span>';
     return "";
   }
+  function qualityChip(r) {   // Ed t633u D1: observation quality, separate from freshness and source type
+    return r && r.quality && r.quality.status === "questionable" ? '<span class="chip-stale" title="Shown exactly as reported">Questionable reading</span>' : "";
+  }
   function head(title, r, kind) {
-    return '<header class="inst-h"><h3 class="inst-k">' + esc(title) + "</h3>" + statusChip(r) + kindTag(kind || (r && r.kind)) + "</header>";
+    return '<header class="inst-h"><h3 class="inst-k">' + esc(title) + "</h3>" + statusChip(r) + qualityChip(r) + kindTag(kind || (r && r.kind)) + "</header>";
   }
   function stateClass(el, r) {
     el.classList.remove("is-loading", "is-stale", "is-off");
@@ -1020,11 +1023,12 @@
     const wSub = (windSel(d).role === "backup")
       ? ("PARTIAL · " + (isNum(w.gustKt) ? "gust " + Math.round(w.gustKt) + " kt" : "coastal backup"))
       : (isNum(w.gustKt) ? "gust " + Math.round(w.gustKt) + " kt" : "observed");
+    const wQ = wr && wr.quality && wr.quality.status === "questionable" ? "questionable reading · " : "";
     const ev = ((d.tides && d.tides.events) || []).filter(function (e) { return e.t > Date.now(); })[0];
     const tideR = d.tides && d.tides.status === "ok" ? { status: "ok" } : null;
     box.innerHTML =
       cell("i-wind", wKey, isNum(w.speedKt) ? (w.dirCompass ? w.dirCompass + " " : "") + Math.round(w.speedKt) + " kt" : "—",
-        wSub, wr) +
+        wQ + wSub, wr) +
       cell("i-seas", "Seas", isNum(se.heightFt) ? fmt(se.heightFt, 1) + " ft" : "—",
         isNum(se.dominantPeriodS) ? Math.round(se.dominantPeriodS) + " s" + (se.meanDirCompass ? " · " + se.meanDirCompass : "") : "observed", R.seas) +
       cell("i-water", "Water", isNum(wt.f) ? Math.round(wt.f) + "°F" : "—", "inshore station", R.waterTemp) +

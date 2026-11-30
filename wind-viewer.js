@@ -194,7 +194,8 @@
       if (w.gustKt != null) num += (num ? " <span class=\"w-gust\">gust " + Math.round(w.gustKt) + "</span>" : "<span class=\"w-gust\">gust " + Math.round(w.gustKt) + "</span>");
       if (w.dirDeg != null) num += " from " + (w.dirCompass || M.compass(w.dirDeg)) + " (" + Math.round(w.dirDeg) + "°)";
       const line = c.status === "stale" ? ("Stale — last report " + t) : (t + (c.ageMin != null ? " · " + ageTxt(c.ageMin) : "") + " · Fresh");
-      return head + num + "<span class=\"w-sub\">" + line + "</span>" + src;
+      const q = s.quality && s.quality.status === "questionable" ? "<span class=\"w-sub\">Questionable reading · shown as reported</span>" : "";
+      return head + num + "<span class=\"w-sub\">" + line + "</span>" + q + src;
     }
     function staRow(id) { return staPack && (staPack.stations || []).filter(function (s) { return s.id === id; })[0]; }
 

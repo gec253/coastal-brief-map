@@ -488,9 +488,21 @@ def wind_obs(st, now, f=FETCH):
         return _unav(key, label, "The latest wind report is more than 3 hours old.", src)
     note = "Measured at the station, not at the ramp." + (" Ocean pier: more exposed than sound-side water." if st.get("exposure") == "ocean_pier" else "") + \
            (" Airport anemometer over land." if st.get("exposure") == "airport" else "")
+    # Observation quality (Ed t629u D3): the same conservative record as the homepage, dashboards, brief and
+    # Wind Viewer. The reported values, station and time below are unchanged; nothing is substituted.
+    q = {"status": "ok"}
+    if fr != "stale":
+        try:
+            import wind_quality as _wq
+            exp = {"ocean_pier": "coastal", "airport": "airfield"}.get(st.get("exposure") or "")
+            q = _wq.wind_quality(st["id"], st["name"], kt, gkt, t, exposure=exp)
+        except Exception:
+            q = {"status": "ok"}
+        if q.get("status") in ("questionable", "unchecked") and q.get("note"):
+            note = q["note"] + " " + note
     return _card(key, label, "stale" if fr == "stale" else "rel", src, _fmt(t), note=note, kt=round(kt), mph=round(kt / KT),
                  gust_kt=round(gkt) if gkt is not None else None, gust_mph=round(gkt / KT) if gkt is not None else None,
-                 deg=round(deg) if deg is not None else None, dir=_compass(deg), calm=kt < 1)
+                 deg=round(deg) if deg is not None else None, dir=_compass(deg), calm=kt < 1, quality=q.get("status", "ok"))
 
 
 

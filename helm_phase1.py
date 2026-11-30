@@ -650,12 +650,24 @@ WI_REF_LABEL = "Regional reference"
 WI_REF_NOTE = "Local wind is unavailable. This reading was not measured at the ramp."
 
 
+WI_Q_CHIP = '<span class="wi-tag wi-t-stale wi-q"><i aria-hidden="true"></i>Questionable reading</span>'
+
+
+def wi_quality_chip(inst: str, questionable: bool) -> str:
+    """Ed t633u D1: add the compact observation-quality chip (text, not colour alone) beside the instrument's
+    classification tag. Freshness, source type and the reading itself are untouched; the pinned block is reused."""
+    if not questionable or "wi-q" in inst:
+        return inst
+    return inst.replace("</h3>", "</h3>" + WI_Q_CHIP, 1)
+
+
 def wi_byl_wind_fragment(card, hourly=None) -> str:
     """BYL wind slot (Ed t633u D2, audit item 46). A distant Regional Wind Reference that stands in for unavailable
     local wind is never presented as current wind at the ramp: it keeps its own title, classification and note.
     The Concept B instrument (wi_byl_fragment and render_wind_instrument, the pinned block) is reused unchanged."""
+    q = isinstance(card, dict) and card.get("quality") == "questionable"
     if not (isinstance(card, dict) and card.get("role") == "regional_wind_reference"):
-        return wi_byl_fragment(card, hourly)
+        return wi_quality_chip(wi_byl_fragment(card, hourly), q)
     try:
         import wind_instrument
         from datetime import timezone
@@ -1195,7 +1207,8 @@ def _build_panel(cluster: str, fresh: bool, wind: dict | None = None) -> str:
         kind = WI_LABELS.get(wi_normalize(st)["kind"], "Observed")
         zones.append(
             '<article class="hp3-zone hp3-wind wi-zone" role="group" aria-label="Wind, %s">%s</article>'
-            % (html.escape(kind.lower(), True), render_wind_instrument(st, harbor=harbor, strip=strip, note=note))
+            % (html.escape(kind.lower(), True),
+               wi_quality_chip(render_wind_instrument(st, harbor=harbor, strip=strip, note=note), "QUESTIONABLE READING" in dial[2]))
         )
     if seas[0] >= 0:
         zones.append(_rewrite_seas_cell(seas[2]))

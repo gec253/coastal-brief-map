@@ -279,7 +279,8 @@ def card_html(c):
     if k == "unav":
         return _unav_html(c)
     stale = '<p class="note stale-n"><b>Stale:</b> the latest value available, older than usual for this source.</p>' if k == "stale" else ""
-    head = f'<div class="top"><span class="lbl">{E(c["label"])}</span>{tag(k)}</div>'
+    wq = '<span class="tag t-q" title="Shown exactly as reported">Questionable reading</span>' if c.get("quality") == "questionable" else ""   # Ed t633u D1
+    head = f'<div class="top"><span class="lbl">{E(c["label"])}</span>{tag(k)}{wq}</div>'
     if key == "alerts":
         if not c["alerts"]:
             return (f'<section class="card none {_slot(key)}" data-card="alerts"><span style="color:var(--ink2)">{ic("info")}</span><div><p><b>No NWS alert listed for this point.</b> '
