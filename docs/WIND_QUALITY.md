@@ -58,3 +58,10 @@ The corroborator lookup (`wind_stations.assemble`, 2 s budget) runs only for a n
 - `test_wind_phase_a_preview`
 
 Any other edit to those files still fails. `test_nav_v2` lists the D1 files by name. The asset budgets are unchanged.
+
+## Morning Brief: designation visible without expanding (Ed t636u)
+- A new brief's wind line already carries the "Questionable, uncorroborated reading: ..." note in Full readings, which phones (≤600 px) collapse.
+- The At a glance wind tile and the generated share/meta description now show the existing designation as text: `Questionable reading · from SW`. The description reads `Wind 0 kt (observed), Questionable reading · from SW.`. Wind is the first glance item, so the 300-character cut never removes it.
+- Display only (`brief._glance`): the designation is parsed from the wind line itself. Speed, direction, gusts, observation time, station, source and units are unchanged, with no station substitution and no wind-selection change.
+- No designation when the line has no questionable note: genuine calm, normal wind, unchecked calm ("Calm report not cross-checked"), missing quality metadata, stale observations, forecast wind and recovery. Stored briefs render as stored, and nothing is rewritten.
+- Tests: `tests/test_wind_quality.py::FinishedBriefRendered` asserts the rendered page, not the wiring. No guard amendments and no asset changes.
