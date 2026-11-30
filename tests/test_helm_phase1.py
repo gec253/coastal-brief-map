@@ -930,3 +930,196 @@ class Phase2SwapFixes(unittest.TestCase):
         body = src[src.index("def _helm_phase1_route"):src.index("def _signature_helm_route")]
         self.assertIn("helm_phase1.home_page(rid, showcase_v=showcase.variant(q, rid), radar_meta=handle_radar_meta)", body)
         self.assertIn("if not self._preview_ok():", body)
+
+
+# ---- Signature Helm Phase 3 (Ed t626u): compact BYL access line, trip bar, tools row, grid ----
+
+_SH3_QUAY_SALT = (
+    '<section class="mwt hp3-quay" id="tools" aria-labelledby="mwt-h"><p class="kicker">Marine &amp; Water Tools</p>'
+    '<h2 id="mwt-h" class="mwt-h">Open the instruments</h2><div class="hp3-quay-grid">'
+    '<a class="hp3-qcard" href="/wind"><svg></svg><h3>Wind</h3><span class="hp3-go">Viewer</span></a>'
+    '<a class="hp3-qcard" href="/radar"><svg></svg><h3>Radar</h3><span class="hp3-go">Viewer</span></a>'
+    '<a class="hp3-qcard" href="/ramps?region=crystal-coast"><svg></svg><h3>Find a Ramp</h3><span class="hp3-go">Boat ramps</span></a>'
+    '<a class="hp3-qcard" href="/preview/helm-phase1/before-you-launch"><svg></svg><h3>Before You Launch</h3><span class="hp3-go">Statewide plans</span></a></div>'
+    '<div class="hp3-tools-pri" aria-label="Charts and forecasts">'
+    '<a class="hp3-t3" href="/dashboard?region=crystal-coast#tide-search"><svg></svg><span><b>Tide Charts</b><span>NOAA predictions</span></span></a>'
+    '<a class="hp3-t3" href="/dashboard?region=crystal-coast#forecast"><svg></svg><span><b>Forecasts</b><span>NWS marine zone</span></span></a>'
+    '<a class="hp3-t3" href="/dashboard?region=crystal-coast#map-chart"><svg></svg><span><b>Nautical Charts</b><span>Official NOAA ENC</span></span></a></div>'
+    '<div class="hp3-more"><a href="/dashboard?region=crystal-coast">Full dashboard</a><a href="/brief?region=crystal-coast">Morning Brief</a>'
+    '<a href="#regs">Regulations</a></div></section>'
+)
+_SH3_QUAY_FRESH = (
+    '<section class="mwt hp3-quay" id="tools" aria-labelledby="mwt-h"><p class="kicker">Marine &amp; Water Tools</p>'
+    '<h2 id="mwt-h" class="mwt-h">Open the instruments</h2><div class="hp3-quay-grid">'
+    '<a class="hp3-qcard" href="/wind"><svg></svg><h3>Wind</h3></a><a class="hp3-qcard" href="/radar"><svg></svg><h3>Radar</h3></a>'
+    '<a class="hp3-qcard" href="/ramps?region=falls-lake"><svg></svg><h3>Find a Ramp</h3></a>'
+    '<a class="hp3-qcard" href="/preview/helm-phase1/before-you-launch"><svg></svg><h3>Before You Launch</h3></a></div>'
+    '<div class="hp3-tools-pri" aria-label="Charts and forecasts">'
+    '<a class="hp3-t3" href="/lake?region=falls-lake#fw-fc"><svg></svg><span><b>Forecasts</b><span>NWS point forecast</span></span></a>'
+    '<a class="hp3-t3" href="/lake?region=falls-lake"><svg></svg><span><b>Lake &amp; River Gauges</b><span>Pool level</span></span></a></div>'
+    '<div class="hp3-more"><a href="/lake?region=falls-lake">Full dashboard</a><a href="/brief?region=falls-lake">Morning Brief</a>'
+    '<a href="#regs">Regulations</a></div></section>'
+)
+
+
+def _sh3_home(kind, quay):
+    return ('<!DOCTYPE html><html lang="en" data-helm-phase3 data-helm-p2="home"><head></head><body>'
+            '<p class="hp1-flag"><b>Private preview</b> Signature Helm Phase 2 · integrated homepage, Concept B wind, '
+            'tablet and desktop grid. Not public.</p><main id="main"><section class="helm" id="helm">'
+            '<div id="hazards">Gale Warning</div><div class="hp3-panel"><div class="hp3-zones %s">'
+            '<article class="hp3-zone hp3-wind wi-zone"><div class="wi"><article class="x">nested</article></div></article>'
+            '<article class="hp3-zone hp3-seas">seas</article></div></div></section>%s'
+            '<section class="chapter water"></section></main></body></html>' % (kind, quay))
+
+
+class Phase3BylAccessLine(unittest.TestCase):
+    def _p3(self, status="Listed as open (not a live check)", wind=True):
+        return helm_phase1.sh3_byl_html(helm_phase1.p2_byl_html(_p2_byl_doc(status, wind)))
+
+    def test_one_line_status_qualifier_and_disclosure(self):
+        out = self._p3()
+        s = out[out.index('class="hp2-acc sh3-acc"'):out.index("</aside>")]
+        summ = s[s.index("<summary>"):s.index("</summary>")]
+        self.assertIn('<b class="sh3-acc-st">Listed as open</b>', summ)
+        self.assertIn("recorded Nov 22, 2026 · not a live check", summ)
+        self.assertEqual(summ.count("not a live check"), 1)   # no repetition in the visible line
+        self.assertIn("Source", summ)
+        body = s[s.index("</summary>"):]
+        self.assertIn("<b>Listed as open (not a live check)</b>", body)          # verbatim record kept
+        self.assertIn("NCWRC Boating Access Areas feature service</b> · recorded 2026-11-22 · not a live check", body)
+        self.assertIn('href="#hp2-access"', body)
+
+    def test_order_alerts_access_wind_details(self):
+        out = self._p3()
+        idx = [out.index(k) for k in ('data-card="alerts"', 'class="hp2-acc sh3-acc"', 'data-card="wind_obs"',
+                                      'id="hp2-access"', 'data-card="forecast"')]
+        self.assertEqual(idx, sorted(idx))
+        self.assertEqual(out.count('data-card="wind_obs"'), 1)
+
+    def test_unverified_stays_uncertainty(self):
+        out = self._p3("Access status unverified")
+        s = out[out.index('class="hp2-acc sh3-acc"'):out.index("</aside>")]
+        self.assertIn('<b class="sh3-acc-st">Access status unverified</b>', s)
+        self.assertNotIn("open", s.lower().replace("not a live check", ""))
+
+    def test_missing_date_is_not_invented(self):
+        self.assertEqual(helm_phase1.sh3_recorded_date("retrieved later · not a live check"), "")
+        self.assertEqual(helm_phase1.sh3_recorded_date("<b>x</b> · recorded 2026-11-22 · not a live check"), "Nov 22, 2026")
+        aside = ('<aside class="hp2-acc" aria-label="Recorded access status"><p class="hp2-acc-h"><span class="lbl">Access</span>'
+                 '<b>Listed as open (not a live check)</b></p><p class="hp2-acc-src">NCWRC record</p>'
+                 '<a class="hp2-acc-lk" href="#hp2-access">Ramp access details</a></aside>')
+        self.assertIn("recorded status · not a live check", helm_phase1.sh3_access_line(aside))
+
+    def test_confirmed_closure_still_full_card_above_wind(self):
+        for status in ("Closed for repairs", "Restricted: no trailer launch"):
+            out = self._p3(status)
+            self.assertNotIn("sh3-acc", out, status)
+            self.assertLess(out.index('data-card="alerts"'), out.index("hp2-acc-crit"), status)
+            self.assertLess(out.index("hp2-acc-crit"), out.index('data-card="wind_obs"'), status)
+
+    def test_marked_flag_and_idempotent(self):
+        once = helm_phase1.sh3_byl(helm_phase1.p2_byl(_p2_byl_doc().encode())).decode()
+        self.assertIn('data-helm-p3="byl"', once)
+        self.assertEqual(helm_phase1.sh3_byl(once.encode()).decode(), once)
+        self.assertEqual(once.count("sh3-acc-d"), 1)
+        # Not a Phase 2 BYL page: untouched.
+        raw = b"<html><body><aside class=\"hp2-acc\"></aside></body></html>"
+        self.assertEqual(helm_phase1.sh3_byl(raw), raw)
+
+
+class Phase3ToolsRow(unittest.TestCase):
+    def test_salt_row_order_destinations_and_no_duplicates(self):
+        out = helm_phase1.sh3_home_html(_sh3_home("salt", _SH3_QUAY_SALT), "crystal-coast")
+        row = out[out.index('<nav class="sh3-tools"'):out.index("</nav>", out.index('<nav class="sh3-tools"'))]
+        hrefs = re.findall(r'class="hp3-qcard" href="([^"]+)"', row)
+        self.assertEqual(hrefs, ["/ramps?region=crystal-coast", "/preview/helm-phase1/before-you-launch",
+                                 "/dashboard?region=crystal-coast#tide-search", "/dashboard?region=crystal-coast#forecast",
+                                 "/wind", "/radar"])
+        self.assertIn("Tide Charts", row)
+        quay = out[out.index('id="tools"'):]
+        self.assertNotIn("hp3-quay-grid", quay)
+        self.assertNotIn("Tide Charts", quay)
+        self.assertNotIn('href="/wind"', quay)
+        self.assertIn("Nautical Charts", quay)
+        self.assertIn("/dashboard?region=crystal-coast#map-chart", quay)
+        self.assertIn("Morning Brief", quay)
+        self.assertIn('href="#regs"', quay)
+        for h in hrefs:
+            self.assertEqual(out.count('href="%s"' % h), 1, h)
+
+    def test_row_sits_below_warnings_and_wind_before_seas(self):
+        out = helm_phase1.sh3_home_html(_sh3_home("salt", _SH3_QUAY_SALT), "crystal-coast")
+        idx = [out.index(k) for k in ('id="hazards"', "hp3-wind", "nested</article></div></article>",
+                                      'class="sh3-tools"', "hp3-seas", 'id="tools"')]
+        self.assertEqual(idx, sorted(idx))
+        self.assertIn('class="hp3-panel sh3-panel-salt"', out)
+
+    def test_fresh_has_lake_level_not_tides(self):
+        out = helm_phase1.sh3_home_html(_sh3_home("fresh", _SH3_QUAY_FRESH), "falls-lake")
+        row = out[out.index('<nav class="sh3-tools"'):out.index("</nav>", out.index('<nav class="sh3-tools"'))]
+        self.assertIn('href="/lake?region=falls-lake"', row)
+        self.assertIn("Lake Level", row)
+        self.assertIn('href="/ramps?region=falls-lake"', row)
+        self.assertNotIn("Tide", out)
+        self.assertNotIn("Jordan", out)
+        self.assertIn('class="hp3-panel sh3-panel-fresh"', out)
+        self.assertIn("More lake tools", out)
+
+    def test_find_a_ramp_and_byl_are_distinct(self):
+        out = helm_phase1.sh3_home_html(_sh3_home("salt", _SH3_QUAY_SALT), "crystal-coast")
+        row = out[out.index('<nav class="sh3-tools"'):]
+        self.assertIn('href="/ramps?region=crystal-coast"><svg', row)
+        self.assertIn('href="/preview/helm-phase1/before-you-launch"><svg', row)
+
+    def test_marked_flag_idempotent_and_unknown_markup_untouched(self):
+        doc = _sh3_home("salt", _SH3_QUAY_SALT)
+        once = helm_phase1.sh3_home(doc.encode(), "crystal-coast").decode()
+        self.assertIn('data-helm-p3="home"', once)
+        self.assertIn("Signature Helm Phase 3", once)
+        self.assertEqual(helm_phase1.sh3_home(once.encode(), "crystal-coast").decode(), once)
+        no_quay = _sh3_home("salt", "")
+        self.assertEqual(helm_phase1.sh3_home_html(no_quay, "crystal-coast"), no_quay)
+
+
+class Phase3Css(unittest.TestCase):
+    def setUp(self):
+        css = helm_phase1.css_bytes().decode()
+        self.p3 = css[css.index("Signature Helm Phase 3 (Ed t626u)"):]
+        self.css = css
+
+    def test_concept_b_instrument_untouched(self):
+        import hashlib
+        before = self.css[:self.css.index("Phase 2 (Ed t625u)")]
+        self.assertEqual(hashlib.sha256(before.encode()).hexdigest(),
+                         "a423045ae3c3311deffb14c1311762e4c6755d37075a5bfb2d4b59f4817c60ab")
+        src = (ROOT / "helm_phase1.py").read_text()
+        block = src[src.index("# ===== BEGIN wind-instrument block"):src.index("# ===== END wind-instrument block =====")]
+        self.assertEqual(hashlib.sha256(block.encode()).hexdigest(),
+                         "5aeaa31706985b328609817995e31e222f1fc6de91050845e692b574d60b9936")
+        self.assertNotRegex(self.p3, r"\.wi[-\s{.]")
+
+    def test_trip_bar_targets_safe_area_and_directions(self):
+        self.assertIn('html[data-helm-p3="byl"] .bar{padding:6px 12px calc(6px + env(safe-area-inset-bottom,0px))', self.p3)
+        m = re.search(r'\.bar \.dir,html\[data-helm-p3="byl"\] \.bar \.sm\{min-height:(\d+)px\}', self.p3)
+        self.assertTrue(m)
+        self.assertGreaterEqual(int(m.group(1)), 44)
+        self.assertNotIn(".bar .dir{display:none", self.p3)
+
+    def test_access_and_chip_targets(self):
+        self.assertRegex(self.p3, r"\.sh3-acc-d>summary\{[^}]*min-height:44px")
+        self.assertRegex(self.p3, r"\.sh3-tools \.hp3-qcard\{[^}]*min-height:44px")
+        self.assertIn(".sh3-tools{min-width:0", self.p3)
+
+    def test_falls_desktop_grid_sized_to_content(self):
+        self.assertIn('.sh3-panel-fresh{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,.95fr);grid-template-rows:auto 1fr}', self.p3)
+        self.assertIn('.sh3-panel-fresh>.hp3-zones{display:contents}', self.p3)
+        self.assertIn('.sh3-panel-fresh>.ledger{grid-column:3;grid-row:2', self.p3)
+        self.assertIn('.hp3-zones.fresh>.hp3-water{grid-column:1/-1;grid-row:2', self.p3)
+
+    def test_phone_rules_are_scoped(self):
+        # Phone spacing rules apply only to the preview BYL / home documents.
+        i = self.p3.index("@media (max-width:767px){")
+        block = self.p3[i:self.p3.index("}\n", self.p3.index("{", i) + 1)]
+        for line in block.splitlines()[1:]:
+            if line.strip():
+                self.assertTrue(line.strip().startswith('html[data-helm-p3='), line)
