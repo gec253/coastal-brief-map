@@ -661,13 +661,22 @@ def upgrade_byl_json(data: bytes) -> bytes:
         if isinstance(fc, dict) and fc.get("hourly"):
             hourly = fc["hourly"]
     fr = d.get("fragments")
-    if not isinstance(fr, dict) or not hourly:
+    if not isinstance(fr, dict):
         return data
     changed = False
+    # Concept B Signature Wind Instrument + compact official banner (Ed t617u).
+    if isinstance(cards, dict) and isinstance(fr.get("wind_obs"), str) and isinstance(cards.get("wind_obs"), dict):
+        fr["wind_obs"] = wi_byl_fragment(cards["wind_obs"], hourly)
+        changed = True
+    if isinstance(cards, dict) and isinstance(fr.get("alerts"), str):
+        new_al = wi_byl_alerts(fr["alerts"], cards.get("alerts"))
+        if new_al != fr["alerts"]:
+            fr["alerts"] = new_al
+            changed = True
     for k, val in list(fr.items()):
         if not isinstance(val, str):
             continue
-        new = replace_hourly_wind(val, hourly)
+        new = replace_hourly_wind(val, hourly) if hourly else val
         if new != val:
             fr[k] = new
             changed = True
@@ -677,7 +686,7 @@ def upgrade_byl_json(data: bytes) -> bytes:
     return json.dumps(d, default=str).encode("utf-8")
 
 
-def apply_home(data: bytes, rid: str) -> bytes:
+def apply_home(data: bytes, rid: str, wind: dict | None = None) -> bytes:
     if not data or MARKER in data:
         return data
     fresh = _is_fresh(rid)
@@ -702,7 +711,7 @@ def apply_home(data: bytes, rid: str) -> bytes:
     data = _mark_html(data)
     data = _rewrite_home_links(data)
     data = _ensure_skip(data, b"#helm")
-    data = apply_phase3(data, rid)
+    data = apply_phase3(data, rid, wind)
     return data
 
 
@@ -758,8 +767,35 @@ def apply_byl(data: bytes, path: str) -> bytes:
 def home_page(rid: str | None) -> bytes:
     """Public Signature Helm homepage with Phase 1 chrome, for the preview route only."""
     import signature_helm
-    data = signature_helm.page(rid, public=True)
-    return apply_home(data, rid or "")
+    kw, wind = wi_home_states(rid)
+    data = signature_helm.page(rid, public=True, **kw)
+    return apply_home(data, rid or "", wind)
+
+
+def wi_home_states(rid: str | None) -> tuple[dict, dict | None]:
+    """Wind states from the Data Specialist's wind_instrument module, reusing the payloads the page
+    builds from (no extra upstream requests: the same payload/grid is passed to signature_helm.page)."""
+    try:
+        import signature_helm
+        import sprint_home
+        import wind_instrument
+        from datetime import timezone
+        now = datetime.now(timezone.utc)
+        vr = signature_helm.valid_region(rid)
+        if vr in signature_helm.FRESH_IDS:
+            g = signature_helm._grid()
+            anchor = ((sprint_home.fresh_loading_model(vr) or {}).get("region") or {}).get("anchor") or {}
+            lat, lon = _num(anchor.get("lat")), _num(anchor.get("lon"))
+            if lat is None or lon is None:
+                return {"grid": g}, None
+            return {"grid": g}, {"wind": wind_instrument.from_gfs(g, lat, lon), "harbor": None, "strip": []}
+        p = signature_helm._salt(vr or rid)
+        if not p:
+            return {}, None
+        st = wind_instrument.region_states(vr or rid, p.get("readings"), now)
+        return {"salt_payload": p}, {"wind": st.get("wind"), "harbor": st.get("harbor"), "strip": []}
+    except Exception:
+        return {}, None
 
 
 def byl_response(sub: str) -> tuple[int, str, bytes]:
@@ -1097,7 +1133,7 @@ def _strip_lbl(block: str) -> str:
     return re.sub(r'<div class="lbl">[\s\S]*?</div>', "", block, count=1)
 
 
-def _build_panel(cluster: str, fresh: bool) -> str:
+def _build_panel(cluster: str, fresh: bool, wind: dict | None = None) -> str:
     dial = _slice_by_class(cluster, "div", "dial-wrap")
     seas = _slice_by_class(cluster, "div", "seas")
     # "lake" also appears on the cluster itself (class="cluster fresh lake").
@@ -1112,11 +1148,22 @@ def _build_panel(cluster: str, fresh: bool) -> str:
     ribbon = _slice_by_class(cluster, "figure", "ribbon")
     ledger = _slice_by_class(cluster, "div", "ledger")
     zones = []
+    harbor = None
+    if ledger[0] >= 0 and not fresh:
+        harbor, new_ledger = wi_harbor_from_ledger(ledger[2])
+        ledger = (ledger[0], ledger[1], new_ledger)
+        if wind is not None:
+            harbor = wind.get("harbor")  # Data state wins; the ledger row is still removed (moved here)
     if dial[0] >= 0:
-        kind = _kind_from(dial[2], "Forecast" if fresh else "Observed")
-        title = "Wind"
+        # Concept B Signature Wind Instrument (Ed t617u): one shared renderer.
+        if wind is not None and isinstance(wind.get("wind"), dict):
+            st, note, strip = wind["wind"], "", wind.get("strip") or []
+        else:  # fallback adapter from the existing dial markup
+            (st, note), strip = wi_state_from_dial(dial[2], fresh), []
+        kind = WI_LABELS.get(wi_normalize(st)["kind"], "Observed")
         zones.append(
-            _wrap_zone(_strip_lbl(dial[2]), kind, title, "hp3-wind", "Wind, %s" % kind.lower())
+            '<article class="hp3-zone hp3-wind wi-zone" role="group" aria-label="Wind, %s">%s</article>'
+            % (html.escape(kind.lower(), True), render_wind_instrument(st, harbor=harbor, strip=strip, note=note))
         )
     if seas[0] >= 0:
         zones.append(_rewrite_seas_cell(seas[2]))
@@ -1366,7 +1413,7 @@ def _salt_strip(existing: str) -> str:
     )
 
 
-def _apply_phase3_html(text: str, rid: str) -> str:
+def _apply_phase3_html(text: str, rid: str, wind: dict | None = None) -> str:
     fresh = _is_fresh(rid)
     helm_i = text.find('<section class="helm"')
     if helm_i < 0:
@@ -1378,7 +1425,7 @@ def _apply_phase3_html(text: str, rid: str) -> str:
     cl_i, cl_j, cluster = _slice_by_class(helm, "div", "cluster")
     if cl_i < 0:
         return text
-    panel = _build_panel(cluster, fresh)
+    panel = _build_panel(cluster, fresh, wind)
     helm = helm[:cl_i] + panel + helm[cl_j:]
 
     tools_i = text.find('<section class="mwt"')
@@ -1442,7 +1489,7 @@ def _apply_phase3_html(text: str, rid: str) -> str:
     return out
 
 
-def apply_phase3(data: bytes, rid: str) -> bytes:
+def apply_phase3(data: bytes, rid: str, wind: dict | None = None) -> bytes:
     """Preview-only homepage transform: one instrument panel, two-lane seas, tiles, credited strip."""
     if not data or b'class="cluster' not in data:
         return data
@@ -1451,7 +1498,539 @@ def apply_phase3(data: bytes, rid: str) -> bytes:
     except UnicodeDecodeError:
         return data
     try:
-        out = _apply_phase3_html(text, rid or "")
+        out = _apply_phase3_html(text, rid or "", wind)
     except Exception:
         return data
     return out.encode("utf-8")
+
+
+# ===== BEGIN wind-instrument block: Concept B Signature Wind Instrument, Phase 1 (Ed t617u, 30 Nov 2026, preview only) =====
+# Self-contained (uses only _num, _parse_t, _hour_lbl, _kind_from, DIRS, html, re) so it can move to a shared module.
+#
+# One renderer for the preview homepage (salt + fresh) and Before You Launch.
+# State dict keys (Data Specialist contract): kind, speed_kt, gust_kt, gust_same,
+# from_deg, from_name, blowing_name, arrow_deg, phrase, label, station_name, time,
+# age_min, source. Missing keys are tolerated; a missing value is shown as
+# unavailable, never as zero. The arrow points DOWNWIND: arrow_deg = (from_deg+180)%360,
+# rotating the north-up arrow graphic clockwise.
+
+WI_KINDS = ("observed", "forecast", "related", "stale", "calm", "variable", "unavailable")
+WI_LABELS = {
+    "observed": "Observed",
+    "forecast": "Forecast",
+    "related": "Related station",
+    "stale": "Stale",
+    "calm": "Calm",
+    "variable": "Variable",
+    "unavailable": "Unavailable",
+}
+_WI_ALIAS = {"obs": "observed", "fcst": "forecast", "model": "forecast", "rel": "related",
+             "regional": "related", "off": "unavailable", "unav": "unavailable", "vrb": "variable"}
+_WI_16 = ("N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW")
+_WI_NAMES = {
+    "N": "North", "NNE": "North-Northeast", "NE": "Northeast", "ENE": "East-Northeast",
+    "E": "East", "ESE": "East-Southeast", "SE": "Southeast", "SSE": "South-Southeast",
+    "S": "South", "SSW": "South-Southwest", "SW": "Southwest", "WSW": "West-Southwest",
+    "W": "West", "WNW": "West-Northwest", "NW": "Northwest", "NNW": "North-Northwest",
+}
+
+
+def wi_point(deg) -> str:
+    """16-point compass abbreviation for a bearing, '' when missing."""
+    d = _num(deg)
+    if d is None:
+        return ""
+    return _WI_16[int(((d % 360) + 11.25) // 22.5) % 16]
+
+
+_WI_8 = ("North", "Northeast", "East", "Southeast", "South", "Southwest", "West", "Northwest")
+
+
+def wi_name8(deg) -> str:
+    """8-point name in words (Data contract: 45-degree sectors centred on each point)."""
+    d = _num(deg)
+    if d is None:
+        return ""
+    return _WI_8[int(((d % 360) + 22.5) // 45) % 8]
+
+
+def wi_clock(v) -> str:
+    """'5:24 AM ET' from an ISO time; non-ISO text (already formatted) passes through."""
+    if not v:
+        return ""
+    t = str(v)
+    if re.match(r"^\d{4}-\d\d-\d\dT", t):
+        try:
+            return _parse_t(t).strftime("%-I:%M %p ET")
+        except (TypeError, ValueError):
+            return t
+    return t
+
+
+def wi_arrow_deg(from_deg) -> float | None:
+    """Downwind arrow rotation: where the air is going, (from+180) % 360."""
+    d = _num(from_deg)
+    if d is None:
+        return None
+    return round((d + 180.0) % 360.0, 1)
+
+
+def _wi_kind(state: dict) -> str:
+    k = str(state.get("kind") or "").strip().lower()
+    k = _WI_ALIAS.get(k, k)
+    if k not in WI_KINDS:
+        k = "observed" if _num(state.get("speed_kt")) is not None else "unavailable"
+    return k
+
+
+def _wi_int(v) -> str:
+    n = _num(v)
+    return "" if n is None else str(int(round(n)))
+
+
+def wi_normalize(state) -> dict:
+    """Fill derived keys (names, arrow, phrase) without inventing readings."""
+    s = dict(state or {}) if isinstance(state, dict) else {}
+    kind = _wi_kind(s)
+    # Data contract: calm / variable are booleans that can sit under forecast/related/stale kinds.
+    calm = bool(s.get("calm")) or kind == "calm"
+    variable = (bool(s.get("variable")) or kind == "variable") and not calm
+    s["calm"], s["variable"] = calm, variable
+    frm = _num(s.get("from_deg"))
+    if frm is not None:
+        frm = frm % 360
+    if kind == "unavailable" or calm or variable:
+        frm = None  # no direction to mark, and no arrow
+    pt = wi_point(frm)
+    arrow = _num(s.get("arrow_deg"))
+    if frm is not None:
+        # Always derive from from_deg so a bad arrow_deg can never point upwind.
+        arrow = wi_arrow_deg(frm)
+    else:
+        arrow = None
+    from_name = (s.get("from_name") or wi_name8(frm)) if frm is not None else ""
+    blowing = (s.get("blowing_name") or wi_name8(arrow)) if arrow is not None else ""
+    phrase = s.get("phrase") or ""
+    if not phrase and arrow is not None and from_name and blowing:
+        phrase = "From the %s · Blowing %s" % (from_name, blowing)
+    if not phrase:
+        phrase = "Calm" if calm else ("Variable direction" if variable else "")
+    if kind == "forecast" and s.get("valid_time") and not s.get("time"):
+        s["time"] = "valid " + wi_clock(s["valid_time"])
+    s["time"] = wi_clock(s.get("time") or s.get("when_text"))
+    s.update(kind=kind, from_deg=frm, from_short=pt or (s.get("from_short") if frm is not None else ""), arrow_deg=arrow, from_name=from_name,
+             blowing_name=blowing, phrase=phrase, label=s.get("label") or WI_LABELS[kind])
+    if kind == "unavailable":
+        s["speed_kt"] = None
+        s["gust_kt"] = None
+    return s
+
+
+def _wi_ticks(compact: bool = False) -> str:
+    """Marine-bezel ticks between the letters (r84-90). Hero: no tick within 10 degrees of a letter.
+    Compact (harbor inset, N letter only): cardinal ticks at E/S/W instead."""
+    import math as _m
+    out = []
+    for i in range(72):
+        a = i * 5
+        off = min(a % 45, 45 - a % 45)
+        if compact:
+            if a % 90 != 0 or a == 0:
+                continue
+            r1, r2, cls = 90.0, 76.0, "wi-tk wi-tk-c"
+        else:
+            if off < 10:
+                continue
+            r1, r2, cls = (90.0, 83.0, "wi-tk wi-tk-m") if a % 15 == 0 else (90.0, 86.0, "wi-tk")
+        rad = _m.radians(a)
+        out.append('<line class="%s" x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f"/>' % (
+            cls, r1 * _m.sin(rad), -r1 * _m.cos(rad), r2 * _m.sin(rad), -r2 * _m.cos(rad)))
+    return "".join(out)
+
+
+_WI_TICKS = _wi_ticks()
+_WI_TICKS_COMPACT = _wi_ticks(compact=True)
+
+
+# Letter ring: (centre radius, half-size of the glyph box) in viewBox units. The arrow stays inside
+# min(r - half) at every bearing, so no letter is ever covered (Ed, 30 Nov).
+WI_LABEL_R = {"cardinal": (82.0, 10.0), "intercardinal": (83.0, 6.5)}
+
+
+def _wi_cards() -> str:
+    import math as _m
+    out = []
+    for i, n in enumerate(("N", "NE", "E", "SE", "S", "SW", "W", "NW")):
+        a = _m.radians(i * 45)
+        major = i % 2 == 0
+        r = WI_LABEL_R["cardinal"][0] if major else WI_LABEL_R["intercardinal"][0]
+        x, y = r * _m.sin(a), -r * _m.cos(a)
+        out.append('<text class="wi-cd%s" x="%.1f" y="%.1f">%s</text>' % (
+            "" if major else " wi-cd-i", x, y, n))
+    return "".join(out)
+
+
+_WI_CARDS = _wi_cards()
+
+# Native orientation: arrow tip at the top (north). rotate(arrow_deg) turns it clockwise.
+WI_ARROW = (
+    '<line class="wi-shaft" x1="0" y1="56" x2="0" y2="-38"/>'
+    '<path class="wi-head" d="M0 -70 L17 -34 L0 -42 L-17 -34 Z"/>'
+    '<path class="wi-tail" d="M-10 67 L0 55 L10 67"/>'
+)
+WI_FROM = '<path class="wi-from" d="M0 -92 L-9 -105 L9 -105 Z"/>'  # on the brass rim, outboard of the letters
+
+
+def wi_dial_svg(s: dict, size: str = "hero") -> str:
+    kind = s["kind"]
+    arrow = s.get("arrow_deg")
+    frm = s.get("from_deg")
+    parts = [
+        '<circle class="wi-bezel" r="95"/>',
+        '<circle class="wi-face" r="91"/>',
+        '<g class="wi-ticks">%s</g>' % (_WI_TICKS_COMPACT if size == "compact" else _WI_TICKS),
+    ]
+    if size != "compact":
+        parts.append('<g class="wi-cards">%s</g>' % _WI_CARDS)
+    else:
+        parts.append('<text class="wi-cd wi-cd-n" x="0" y="-74">N</text>')
+    if arrow is not None:
+        parts.append('<g class="wi-arrow" data-arrow-deg="%s" transform="rotate(%s)">%s</g>' % (
+            _fmt_deg(arrow), _fmt_deg(arrow), WI_ARROW))
+    elif s.get("calm"):
+        parts.append('<circle class="wi-calm-ring" r="26"/><text class="wi-mid" y="1">CALM</text>')
+    elif s.get("variable"):
+        parts.append('<circle class="wi-vrb-ring" r="30"/><text class="wi-mid" y="1">VRB</text>')
+    elif kind == "unavailable":
+        parts.append('<text class="wi-mid wi-mid-off" y="1">—</text>')
+    if frm is not None:
+        parts.append('<g class="wi-from-g" data-from-deg="%s" transform="rotate(%s)">%s</g>' % (
+            _fmt_deg(frm), _fmt_deg(frm), WI_FROM))
+    if arrow is not None:
+        parts.append('<circle class="wi-hub" r="7"/>')
+    return (
+        '<svg class="wi-dial" viewBox="-100 -100 200 200" role="img" aria-label="%s" '
+        'focusable="false">%s</svg>' % (html.escape(_wi_aria(s), True), "".join(parts))
+    )
+
+
+def _fmt_deg(v) -> str:
+    v = float(v)
+    return str(int(v)) if v == int(v) else ("%.1f" % v)
+
+
+def _wi_aria(s: dict) -> str:
+    kind = s["kind"]
+    sp, gu = _wi_int(s.get("speed_kt")), _wi_int(s.get("gust_kt"))
+    lab = s.get("label") or WI_LABELS[kind]
+    if kind == "unavailable":
+        return "Wind compass: %s. No reading." % lab
+    bits = ["Wind compass, %s." % lab.lower()]
+    if s.get("calm"):
+        bits.append("Calm.")
+    elif s.get("variable"):
+        bits.append("Direction variable.")
+    elif s.get("from_name"):
+        bits.append("Brass marker on the rim at the %s, where the wind comes from; the arrow points %s, where it is blowing." % (
+            s["from_name"], s.get("blowing_name") or ""))
+    if sp:
+        bits.append("%s knots%s." % (sp, (", gusts %s" % gu) if gu and not s.get("gust_same") else ""))
+    return " ".join(bits)
+
+
+def wi_label_text(lab: str) -> str:
+    """Data labels are upper case ('RELATED STATION', 'FORECAST (valid 6:00 AM ET)'); show sentence case
+    for the words before any parenthetical so the time stays as given."""
+    lab = str(lab or "")
+    head, sep, rest = lab.partition("(")
+    if head.strip() and head.upper() == head:
+        head = head.capitalize()
+    return head + sep + rest
+
+
+def _wi_tag(s: dict) -> str:
+    kind = s["kind"]
+    lab = wi_label_text(s.get("label") or WI_LABELS[kind])
+    age = _num(s.get("age_min"))
+    if kind == "stale" and age is not None and "min" not in lab:
+        lab = "%s · %d min old" % (lab, int(round(age)))
+    return '<span class="wi-tag wi-t-%s"><i aria-hidden="true"></i>%s</span>' % (kind, html.escape(lab, False))
+
+
+def _wi_readings(s: dict, size: str) -> str:
+    kind = s["kind"]
+    sp = _wi_int(s.get("speed_kt"))
+    gu = _wi_int(s.get("gust_kt"))
+    out = []
+    if kind == "unavailable":
+        out.append('<p class="wi-spd wi-spd-off">—</p><p class="wi-gust">Wind reading unavailable</p>')
+        return "".join(out)
+    calm = bool(s.get("calm"))
+    if calm:
+        out.append('<p class="wi-spd wi-spd-calm">Calm%s</p>' % (
+            ('<small> %s kt</small>' % sp) if sp not in ("", "0") else ""))
+    elif sp:
+        out.append('<p class="wi-spd">%s<small>kt</small></p>' % sp)
+    else:
+        out.append('<p class="wi-spd wi-spd-off">—<small>kt</small></p>')
+    if not calm:
+        if s.get("gust_same") and sp:
+            out.append('<p class="wi-gust">Gust %s kt <span>(same as sustained)</span></p>' % sp)
+        elif gu:
+            out.append('<p class="wi-gust">Gust <b>%s</b> kt</p>' % gu)
+        elif size != "compact" and kind != "forecast":
+            out.append('<p class="wi-gust wi-dim">Gust not reported</p>')
+    if s.get("variable"):
+        out.append('<p class="wi-dir">Variable</p>')
+    elif s.get("from_short") and s.get("from_deg") is not None:
+        out.append('<p class="wi-dir">%s <span>%s°</span></p>' % (
+            html.escape(s["from_short"], False), _fmt_deg(round(s["from_deg"]))))
+    if s.get("phrase") and size != "compact" and s.get("arrow_deg") is not None:
+        out.append('<p class="wi-phrase">%s</p>' % html.escape(s["phrase"], False))
+    return "".join(out)
+
+
+def _wi_src(s: dict) -> str:
+    name = str(s.get("station_name") or "")
+    sid = str(s.get("station_id") or "")
+    bits = [b for b in (name, sid if sid and sid not in name else "", s.get("time")) if b]
+    if s.get("kind") == "forecast" and s.get("run_time"):
+        bits.append("run " + wi_clock(s["run_time"]))
+    src = str(s.get("source") or "")
+    line = " · ".join(html.escape(str(b), False) for b in bits)
+    if src and src not in name and not src.startswith("http") and len(src) < 80:
+        line = (line + (" · " if line else "")) + html.escape(str(src), False)
+    return ('<p class="wi-src"><b>Source</b> %s</p>' % line) if line else ""
+
+
+def _wi_strip(strip) -> str:
+    rows = []
+    for h in (strip or [])[:8]:
+        if not isinstance(h, dict):
+            continue
+        sp = _wi_int(h.get("speed_kt"))
+        frm = _num(h.get("from_deg"))
+        t = str(h.get("time") or "")
+        if re.match(r"^\d{4}-\d\d-\d\dT", t):
+            try:
+                t = _hour_lbl(_parse_t(t))
+            except (TypeError, ValueError):
+                pass
+        t = html.escape(t, False)
+        if not t or (not sp and frm is None):
+            continue
+        arr = ""
+        if frm is not None:
+            arr = ('<svg class="wi-sa" viewBox="-10 -10 20 20" aria-hidden="true" focusable="false">'
+                   '<g transform="rotate(%s)"><path d="M0 -9 L6 3 L0 0 L-6 3 Z"/><line x1="0" y1="0" x2="0" y2="8"/></g></svg>'
+                   % _fmt_deg(wi_arrow_deg(frm)))
+        fs = html.escape(str(h.get("from_short") or wi_point(frm)), False)
+        rows.append('<li><span class="wi-st">%s</span>%s<span class="wi-ss">%s</span>'
+                    '<span class="wi-sd">%s</span></li>' % (t, arr, sp or "—", fs))
+    if not rows:
+        return ""
+    return ('<div class="wi-strip" role="group" aria-label="NWS hourly wind forecast, knots">'
+            '<p class="wi-strip-h">NWS hourly · kt <span class="wi-tag wi-t-forecast"><i aria-hidden="true"></i>Forecast</span></p>'
+            '<ol>%s</ol></div>' % "".join(rows))
+
+
+def _wi_harbor(h) -> str:
+    if not isinstance(h, dict) or not h:
+        return ""
+    s = wi_normalize(h)
+    return (
+        '<div class="wi-harbor" role="group" aria-label="Harbor wind, a separate station">'
+        '<div class="wi-hb-dial">%s</div><div class="wi-hb-read"><p class="wi-hb-h">Harbor wind %s</p>'
+        '<p class="wi-hb-v">%s</p>%s</div></div>'
+    ) % (
+        wi_dial_svg(s, "compact"),
+        _wi_tag(s),
+        _wi_hb_value(s),
+        _wi_src(s),
+    )
+
+
+def _wi_hb_value(s: dict) -> str:
+    if s["kind"] == "unavailable":
+        return "Unavailable"
+    if s.get("calm"):
+        return "Calm"
+    sp, gu = _wi_int(s.get("speed_kt")), _wi_int(s.get("gust_kt"))
+    d = "Variable" if s.get("variable") else (s.get("from_short") or "")
+    v = ("%s %s kt" % (d, sp)).strip() if sp else (d or "—")
+    if gu and not s.get("gust_same"):
+        v += " · gust %s" % gu
+    return html.escape(v, False)
+
+
+def render_wind_instrument(state, harbor=None, strip=None, size: str = "hero",
+                           title: str = "Wind", note: str = "") -> str:
+    """Concept B Signature Wind Instrument. size: 'hero' (side by side where width
+    permits, stacked below 300 px) or 'compact'."""
+    s = wi_normalize(state)
+    size = "compact" if size == "compact" else "hero"
+    note = note or s.get("note") or ""
+    note_html = ('<p class="wi-note">%s</p>' % html.escape(note, False)) if note else ""
+    return (
+        '<div class="wi wi--%s wi--%s%s" data-wi-kind="%s">'
+        '<div class="wi-head"><h3 class="wi-title">%s</h3>%s</div>'
+        '<div class="wi-body"><div class="wi-dialbox">%s'
+        '<p class="wi-key" aria-hidden="true"><i class="wi-k-from"></i>From <i class="wi-k-to"></i>Blowing to</p></div>'
+        '<div class="wi-read">%s</div></div>%s%s%s%s</div>'
+    ) % (
+        size, s["kind"], (" wi--is-calm" if s.get("calm") else "") + (" wi--is-variable" if s.get("variable") else ""),
+        s["kind"], html.escape(title, False), _wi_tag(s),
+        wi_dial_svg(s, size), _wi_readings(s, size),
+        _wi_src(s), note_html, _wi_strip(strip), _wi_harbor(harbor),
+    )
+
+
+# --- Adapters from existing helm markup/data (stubs until the Data state dict lands) ---
+
+_WI_DIR_RE = re.compile(r'<span class="dir">\s*(?:from\s+)?([^<]*?)\s*</span>', re.I)
+
+
+def wi_state_from_dial(block: str, fresh: bool = False) -> tuple[dict, str]:
+    """Adapter: existing homepage dial-wrap markup -> state dict, plus any model note."""
+    kind = _kind_from(block, "Forecast" if fresh else "Observed").lower()
+    if 'aria-label="Wind, unavailable"' in block or 'dial-read off' in block:
+        kind = "unavailable"
+    rot = re.search(r'<g transform="rotate\(([-\d.]+) 80 80\)">', block)
+    big = re.search(r'<span class="big">\s*([\d.]+)\s*<small>', block)
+    gust = re.search(r'GUST <b>([\d.]+)</b>', block)
+    dm = _WI_DIR_RE.search(block)
+    dtxt = (dm.group(1) if dm else "").strip()
+    src = re.search(r'<p class="src">([\s\S]*?)</p>', block)
+    sub = re.search(r'<p class="sub">([\s\S]*?)</p>', block)
+    st = {"kind": kind}
+    if big:
+        st["speed_kt"] = float(big.group(1))
+    if gust:
+        st["gust_kt"] = float(gust.group(1))
+    if dtxt.lower() == "calm" or ('class="dial-read"' in block and dtxt.lower() == "calm"):
+        st["kind"] = "calm"
+    elif dtxt.upper() in ("VRB", "VARIABLE"):
+        st["kind"] = "variable"
+    elif rot and kind != "unavailable":
+        st["from_deg"] = float(rot.group(1)) % 360  # dial_html rotates to the FROM bearing
+    if src:
+        st["station_name"] = html.unescape(re.sub(r"<[^>]+>", "", src.group(1))).strip()
+    if kind == "forecast":
+        st["label"] = "Forecast · model" if "GFS" in (st.get("station_name") or "") else "Forecast"
+    note = html.unescape(re.sub(r"<[^>]+>", "", sub.group(1))).strip() if sub else ""
+    return st, note
+
+
+_WI_HARBOR_RE = re.compile(
+    r'<div class="led"><span class="lk">HARBOR WIND\s*<i class="k ([a-z]+)">([^<]*)</i></span>'
+    r'<b>([^<]*)</b><span class="ls">([^<]*)</span></div>'
+)
+
+
+def wi_harbor_from_ledger(ledger: str) -> tuple[dict | None, str]:
+    """Adapter: the ledger's HARBOR WIND row -> harbor state, and the ledger without it."""
+    m = _WI_HARBOR_RE.search(ledger or "")
+    if not m:
+        return None, ledger
+    k, val, ls = m.group(1), html.unescape(m.group(3)).strip(), html.unescape(m.group(4)).strip()
+    st = {"kind": {"obs": "observed", "fcst": "forecast", "off": "unavailable", "stale": "stale"}.get(k, "observed")}
+    vm = re.match(r"^(Calm|VRB|[NESW]{1,3})?\s*([\d.]+)?\s*kt?\s*(?:G\s*([\d.]+))?", val, re.I)
+    if val.lower().startswith("calm"):
+        st["kind"] = "calm"
+    elif vm and vm.group(2):
+        st["speed_kt"] = float(vm.group(2))
+        if vm.group(3):
+            st["gust_kt"] = float(vm.group(3))
+        d = (vm.group(1) or "").upper()
+        if d == "VRB":
+            st["kind"] = "variable"
+        elif d in DIRS:
+            st["from_deg"] = DIRS[d]
+    elif st["kind"] != "unavailable":
+        st["kind"] = "unavailable"
+    parts = [p.strip() for p in ls.split("·")]
+    if parts:
+        st["time"] = parts[-1] if re.search(r"\d:\d\d", parts[-1]) else ""
+        st["station_name"] = " · ".join(parts[:-1] if st["time"] else parts)
+    return st, ledger[: m.start()] + ledger[m.end():]
+
+
+def wi_state_from_byl(card) -> dict:
+    """Adapter: BYL cards.wind_obs -> state dict."""
+    c = card if isinstance(card, dict) else {}
+    kind = {"obs": "observed", "rel": "related", "fcst": "forecast", "stale": "stale",
+            "un": "unavailable", "unav": "unavailable"}.get(str(c.get("kind") or ""), "observed")
+    st = {"kind": kind, "label": c.get("tag") or None}
+    if _num(c.get("kt")) is not None:
+        st["speed_kt"] = _num(c.get("kt"))
+    if _num(c.get("gust_kt")) is not None:
+        st["gust_kt"] = _num(c.get("gust_kt"))
+    if c.get("calm"):
+        st["kind"] = "calm"
+        st["label"] = None
+    elif str(c.get("dir") or "").upper() in ("VRB", "VARIABLE"):
+        st["kind"] = "variable"
+        st["label"] = None
+    elif _num(c.get("deg")) is not None:
+        st["from_deg"] = _num(c.get("deg"))
+    if st.get("speed_kt") is None and st["kind"] not in ("calm",):
+        st["kind"], st["label"] = "unavailable", None
+    st["station_name"] = c.get("source") or ""
+    st["time"] = c.get("when") or ""
+    return st
+
+
+def wi_strip_from_hourly(hourly, limit: int = 8) -> list[dict]:
+    """Adapter: BYL forecast hourly (mph) -> strip rows in knots. Missing stays missing."""
+    out = []
+    for h in hourly or []:
+        if not isinstance(h, dict) or not h.get("t"):
+            continue
+        try:
+            dt = _parse_t(h["t"])
+        except (TypeError, ValueError):
+            continue
+        mph = _num(h.get("mph"))
+        d = str(h.get("dir") or "").upper()
+        out.append({"time": _hour_lbl(dt), "speed_kt": None if mph is None else round(mph / 1.15078),
+                    "from_deg": DIRS.get(d), "from_short": d if d in DIRS else ""})
+        if len(out) >= limit:
+            break
+    return out
+
+
+def wi_byl_fragment(card, hourly=None) -> str:
+    try:
+        import wind_instrument
+        from datetime import timezone
+        now = datetime.now(timezone.utc)
+        st = wind_instrument.from_byl_card(card, now=now)
+        strip = wind_instrument.hourly_strip(hourly or [], now=now, hours=8)
+    except Exception:  # fallback adapter
+        st, strip = wi_state_from_byl(card), wi_strip_from_hourly(hourly)
+    inner = render_wind_instrument(st, strip=strip, size="hero", title="Wind now")
+    return '<section class="card slot s-wind wi-card" data-card="wind_obs">%s</section>' % inner
+
+
+def wi_byl_alerts(fragment: str, card) -> str:
+    """Compact official banner: add the visible timing line beside the official title."""
+    if not fragment or not isinstance(card, dict):
+        return fragment
+    items = [a for a in (card.get("alerts") or []) if isinstance(a, dict)]
+    if not items or 'class="wi-when"' in fragment:
+        return fragment
+    a = items[0]
+    bits = ["In effect"]
+    try:
+        if a.get("ends"):
+            bits.append("until " + _parse_t(a["ends"]).strftime("%-I:%M %p ET"))
+    except (TypeError, ValueError):
+        pass
+    if a.get("severity"):
+        bits.append("Severity: %s" % a["severity"])
+    line = '<p class="wi-when">%s</p>' % html.escape(" · ".join(bits), False)
+    i = fragment.find("</h3>")
+    if i < 0:
+        return fragment
+    return fragment[: i + 5] + line + fragment[i + 5:]
+# ===== END wind-instrument block =====
