@@ -2500,7 +2500,7 @@ def sh3_restore_feedback_chip(text: str) -> str:
     """Preservation fix: public / ends the viewers block with a Feedback chip (signature_helm gates / _swap_gates).
     The earlier preview tools rebuild dropped it with the gates. Restore it at the same place, once, and only
     when the page carries the feedback dialog it opens."""
-    if "fb-chip" in text or 'id="fb-dlg"' not in text:
+    if 'class="fb-open fb-chip"' in text or 'id="fb-dlg"' not in text:   # (".fb-chip" also appears in page CSS)
         return text
     anchor = '<h2 id="gates-h" class="vh">Wind and Radar Viewers</h2>'
     i = text.find(anchor)
