@@ -112,6 +112,9 @@
     if (r.status === "unavailable") return '<span class="chip-off">Not reporting</span>';
     return "";
   }
+  function periodTxt(p) {   // Ed t633u D3: the source's precision (10.5 s), never an invented decimal (11 s)
+    return Math.abs(p - Math.round(p)) < 0.05 ? String(Math.round(p)) : p.toFixed(1);
+  }
   function qualityChip(r) {   // Ed t633u D1: observation quality, separate from freshness and source type
     return r && r.quality && r.quality.status === "questionable" ? '<span class="chip-stale" title="Shown exactly as reported">Questionable reading</span>' : "";
   }
@@ -419,7 +422,7 @@
         ? '<div class="big-read"><span class="big-num num-off">—</span></div><div class="big-label">Swell data unavailable for this area right now</div>'
         : '<div class="swell-top"><div><div class="big-read"><span class="big-num">' + numSpan("swh", sw, 1) + '</span><span class="big-unit">ft</span></div>' +
           '<div class="big-label">Swell height</div></div>' +
-          '<dl class="readouts stack"><div><dt>Swell period</dt><dd>' + (isNum(v.periodS) ? fmt(v.periodS, 1) + " s" : "—") + "</dd></div>" +
+          '<dl class="readouts stack"><div><dt>Swell period</dt><dd>' + (isNum(v.periodS) ? periodTxt(v.periodS) + " s" : "—") + "</dd></div>" +
           "<div><dt>Swell direction</dt><dd>" + (v.dirCompass ? dirArrow(COMPASS_DEG[v.dirCompass]) + "from " + esc(v.dirCompass) : "—") + "</dd></div></dl></div>" +
           '<div class="energy-wrap">' + bar("Swell", sw, v.periodS, v.dirCompass, "is-swell") + bar("Wind sea", ww, v.windWavePeriodS, v.windWaveDirCompass, "is-wind") + "</div>") +
       '<div class="inst-foot">' + srcCaption(r, { label: (r && r.station ? r.station.name + " spectrum" : ""), note: "NDBC splits the buoy's measured wave spectrum into swell and wind sea. Direction is reported as a compass point only. Converted from meters." }) + "</div>";

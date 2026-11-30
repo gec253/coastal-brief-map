@@ -99,6 +99,13 @@ def _esc(s, quote: bool = False) -> str:
 
 
 _num = homepage_boot._is_num
+def period_s(v) -> str:
+    """Swell period as the source gives it (Ed t633u D3): 10.5 stays 10.5; a whole-second value stays whole.
+    Never adds a decimal the source did not supply."""
+    f = float(v)
+    return "%d" % round(f) if abs(f - round(f)) < 0.05 else ("%.1f" % f)
+
+
 _r0 = homepage_boot._round0
 _fmt = homepage_boot._fmt
 et_time = homepage_boot.et_time
@@ -182,7 +189,7 @@ def _swell_tile(r) -> dict:
         return _tile(id="swell", name="Swell", state="off", off=SWELL_OFF, src=_station(r))
     bits = []
     if _num(v.get("periodS")):
-        bits.append("%s s" % _r0(v["periodS"]))
+        bits.append("%s s" % period_s(v["periodS"]))
     if v.get("dirCompass"):
         bits.append("from " + v["dirCompass"])
     return _tile(id="swell", name="Swell", state=st, num=_fmt(v["heightFt"], 1), unit="ft",

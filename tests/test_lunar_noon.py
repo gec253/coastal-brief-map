@@ -82,9 +82,9 @@ class HistoricalBriefs(unittest.TestCase):
 
 class SwellPrecision(unittest.TestCase):
     def test_dashboard_keeps_source_decimal(self):
-        # The dashboards already show a source's 10.5 s (one decimal). The homepage tile (sprint_home.py) and the
-        # brief swell line are held by other guards (test_signature_helm_preview.Frozen, test_launch_audit_1119.SwellRow).
-        self.assertIn('fmt(v.periodS, 1) + " s"', (ROOT / "dashboard.js").read_text())
+        # The dashboards show a source's 10.5 s (one decimal) through periodTxt (Ed t633u D3), which never invents
+        # a decimal for whole values. Behaviour is covered by tests/test_swell_precision.py.
+        self.assertIn('periodTxt(v.periodS) + " s"', (ROOT / "dashboard.js").read_text())
 
 if __name__ == "__main__":
     unittest.main()

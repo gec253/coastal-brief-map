@@ -66,6 +66,13 @@ class BriefInvalid(RuntimeError):
         self.errors = list(errors)
 
 
+
+def period_s(v) -> str:
+    """Swell period as the source gives it (Ed t633u D3; same rule as sprint_home.period_s): 10.5 stays 10.5; a whole-second value stays whole.
+    Never adds a decimal the source did not supply."""
+    f = float(v)
+    return "%d" % round(f) if abs(f - round(f)) < 0.05 else ("%.1f" % f)
+
 def auto_until() -> str:
     v = (os.environ.get("MORNING_BRIEF_AUTO_UNTIL") or "").strip()
     return v if re.fullmatch(r"\d{4}-\d{2}-\d{2}", v) else AUTO_PUBLISH_UNTIL
@@ -345,7 +352,7 @@ def build_salt(rid: str, now: datetime) -> dict:
     if ok("swell"):
         swr = _swell_at_seas_time(R)
         sw = swr["values"]; fr("Swell", swr)
-        line = "%.1f ft at %.0f s from the %s (split from the buoy spectrum" % (sw["heightFt"], sw["periodS"], sw["dirCompass"])
+        line = "%.1f ft at %s s from the %s (split from the buoy spectrum" % (sw["heightFt"], period_s(sw["periodS"]), sw["dirCompass"])
         if swr.get("time") and (not ok("seas") or swr.get("time") != R["seas"].get("time")):
             line += ", observed %s" % _t(swr["time"])  # different row than the seas: give its own time
         items.append(("Swell", line + ")."))

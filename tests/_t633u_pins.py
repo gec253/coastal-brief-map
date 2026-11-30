@@ -51,7 +51,45 @@ APPROVED = {'dashboard.js': [('G3-D1',
                    '        wSub, wr) +\n'
                    '      cell("i-seas", "Seas", isNum(se.heightFt) ? fmt(se.heightFt, 1) + " ft" : "—",\n'
                    '        isNum(se.dominantPeriodS) ? Math.round(se.dominantPeriodS) + " s" + (se.meanDirCompass ? '
-                   '" · " + se.meanDirCompass : "") : "observed", R.seas) +\n')],
+                   '" · " + se.meanDirCompass : "") : "observed", R.seas) +\n'),
+                  ('G4-D3swell',
+                   '    return "";\n'
+                   '  }\n'
+                   "  function periodTxt(p) {   // Ed t633u D3: the source's precision (10.5 s), never an invented "
+                   'decimal (11 s)\n'
+                   '    return Math.abs(p - Math.round(p)) < 0.05 ? String(Math.round(p)) : p.toFixed(1);\n'
+                   '  }\n'
+                   '  function qualityChip(r) {   // Ed t633u D1: observation quality, separate from freshness and '
+                   'source type\n'
+                   '    return r && r.quality && r.quality.status === "questionable" ? \'<span class="chip-stale" '
+                   'title="Shown exactly as reported">Questionable reading</span>\' : "";\n',
+                   '    return "";\n'
+                   '  }\n'
+                   '  function qualityChip(r) {   // Ed t633u D1: observation quality, separate from freshness and '
+                   'source type\n'
+                   '    return r && r.quality && r.quality.status === "questionable" ? \'<span class="chip-stale" '
+                   'title="Shown exactly as reported">Questionable reading</span>\' : "";\n'),
+                  ('G4-D3swell',
+                   '        : \'<div class="swell-top"><div><div class="big-read"><span class="big-num">\' + '
+                   'numSpan("swh", sw, 1) + \'</span><span class="big-unit">ft</span></div>\' +\n'
+                   '          \'<div class="big-label">Swell height</div></div>\' +\n'
+                   '          \'<dl class="readouts stack"><div><dt>Swell period</dt><dd>\' + (isNum(v.periodS) ? '
+                   'periodTxt(v.periodS) + " s" : "—") + "</dd></div>" +\n'
+                   '          "<div><dt>Swell direction</dt><dd>" + (v.dirCompass ? '
+                   'dirArrow(COMPASS_DEG[v.dirCompass]) + "from " + esc(v.dirCompass) : "—") + '
+                   '"</dd></div></dl></div>" +\n'
+                   '          \'<div class="energy-wrap">\' + bar("Swell", sw, v.periodS, v.dirCompass, "is-swell") '
+                   '+ bar("Wind sea", ww, v.windWavePeriodS, v.windWaveDirCompass, "is-wind") + "</div>") +\n',
+                   '        : \'<div class="swell-top"><div><div class="big-read"><span class="big-num">\' + '
+                   'numSpan("swh", sw, 1) + \'</span><span class="big-unit">ft</span></div>\' +\n'
+                   '          \'<div class="big-label">Swell height</div></div>\' +\n'
+                   '          \'<dl class="readouts stack"><div><dt>Swell period</dt><dd>\' + (isNum(v.periodS) ? '
+                   'fmt(v.periodS, 1) + " s" : "—") + "</dd></div>" +\n'
+                   '          "<div><dt>Swell direction</dt><dd>" + (v.dirCompass ? '
+                   'dirArrow(COMPASS_DEG[v.dirCompass]) + "from " + esc(v.dirCompass) : "—") + '
+                   '"</dd></div></dl></div>" +\n'
+                   '          \'<div class="energy-wrap">\' + bar("Swell", sw, v.periodS, v.dirCompass, "is-swell") '
+                   '+ bar("Wind sea", ww, v.windWavePeriodS, v.windWaveDirCompass, "is-wind") + "</div>") +\n')],
  'homepage_boot.py': [('G3-D1',
                        '\nimport conditions\nimport wind_quality\n\nET = ZoneInfo("America/New_York")\n',
                        '\nimport conditions\n\nET = ZoneInfo("America/New_York")\n'),
@@ -132,7 +170,32 @@ APPROVED = {'dashboard.js': [('G3-D1',
                      '        chip = ""  # loading slot: do not imply an Observed value\n'
                      '    if t.get("badge"):\n'
                      '        chip += (\'<span class="t-chip c-stale" title="Primary offshore source is not usable; '
-                     'coastal backup shown">%s</span>\'\n')],
+                     'coastal backup shown">%s</span>\'\n'),
+                    ('G4-D3swell',
+                     '\n'
+                     '_num = homepage_boot._is_num\n'
+                     'def period_s(v) -> str:\n'
+                     '    """Swell period as the source gives it (Ed t633u D3): 10.5 stays 10.5; a whole-second '
+                     'value stays whole.\n'
+                     '    Never adds a decimal the source did not supply."""\n'
+                     '    f = float(v)\n'
+                     '    return "%d" % round(f) if abs(f - round(f)) < 0.05 else ("%.1f" % f)\n'
+                     '\n'
+                     '\n'
+                     '_r0 = homepage_boot._round0\n'
+                     '_fmt = homepage_boot._fmt\n',
+                     '\n_num = homepage_boot._is_num\n_r0 = homepage_boot._round0\n_fmt = homepage_boot._fmt\n'),
+                    ('G4-D3swell',
+                     '    bits = []\n'
+                     '    if _num(v.get("periodS")):\n'
+                     '        bits.append("%s s" % period_s(v["periodS"]))\n'
+                     '    if v.get("dirCompass"):\n'
+                     '        bits.append("from " + v["dirCompass"])\n',
+                     '    bits = []\n'
+                     '    if _num(v.get("periodS")):\n'
+                     '        bits.append("%s s" % _r0(v["periodS"]))\n'
+                     '    if v.get("dirCompass"):\n'
+                     '        bits.append("from " + v["dirCompass"])\n')],
  'wind-viewer.js': [('G3-D1',
                      '      if (w.dirDeg != null) num += " from " + (w.dirCompass || M.compass(w.dirDeg)) + " (" + '
                      'Math.round(w.dirDeg) + "°)";\n'

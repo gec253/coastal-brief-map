@@ -301,6 +301,8 @@ class Budget(unittest.TestCase):
             "wind_quality.py", "sprint_home.py", "homepage_boot.py", "dashboard.js", "wind-viewer.js",
             "tests/_t633u_pins.py", "tests/test_wind_quality.py", "docs/WIND_QUALITY.md",
             "tests/test_whats_biting_preview.py", "tests/test_radar_preview_1127.py", "tests/test_wind_phase_a_preview.py",
+            # Group D3 (swell precision):
+            "tests/test_launch_audit_1119.py", "tests/test_swell_precision.py", "docs/SWELL_PRECISION.md",
         }
         self.assertLessEqual(changed, authorized, changed - authorized)
 
