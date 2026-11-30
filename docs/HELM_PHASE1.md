@@ -127,3 +127,18 @@ on the preview homepage. Before You Launch pages in this preview keep the
 Phase 2 wind tape and are not redesigned in this phase.
 
 No new application files were added.
+
+## Concept B Signature Wind Instrument, Phase 1 (Ed t617u, 30 Nov 2026, preview only)
+
+- Renderer: `render_wind_instrument(state, harbor=None, strip=None, size='hero'|'compact')` in the
+  delimited "wind-instrument block" at the end of `helm_phase1.py`; CSS under `.wi*` in `chrome.css`.
+- States come from `wind_instrument.py` (Data): `region_states` (salt home), `from_gfs` (Falls Lake),
+  `from_byl_card` + `hourly_strip` (BYL). The same payload/grid is passed to `signature_helm.page`, so no
+  extra upstream requests. Markup adapters (`wi_state_from_dial`, `wi_harbor_from_ledger`) are fallbacks only.
+- True circle (`aspect-ratio:1/1`, viewBox 200x200), 8 labelled cardinal/intercardinal marks, downwind arrow
+  rotated by `(from_deg+180)%360` (always derived from from_deg), brass FROM marker on the rim at from_deg.
+- Calm / variable / unavailable: no arrow. Variable keeps its speed; calm is never "Unavailable"; missing is
+  never zero. Hourly strip only when NWS hourly rows exist. Harbor wind is a separate inset (the ledger row moves).
+- Layout: side by side from 300 px container width (375/390/430 phones), stacked below.
+- BYL: wind_obs fragment and a visible timing line on the official alert ("In effect · until … · Severity").
+- Dark theme: homepage `.haz` banner fill restored (chrome's text-colour `--haz` had washed out white text).
