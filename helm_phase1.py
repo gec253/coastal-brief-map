@@ -1547,11 +1547,17 @@ _WI_8 = ("North", "Northeast", "East", "Southeast", "South", "Southwest", "West"
 
 
 def wi_name8(deg) -> str:
-    """8-point name in words (Data contract: 45-degree sectors centred on each point)."""
+    """8-point name in words (45-degree sectors centred on each point). Not used in the phrase."""
     d = _num(deg)
     if d is None:
         return ""
     return _WI_8[int(((d % 360) + 22.5) // 45) % 8]
+
+
+def wi_name16(deg) -> str:
+    """16-point name in words, same sectors as wi_point / conditions.compass."""
+    p = wi_point(deg)
+    return _WI_NAMES.get(p, "") if p else ""
 
 
 def wi_clock(v) -> str:
@@ -1608,12 +1614,14 @@ def wi_normalize(state) -> dict:
         arrow = wi_arrow_deg(frm)
     else:
         arrow = None
-    from_name = (s.get("from_name") or wi_name8(frm)) if frm is not None else ""
-    blowing = (s.get("blowing_name") or wi_name8(arrow)) if arrow is not None else ""
+    # Always derive 16-point names from the bearing so the phrase matches the abbreviation
+    # (never "WSW 240°" beside "From the Southwest" or "From the West").
+    from_name = wi_name16(frm) if frm is not None else ""
+    blowing = wi_name16(arrow) if arrow is not None else ""
     phrase = s.get("phrase") or ""
-    if not phrase and arrow is not None and from_name and blowing:
+    if arrow is not None and from_name and blowing:
         phrase = "From the %s · Blowing %s" % (from_name, blowing)
-    if not phrase:
+    elif not phrase:
         phrase = "Calm" if calm else ("Variable direction" if variable else "")
     if kind == "forecast" and s.get("valid_time") and not s.get("time"):
         s["time"] = "valid " + wi_clock(s["valid_time"])
@@ -1786,7 +1794,14 @@ def _wi_readings(s: dict, size: str) -> str:
         out.append('<p class="wi-dir">%s <span>%s°</span></p>' % (
             html.escape(s["from_short"], False), _fmt_deg(round(s["from_deg"]))))
     if s.get("phrase") and size != "compact" and s.get("arrow_deg") is not None:
-        out.append('<p class="wi-phrase">%s</p>' % html.escape(s["phrase"], False))
+        # Wrap at the middot on a narrow readings column so a 16-point phrase does not overflow.
+        ph = s["phrase"]
+        if " · " in ph:
+            a, b = ph.split(" · ", 1)
+            ph_html = '%s<span class="wi-ph-sep"> · </span>%s' % (html.escape(a, False), html.escape(b, False))
+        else:
+            ph_html = html.escape(ph, False)
+        out.append('<p class="wi-phrase">%s</p>' % ph_html)
     return "".join(out)
 
 

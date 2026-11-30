@@ -22,12 +22,13 @@ Kind precedence (first match wins), so a label never hides what kind of number i
 A calm or variable forecast stays FORECAST and a calm reading at a related station stays RELATED STATION;
 the calm / variable booleans and the phrase still say "Calm" / "Variable direction".
 
-Direction naming: phrases use the 8-point compass in words (North, Northeast, East, ... Northwest), e.g.
-"From the South · Blowing North", because whole words read clearly on the instrument and match the
-contract examples. Each sector is 45 degrees centred on its point (South = 157.5 to < 202.5), so 22 is
-North, 170 and 190 are South, 337 is Northwest. blowing_name is the 8-point name of arrow_deg =
-(from_deg + 180) % 360, so it is always the exact opposite sector. from_short keeps the site's existing
-16-point abbreviation (conditions.compass: NNE, SSW, ...) for compact labels and the hourly strip.
+Direction naming: the phrase, from_name and blowing_name use the same 16-point sectors as
+from_short (conditions.compass), so a fisherman never sees "WSW 240°" beside "From the Southwest".
+Examples: 240 is "From the West-Southwest · Blowing East-Northeast"; 180 is "From the South ·
+Blowing North"; 22 is "From the North-Northeast · Blowing South-Southwest"; 337 is
+"From the North-Northwest · Blowing South-Southeast". Compound points are hyphenated
+(West-Southwest). blowing_name is the 16-point name of arrow_deg = (from_deg + 180) % 360.
+name8 remains available for 8-point sectors (45 degrees, centred) but is not used in the phrase.
 
 Calm: the source says calm, or the speed rounds to 0 kt (< 0.5 kt; same cut as the GFS tile). Calm has no
 direction and no arrow (0 degrees is not treated as North). Variable: a valid speed with no direction (or a
@@ -52,6 +53,12 @@ CALM_KT = 0.5
 
 NAMES8 = ["North", "Northeast", "East", "Southeast", "South", "Southwest", "West", "Northwest"]
 COMPASS16 = conditions.COMPASS16
+NAMES16 = {
+    "N": "North", "NNE": "North-Northeast", "NE": "Northeast", "ENE": "East-Northeast",
+    "E": "East", "ESE": "East-Southeast", "SE": "Southeast", "SSE": "South-Southeast",
+    "S": "South", "SSW": "South-Southwest", "SW": "Southwest", "WSW": "West-Southwest",
+    "W": "West", "WNW": "West-Northwest", "NW": "Northwest", "NNW": "North-Northwest",
+}
 LABELS = {"observed": "OBSERVED", "related": "RELATED STATION", "stale": "STALE", "calm": "CALM",
           "variable": "VARIABLE", "unavailable": "UNAVAILABLE", "forecast": "FORECAST"}
 MISSING_NOTE = "Wind not reporting. Conditions are unknown; missing data is not a sign of safe conditions."
@@ -67,6 +74,12 @@ def name8(deg) -> str | None:
 def short16(deg) -> str | None:
     """16-point abbreviation (same as conditions.compass)."""
     return conditions.compass(deg)
+
+
+def name16(deg) -> str | None:
+    """16-point name in words, using the same sectors as short16 / conditions.compass."""
+    s = short16(deg)
+    return NAMES16.get(s) if s else None
 
 
 def _dt(t):
@@ -142,8 +155,8 @@ def wind_state(*, basis: str = "observed", speed_kt=None, gust_kt=None, from_deg
     else:
         d = d % 360
         arrow = (d + 180) % 360
-        out.update(from_deg=round(d), from_name=name8(d), from_short=short16(d),
-                   blowing_name=name8(arrow), arrow_deg=round(arrow))
+        out.update(from_deg=round(d), from_name=name16(d), from_short=short16(d),
+                   blowing_name=name16(arrow), arrow_deg=round(arrow))
         out["phrase"] = "From the %s · Blowing %s" % (out["from_name"], out["blowing_name"])
 
     stale = status == "stale" or (basis != "forecast" and age is not None and stale_after_min is not None

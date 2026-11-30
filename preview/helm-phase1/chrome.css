@@ -468,7 +468,9 @@ html[data-theme="dark"] .wi,html.dark .wi{--wi-face1:#123651;--wi-face2:#081F2E;
 .wi-dim{font-size:15px}
 .wi-dir{font:700 30px/1.1 "Barlow Condensed",sans-serif;color:var(--ink);margin-top:6px!important;letter-spacing:.02em}
 .wi-dir span{font-size:20px;font-weight:600;color:var(--ink2)}
-.wi-phrase{font:600 14.5px/1.3 "Source Sans 3",sans-serif;color:var(--carolina);margin-top:4px!important}
+.wi-phrase{font:600 14.5px/1.35 "Source Sans 3",sans-serif;color:var(--carolina);margin-top:4px!important;max-width:100%;overflow-wrap:break-word;hyphens:manual}
+/* Stack the two clauses on a narrow side-by-side readings column (375 px phones). */
+@container (max-width:420px){.wi--hero .wi-ph-sep{display:block;font-size:0;line-height:0}}
 .wi-key{display:flex;justify-content:center;gap:4px 10px;margin:6px 0 0;font:600 11.5px/1 "Source Sans 3",sans-serif;color:var(--ink2);align-items:center}
 .wi-k-from{display:inline-block;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:8px solid var(--brass);margin-right:3px}
 .wi-k-to{display:inline-block;width:14px;height:3px;background:var(--wi-arrow);position:relative;margin:0 6px 0 4px}
