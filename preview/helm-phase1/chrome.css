@@ -708,3 +708,43 @@ html[data-helm-p3="home"] .hp2-lane-water b::before{content:"";display:inline-bl
   html[data-helm-p3="home"] .sh3-panel-fresh .sh3-tools{grid-column:1/-1;grid-row:3}
   html[data-helm-p3="home"] .sh3-panel-fresh>.hp3-ribbon{grid-column:1/-1;grid-row:4}
 }
+
+/* -------------------------------------------------------------------------
+   Signature Helm Phase 3.1 (Ed t629u). Preview only. Layout refinements; the
+   Concept B instrument's size, geometry and states are unchanged.
+   ------------------------------------------------------------------------- */
+
+/* D1 Saltwater tablet 768-1199: the tools row sat between the wind and the other instruments in source
+   order, so auto-placement pushed seas/tide/water below it and left two empty cells. Pin the instruments
+   back beside the wind (as in Phase 2) and give the tools row its own full-width row underneath. */
+@media (min-width:768px){
+  html[data-helm-p3="home"] .hp3-zones.salt>.hp3-seas{grid-row:1}
+  html[data-helm-p3="home"] .hp3-zones.salt>.hp3-tide{grid-row:2}
+  html[data-helm-p3="home"] .hp3-zones.salt>.hp3-water{grid-row:3}
+  html[data-helm-p3="home"] .hp3-zones.salt>.sh3-tools{grid-row:4}
+}
+@media (min-width:1200px){
+  html[data-helm-p3="home"] .hp3-zones.salt>.hp3-seas{grid-row:1/span 2}
+  html[data-helm-p3="home"] .hp3-zones.salt>.hp3-tide{grid-row:1}
+  html[data-helm-p3="home"] .hp3-zones.salt>.hp3-water{grid-row:2}
+  html[data-helm-p3="home"] .hp3-zones.salt>.sh3-tools{grid-row:3}
+}
+
+/* D2 Phones: all six tools visible without sideways scrolling. Find a Ramp and Before You Launch stay
+   the two larger primary chips; the other four sit in one 4-up row of icon-over-label tiles (>= 44 px). */
+@media (max-width:767px){
+  html[data-helm-p3="home"] .sh3-tools{padding:10px 0 12px}
+  html[data-helm-p3="home"] .sh3-tools-in{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 6px;
+    overflow:visible;padding:2px 14px;-webkit-mask-image:none;mask-image:none;scroll-snap-type:none}
+  html[data-helm-p3="home"] .sh3-tools .hp3-qcard{min-width:0;scroll-snap-align:none}
+  html[data-helm-p3="home"] .sh3-tools .hp3-qcard:nth-child(-n+2){grid-column:span 2;min-height:48px;padding:4px 10px 4px 5px;gap:7px}
+  html[data-helm-p3="home"] .sh3-tools .hp3-qcard:nth-child(-n+2) .sh3-chip-t{font-size:14.5px;letter-spacing:.05em;white-space:normal;line-height:1.05}
+  html[data-helm-p3="home"] .sh3-tools .hp3-qcard:nth-child(n+3){flex-direction:column;justify-content:center;gap:3px;min-height:58px;
+    padding:5px 2px 6px;border-radius:14px;text-align:center}
+  html[data-helm-p3="home"] .sh3-tools .hp3-qcard:nth-child(n+3) .hp3-ico{width:28px;height:28px;padding:5px}
+  html[data-helm-p3="home"] .sh3-tools .hp3-qcard:nth-child(n+3) .sh3-chip-t{font-size:12.5px;letter-spacing:.05em;white-space:normal;line-height:1.05}
+  /* Neuse has no gauge destination in its tools section (five chips): three even tiles, no empty cell. */
+  html[data-helm-p3="home"] .sh3-tools-in:has(>.hp3-qcard:nth-child(5):last-child){grid-template-columns:repeat(6,minmax(0,1fr))}
+  html[data-helm-p3="home"] .sh3-tools-in:has(>.hp3-qcard:nth-child(5):last-child)>.hp3-qcard:nth-child(-n+2){grid-column:span 3}
+  html[data-helm-p3="home"] .sh3-tools-in:has(>.hp3-qcard:nth-child(5):last-child)>.hp3-qcard:nth-child(n+3){grid-column:span 2}
+}
