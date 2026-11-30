@@ -198,3 +198,21 @@ Code lives in the delimited "Phase 3 block" of `helm_phase1.py` (`sh3_home`, `sh
 - **Feedback chip.** The public `/` Feedback chip (`p.fbrow`), which the t609u rebuild had dropped, is restored after the viewers block or the showcase.
 - **Audit.** `PRESERVATION-AUDIT.md` (repo root, untracked working file) holds the 52-item individual audit: 52/52 PASS.
 - **Rollback order:** 417ecf4, then 6224634, then 253c96b.
+
+## Signature Helm Phase 3.1 — tablet grid and phone tools (Ed t629u, 30 Nov 2026, preview only)
+
+CSS only, in the "Signature Helm Phase 3.1 (Ed t629u)" section at the end of `preview/helm-phase1/chrome.css`. No Python, public page, flag or Concept B rule changed (Phase 3.1 CSS has no `.wi` selectors; the Phase 2 instrument hashes still pass).
+
+- **Saltwater tablet (768–1199 px).** The tools row sits between the wind and the other instruments in source order, so auto-placement had pushed seas, tide and water below it, leaving empty cells beside the wind and left of Seas & Swell (about 45% of the instrument grid). Seas, tide and water are now pinned to rows 1–3 beside the wind, as in Phase 2, and the tools row takes row 4 at full width. Desktop (≥1200) keeps the Phase 3 columns and puts the tools row on row 3. Falls Lake is unchanged.
+- **Phone tools (≤767 px).** The single sideways-scrolling chip row hid four of the six tools (scrollWidth 870 vs 364 px at 390). It is now a grid with no sideways scroll: Find a Ramp and Before You Launch as two larger 48 px chips, and Tide Charts (Lake Level on a lake), Forecasts, Wind and Radar as one 4-up row of 58 px icon-over-label tiles. The Neuse, which has no gauge destination, gets three even tiles. Cost: +70 px of height (71 → 141 px).
+- **Showcase.** The Wind & Radar showcase (wind and radar instrument tiles, coverage line, GFS and radar credits, NWS disclaimer) is untouched.
+
+## Backlog only (Ed t629u Directive 6, 30 Nov 2026). Documented, not implemented.
+
+1. **Offshore buoy coverage vs. regional warning-zone coverage.** Regional dashboards list only the warnings for their own nearshore zones (Crystal Coast and Wilmington did not show the 20–60 NM gales on 30 Nov), while the offshore buoys shown (e.g. 41159, 44086) sit in the 20–60 NM zones. Future: state on each dashboard which warning zones it covers and which zone each offshore buoy sits in, and link the adjacent offshore zone's active warnings. Never imply that an offshore reading is covered by a nearshore zone.
+2. **WeatherAPI usage-monitoring access.** The usage endpoint returns 404 because it is gated, so the health check reports no headroom figure. Future: ask Ed whether an official, authorized usage view exists for the plan. Do not work around the gate.
+3. **Official rip-current risk products.** Show the NWS surf-zone and rip-current risk (with zone, issuance and expiry) beside the marine warnings. Missing means unknown, never low risk.
+4. **Freshwater gauge expansion.** Add USGS/USACE temperature, elevation and discharge gauges only where a stable official identifier exists. The Neuse currently has no gauge destination in its tools section, so its phone tools row shows five chips, not six.
+5. **Northern Outer Banks station coverage.** DUCN7 returned 404. Document a primary/backup map (Duck Pier 8651370, FRF/CDIP 243 / 44086, Oregon Inlet 8652587) with coastal vs. offshore labels.
+6. **Fishing-report freshness and source development.** Track the source and date on every report, mark stale ones (e.g. Bogue Inlet Pier report dated 15 Nov), and fill gaps only with dated, attributable sources. Never Fisherman's Post.
+7. **Intermittent test skips.** An 11-skip run (9 extra skips) appears intermittently; the documented baseline is 2 skips (`test_share_open_opens_dialog_in_browser`, `test_live_regions_render`). The freshwater NegativeCache test is order-dependent. Future: find the shared state behind the extra skips.
