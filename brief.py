@@ -917,15 +917,19 @@ def _glance(b: dict) -> list[dict]:
     wind = _item(b, "Wind")
     m = re.search(r"(\d+)\s*kt from the (\w+)", wind)
     src = b.get("windSource") or {}
+    # Ed t636u: the wind line's existing "Questionable reading" designation, shown in the glance tile and the share
+    # description without expanding Full readings. Parsed from the line itself, so stored briefs render as stored and
+    # a line without the note (no quality record, unchecked calm, normal wind) carries no designation either way.
+    wq = "Questionable reading · " if m and "Questionable, uncorroborated reading" in wind else ""
     if m and src.get("role") == "backup":
         short = (WIND_BACKUP.get(b.get("regionId") or "") or {}).get("short") or src.get("name") or "shore station"
         cells.append({"key": "Wind · coastal backup", "kind": "observed", "value": m.group(1), "unit": "kt",
-                      "sub": "from %s · %s" % (m.group(2), short), "tone": "wind"})
+                      "sub": wq + "from %s · %s" % (m.group(2), short), "tone": "wind"})
     elif m and src.get("role") == "primary" and src.get("type") == "offshore":
         cells.append({"key": "Wind", "kind": "observed", "value": m.group(1), "unit": "kt",
-                      "sub": "from %s · offshore buoy %s" % (m.group(2), src.get("station") or ""), "tone": "wind"})
+                      "sub": wq + "from %s · offshore buoy %s" % (m.group(2), src.get("station") or ""), "tone": "wind"})
     elif m:
-        cells.append({"key": "Wind", "kind": "observed", "value": m.group(1), "unit": "kt", "sub": "from " + m.group(2), "tone": "wind"})
+        cells.append({"key": "Wind", "kind": "observed", "value": m.group(1), "unit": "kt", "sub": wq + "from " + m.group(2), "tone": "wind"})
     seas = _item(b, "Seas")
     m = re.search(r"([\d.]+)\s*ft every (\d+)\s*s from the (\w+)", seas)
     if m:
