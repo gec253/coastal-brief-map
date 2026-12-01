@@ -93,6 +93,16 @@ Radar place list: Falls Lake coordinate sourced from Wikidata; replace with USGS
 - Tests: `tests/test_freshwater.py::FreshwaterPhotoSeparation` walks every day (two years direct, one year rendered) for all three regions.
 - Guards (Ed t646u): the six photo-fix hunks are approved by name (`t644u-photo`) in `tests/_t633u_pins.py`; everything else in `sprint_home.py` stays byte-pinned. `test_falls_lake_is_the_lake_hero` checks " County" only in the Falls Lake hero and its caption, so statewide photos keep their verified captions and credits.
 
+### Morning Brief publishing status (Dec 1, 2026; Ed t643u §2 / t649u)
+- Automatic publication is authorized **through 2026-12-31 (ET)**: Render env `MORNING_BRIEF_AUTO_UNTIL=2026-12-31` (set Dec 1, 7:14 AM ET; redeploy live 7:15 AM ET) and GitHub repository variable `MORNING_BRIEF_AUTO_UNTIL=2026-12-31` (set Dec 1, 7:14 AM ET). Code defaults (`brief.AUTO_PUBLISH_UNTIL`, workflow fallback) still read 2026-11-30, so removing either override pauses publication again.
+- Dec 1 briefs were issued on request at **Tue Dec 1, 7:16 AM ET** (reason `on-request`, not backdated) by a manual `morning-brief-wake` run and archived to `brief-archive` (`archive/2026-12-01/`, `latest/`); the Nov 30 records are unchanged.
+- `docs/MORNING_BRIEF_AUTOMATION.md` was corrected to this mechanism in ops/d (allowlist line approved, Ed t650u).
+
+### ops/d (Dec 1, 2026; Ed t650u), not deployed
+- **Homepage freshwater photos** (`signature_helm.py`, used by public `/` and the Signature Helm homepage): each region's dedicated photograph (`sprint_home.REGION_PHOTOS`) appears only on its own page. The strip and story slots use statewide photographs (`STATEWIDE_FRESH`: Fontana, Mattamuskeet, Linville, Cape Fear) captioned with the manifest `location` and credit; today's freshwater rotation pick skips other regions' photographs and the page's own. No photograph repeats on a page. Tests: `tests/test_freshwater.py::HomepagePhotoSeparation` (731 dates, both implementations).
+- **Approved layout kept and flagged:** the sprint-home Neuse River mosaic still shows the Falls Lake frame (Nov 15 layout, `test_river_view_keeps_weldon_hero`).
+- **Share descriptions:** the advisory state as issued now comes right after the issue sentence (official NWS names, warnings first, each once; `CURRENT`/`UPCOMING`; unavailable and clear stated differently; paused noted). Stored brief records are not changed; the description is computed when a page is rendered, so stored briefs now show the new description text. All 58 stored briefs render identically apart from the three description meta tags. Tests: `tests/test_brief_refine_1123.py::ShareDescriptionAdvisoryFirst`.
+
 ### ops/c preservation audit record (Dec 1, 2026)
 - 50/52 verified against live conditions; items 28 and 51 verified using controlled warning fixtures (not live).
 - The fixture (local only, `c-audit/fixture/`) injects an NWS Gale Warning into saltwater regions and an empty alert feed for Falls Lake. It is not live warning verification.

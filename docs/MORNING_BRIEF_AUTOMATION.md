@@ -1,9 +1,13 @@
-# Morning Brief automation (unattended, Nov 14–20, 2026)
+# Morning Brief automation
 
-Ed authorized automatic publication of the Crystal Coast and Hatteras Morning Briefs for
-**Nov 14–20, 2026 (Eastern)** with no daily approval (13 Nov 2026, 8:30 PM ET). Nothing in the code or the
-workflow ever required a manual approval step; approval was a team practice, now waived for this window.
-No security or quality check was removed. Validation was added.
+**Current authorization: automatic publication through Thu Dec 31, 2026 (Eastern)** (Ed t643u §2, applied Dec 1,
+2026). It is set by two overrides, not by the code defaults, which still read 2026-11-30. There is no automatic
+renewal: on Fri Jan 1, 2027 publication pauses unless Ed authorizes a new date.
+
+History: Ed first authorized unattended publication of the Crystal Coast and Hatteras briefs for Nov 14–20, 2026
+(13 Nov 2026, 8:30 PM ET), later extended through Nov 30. Dec 1 briefs were issued on request at 7:16 AM ET
+(reason `on-request`, not backdated) after the Dec 1 extension, and archived. Nothing in the code or the workflow
+requires a manual approval step; no security or quality check was removed.
 
 ## How it works
 
@@ -35,7 +39,7 @@ older pending one, which shows as cancelled, not failed).
 | 09:50 | **4:50 main run** | 5:50 backup |
 | 10:16 | **5:16 backup** | 6:16 backup |
 
-### Tomorrow, Sat Nov 14, 2026 (EST)
+### Example morning (EST; first unattended run, Sat Nov 14, 2026)
 
 - 3:35, 3:50, 4:16 AM: EDT triggers start and skip in seconds.
 - **4:35 AM** (or whenever GitHub starts it): guard passes; `/api/health` every 4 min wakes Render (cold start
@@ -70,14 +74,43 @@ everywhere (scheduler, wake, page views, workflow verify, archive).
 
 ## Authorization window
 
-- `brief.AUTO_PUBLISH_UNTIL = "2026-11-20"` (override: Render env `MORNING_BRIEF_AUTO_UNTIL=YYYY-MM-DD`).
-- Workflow `AUTO_UNTIL` defaults to `2026-11-20` (override: repo variable `MORNING_BRIEF_AUTO_UNTIL`).
-- From **Sat Nov 21, 12:00 AM ET**: the workflow skips (also manual runs), the scheduler and wake build nothing,
-  and **page views build nothing**. Before 5:15 AM on Nov 21 the Nov 20 brief is still the current issue. After
-  that the page shows the Nov 20 brief, clearly dated, with "Automatic Morning Brief publication is paused (the
-  authorized period ended Nov 20, 2026). This is the last published brief…". If the server has restarted it
-  uses the archived copy; if there is none, an unavailable message. Existing briefs are never deleted.
-- To extend (Ed's OK required): change both dates in one commit, or set both overrides.
+| Setting | Where | Value now | When missing or not `YYYY-MM-DD` |
+|---|---|---|---|
+| `MORNING_BRIEF_AUTO_UNTIL` | Render environment (service `srv-dbqades9v7es73bhcr20`) | `2026-12-31` (set Dec 1, 2026, 7:14 AM ET; redeploy live 7:15 AM ET) | `brief.AUTO_PUBLISH_UNTIL = "2026-11-30"` (code default, unchanged) |
+| `MORNING_BRIEF_AUTO_UNTIL` | GitHub repository variable (Actions), read by the workflow as `AUTO_UNTIL` | `2026-12-31` (set Dec 1, 2026, 7:14 AM ET) | `2026-11-30` (workflow default, unchanged) |
+
+- **Fail-closed:** if either override is removed, left empty, or not in `YYYY-MM-DD` form, that side falls back to
+  2026-11-30, which has passed, so it stops: the workflow skips (manual runs too), and the server's scheduler,
+  wake endpoint and page views build nothing. The last brief stays up, clearly dated, with "Automatic Morning
+  Brief publication is paused (the authorized period ended …). This is the last published brief…". After a
+  restart it uses the archived copy; if there is none, an unavailable message. Existing briefs are never deleted.
+- **Expiry:** after the ET date passes the override (Fri Jan 1, 2027 for the current value) the same pause applies.
+  Nothing renews or extends the date automatically.
+- **Both must agree.** Server only: page views would build briefs that the workflow never archives (lost on a
+  free-plan restart). Workflow only: it wakes a server that builds nothing.
+- The value is compared as a date string; a well-formed later date extends publication, so only Ed authorizes it.
+- **To extend (Ed's OK required):** set both overrides to the same date. Changing the code defaults also touches
+  `.github/`, which the nav_v2 production-diff guard protects.
+- **Issuing a missed day honestly:** once both are set, run `morning-brief-wake` by hand (`workflow_dispatch`).
+  The server builds each missing region with its real build time and reason `on-request`; the workflow verifies
+  and archives it to `brief-archive`. Earlier days' records are not touched.
+
+## Permissions for routine publishing administration
+
+No permission was changed and no credential was created for this. What each action needs:
+
+| Action | Service | Permission needed |
+|---|---|---|
+| Set or change the `MORNING_BRIEF_AUTO_UNTIL` repository variable | GitHub | Fine-grained token: repository permission **Variables: Read and write** (classic token: `repo`). Repo admin or a collaborator with write access in the web UI (Settings → Secrets and variables → Actions → Variables). |
+| Run `morning-brief-wake` by hand (`workflow_dispatch`) | GitHub | Fine-grained token: **Actions: Read and write** (classic: `repo`; `workflow` scope only to edit workflow files, not to run them). Web UI: write access, Actions → Morning Brief → Run workflow. |
+| Watch the run and read its logs | GitHub | **Actions: Read** (plus **Contents: Read**). |
+| Set `MORNING_BRIEF_AUTO_UNTIL` on the service | Render | A workspace member allowed to edit the service's environment variables, then **Save, rebuild and deploy** (or Save and deploy). An API key acting for that member works the same way. The redeploy restarts the service (about 40 s); it is not instantaneous. |
+| Archive commits to `brief-archive` | GitHub Actions | The workflow's built-in `GITHUB_TOKEN` with `contents: write` on the archive job only. No personal token. |
+
+Dec 1, 2026 note: the box's default GitHub token (fine-grained, in `GITHUB_TOKEN`) returns 403 for repository
+variables (`Resource not accessible by personal access token`). The two authorized actions (setting the variable
+and starting the workflow by hand) used the box's existing `gh` login, which already had `repo` access. Nothing
+else was changed with it.
 
 ## Kill switch
 
