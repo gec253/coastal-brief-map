@@ -91,6 +91,11 @@ Radar place list: Falls Lake coordinate sourced from Wikidata; replace with USGS
 - `sprint_home.REGION_PHOTOS` maps each freshwater region to its dedicated photo (Falls Lake pier, Jordan Lake Ebenezer, Cliffs of the Neuse). The Coastal Life rotation (`_character_photo`) never offers another region's dedicated photo; Falls Lake still excludes its own hero. Statewide editorial photos (Fontana, Linville, Cape Fear, Mattamuskeet) stay in every freshwater pool with their credits.
 - The approved Nov 15 river layout is unchanged: the Neuse River mosaic keeps the Falls Lake frame (Neuse headwaters) in its wide cell, captioned as Falls Lake (existing test `test_river_view_keeps_weldon_hero`).
 - Tests: `tests/test_freshwater.py::FreshwaterPhotoSeparation` walks every day (two years direct, one year rendered) for all three regions.
+- Guards (Ed t646u): the six photo-fix hunks are approved by name (`t644u-photo`) in `tests/_t633u_pins.py`; everything else in `sprint_home.py` stays byte-pinned. `test_falls_lake_is_the_lake_hero` checks " County" only in the Falls Lake hero and its caption, so statewide photos keep their verified captions and credits.
+
+### ops/c preservation audit record (Dec 1, 2026)
+- 50/52 verified against live conditions; items 28 and 51 verified using controlled warning fixtures (not live).
+- The fixture (local only, `c-audit/fixture/`) injects an NWS Gale Warning into saltwater regions and an empty alert feed for Falls Lake. It is not live warning verification.
 
 ### A2. Morning Brief publishing: resumption and policy proposal (needs Ed's approval; no code change in this candidate)
 - **Why Dec 1 did not publish:** the authorization safeguard. `brief.AUTO_PUBLISH_UNTIL` and the workflow `AUTO_UNTIL` both default to 2026-11-30, so after that date the server builds nothing and the workflow skips. The site shows "publication is paused" with the last brief, clearly dated.
