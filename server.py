@@ -4460,6 +4460,8 @@ class Handler(SimpleHTTPRequestHandler):
             else:
                 cache_s = 60
             return self._send_json(g, cache_s=cache_s, status=200 if g.get("ok") else 502)
+        if parsed.path == "/helm.css":  # Release B (dry run): public, cacheable copy of the Helm chrome CSS
+            return self._send_bytes(helm_phase1.css_bytes(), "text/css; charset=utf-8", cache_s=600)
         if parsed.path in ("/wind", "/wind.css", "/wind/viewer.js", "/wind/coast.js", "/wind/engine.js", "/wind/coast-lo.json", "/wind/coast-hi.json", "/wind/coast-enc.json", "/wind/labels.json"):
             qs = parse_qs(parsed.query)
             if parsed.path == "/wind" and (qs.get("model") or [""])[0] == "hrrr":
@@ -4638,11 +4640,18 @@ class Handler(SimpleHTTPRequestHandler):
     def _send_public_home(self, rid, sc=None):
         """Public homepage: Signature Helm in public mode (Ed t534u). If it cannot render, the previous
         Hybrid homepage is served, and if that fails too, the dashboard, so / never goes down."""
-        try:
-            data = signature_helm.page(rid, public=True, showcase_v=sc, radar_meta=handle_radar_meta)
+        data = None
+        try:  # Release B (dry run): Signature Helm Phase 3 public mode first.
+            data = helm_phase1.home_page(rid, showcase_v=sc, radar_meta=handle_radar_meta, public=True)
         except Exception as e:
-            sys.stderr.write("signature helm home failed, serving hybrid: %s\n" % e)
+            sys.stderr.write("helm public home failed, serving signature helm: %s\n" % e)
             data = None
+        if data is None:
+            try:
+                data = signature_helm.page(rid, public=True, showcase_v=sc, radar_meta=handle_radar_meta)
+            except Exception as e:
+                sys.stderr.write("signature helm home failed, serving hybrid: %s\n" % e)
+                data = None
         if data is not None:
             # Theme system, showcase (HOME_SHOWCASE) and featured section are built into the page by
             # signature_helm.page; the NAV_V2 masthead rewrite targets the previous markup and is not applied.

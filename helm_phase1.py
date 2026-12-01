@@ -828,7 +828,22 @@ def apply_byl(data: bytes, path: str) -> bytes:
     return sh3_byl(p2_byl(data))
 
 
-def home_page(rid: str | None, showcase_v: str | None = None, radar_meta=None) -> bytes:
+PUBLIC_CSS_HREF = "/helm.css"
+
+
+def publicize_home(data: bytes) -> bytes:
+    """Release B dry run: strip preview markers from a Helm home page for public "/"."""
+    data = re.sub(rb'<p class="hp1-flag[^"]*">.*?</p>', b"", data, count=1, flags=re.S)
+    data = data.replace(b'<meta name="robots" content="noindex, nofollow">', b"")
+    data = data.replace(CSS_HREF.encode(), PUBLIC_CSS_HREF.encode())
+    data = data.replace(BYL_PREFIX.encode(), PUBLIC_BYL.encode())
+    data = data.replace((ROUTE + "?").encode(), b"/?").replace(('"' + ROUTE + '"').encode(), b'"/"')
+    if b'name="robots"' not in data:
+        data = data.replace(b"</head>", b'<meta name="robots" content="index, follow"></head>', 1)
+    return data
+
+
+def home_page(rid: str | None, showcase_v: str | None = None, radar_meta=None, public: bool = False) -> bytes:
     """Public Signature Helm homepage with Phase 1 chrome, for the preview route only.
 
     Phase 2 (Ed t625u): the preview passes the same showcase variant and radar metadata as public "/",
@@ -840,7 +855,8 @@ def home_page(rid: str | None, showcase_v: str | None = None, radar_meta=None) -
     if radar_meta is not None:
         kw["radar_meta"] = radar_meta
     data = signature_helm.page(rid, public=True, **kw)
-    return apply_home(data, rid or "", wind)
+    out = apply_home(data, rid or "", wind)
+    return publicize_home(out) if public else out
 
 
 def wi_home_states(rid: str | None) -> tuple[dict, dict | None]:
