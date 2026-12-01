@@ -106,6 +106,7 @@ class PreviewGate(Server):
         env = dict(LIVE, PREVIEW_KEY=KEY)
         for path in ("/preview/helm-phase1",
                      "/preview/helm-phase1?region=falls-lake",
+                     "/preview/helm-phase1?region=cape-fear-river",
                      "/preview/helm-phase1/chrome.css",
                      "/preview/helm-phase1/before-you-launch",
                      "/preview/helm-phase1/before-you-launch/baa-gordon-s-myers-at-cedar-point"):
@@ -835,6 +836,29 @@ class HelmSummer(unittest.TestCase):
         self.assertEqual([h.strip() for h in hides], ['html[data-helm-p3="home"] .hp3-water:has(.offv) .hp3-tag.t-obs'])
         for bad in ("visibility:hidden", "opacity:0", "#hazards", ".haz", ".offv{", ".hp2-next", ".sh3-quay{display"):
             self.assertNotIn(bad, self.code)
+
+
+
+class CapeFearPhase1(Server):
+    """Cape Fear on the gated Phase 1 route only (Ed t652u)."""
+
+    def test_picker_inject_is_preview_only(self):
+        src = (
+            b'<select id="rp" name="region" class="region">'
+            b'<optgroup label="Freshwater"><option value="falls-lake">Falls Lake</option></optgroup>'
+            b"</select>"
+        )
+        out = helm_phase1._inject_cape_fear_picker(src, "cape-fear-river")
+        self.assertIn(b'optgroup label="Preview only"', out)
+        self.assertIn(b'value="cape-fear-river" selected', out)
+        self.assertEqual(helm_phase1._inject_cape_fear_picker(out, "cape-fear-river"), out)
+        self.assertNotIn(b"cape-fear-river", src)
+
+    def test_public_homepage_does_not_list_cape_fear(self):
+        status, body, _ = self._req("/", env=LIVE)
+        self.assertEqual(status, 200)
+        self.assertNotIn(b"cape-fear-river", body)
+        self.assertNotIn(b"data-helm-phase1", body)
 
 
 if __name__ == "__main__":

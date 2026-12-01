@@ -406,6 +406,120 @@ class Routes(unittest.TestCase):
         self.assertEqual(self._get("/signature_helm.py")[0], 404)
 
 
+def cape_fear_payload():
+    t = _iso(NOW - timedelta(minutes=30))
+    note = ("Please subtract 32.09 ft from the AHPS levels to match the reports "
+            "from the USGS location number 02105500.")
+    def gauge(usgs, lid, label, stage, flow, **extra):
+        row = {"usgs": usgs, "label": label, "regulated": True,
+               "regulatedNote": "Regulated: stage and flow are influenced by Jordan Lake and lock-and-dam operations.",
+               "stageFt": {"value": stage, "time": t, "stale": False},
+               "flowCfs": {"value": flow, "time": t, "stale": False},
+               "floodStages": extra.pop("floodStages", {"action": 35, "minor": 35, "moderate": 48, "major": 58}),
+               "nwps": {"lid": lid, "status": "ok"}}
+        row.update(extra)
+        return row
+    return {
+        "ok": True, "generatedAt": _iso(NOW),
+        "region": {"id": "cape-fear-river", "name": "Cape Fear River (Lillington to Lock 1)",
+                   "area": "Harnett, Cumberland & Bladen counties",
+                   "anchor": {"label": "Cape Fear River at Fayetteville (USGS 02104000)",
+                              "lat": 35.0497222, "lon": -78.85638889},
+                   "waterType": "freshwater", "instrumentSet": "freshwater-river"},
+        "lake": None,
+        "waterTemp": {"kind": "observed", "status": "unavailable", "c": None, "f": None,
+                      "time": None, "stale": None,
+                      "note": "No current USGS water-temperature observation on the Cape Fear main stem."},
+        "rain": None, "release": None, "inflows": [],
+        "river": [
+            gauge("02102500", "LLLN7", "Cape Fear River at Lillington", 1.83, 467,
+                  floodStages={"action": 13, "minor": 14, "moderate": 19, "major": 27}),
+            gauge("02104000", "FAYN7", "Cape Fear River at Fayetteville", 11.12, 1610),
+            gauge("02105500", "STPN7", "Cape Fear River at W.O. Huske Lock near Tarheel", 2.24, 2300,
+                  floodStages={"action": 41, "minor": 42, "moderate": 55, "major": 65},
+                  note=note, nwpsMinusUsgsFt=32.09),
+            gauge("02105769", "CPFN7", "Cape Fear River at Lock 1 near Kelly", 16.31, 3130,
+                  floodStages={"action": 22, "minor": 24, "moderate": 26, "major": 28}),
+        ],
+        "forecast": {"status": "ok", "office": "NWS Raleigh (RAH)", "updated": t,
+                     "periods": [{"name": "Today", "detail": "Mostly cloudy."}]},
+        "alerts": {"status": "ok", "items": []},
+    }
+
+
+class CapeFearHelm(unittest.TestCase):
+    """Cape Fear River private Helm preview (Ed t652u). Public pages stay unchanged."""
+
+    def setUp(self):
+        Render.setUp(self)
+
+    def tearDown(self):
+        Render.tearDown(self)
+
+    def test_valid_region_and_public_picker_omit(self):
+        import freshwater
+        import sprint_home
+        with mock.patch.object(freshwater, "flag_on", return_value=True):
+            self.assertEqual(self.sh.valid_region("cape-fear-river"), "cape-fear-river")
+        with mock.patch.object(freshwater, "flag_on", return_value=False):
+            self.assertIsNone(self.sh.valid_region("cape-fear-river"))
+        ids = [r for _, items in sprint_home.public_region_groups("cape-fear-river") for r, *_ in items]
+        self.assertNotIn("cape-fear-river", ids)
+        pub = self.sh.publicize(self.sh.build('crystal-coast', now=NOW, salt_payload=salt_payload(), fetch=False), reports_public=True)
+        self.assertNotIn("cape-fear-river", pub)
+        self.assertNotIn("Private preview", pub)
+
+    def test_huske_datums_are_not_mixed_on_the_flood_bar(self):
+        huske = next(r for r in cape_fear_payload()["river"] if r["usgs"] == "02105500")
+        html = self.sh.river_cell(huske)
+        self.assertIn("2.24", html)
+        self.assertIn("AHPS equivalent 34.33", html)
+        self.assertIn("32.09", html)
+        self.assertIn("NWS flood stages (AHPS)", html)
+        self.assertIn("action 41 ft", html)
+        self.assertIn(huske["note"], html)
+        self.assertIn("Regulated:", html)
+        # The bar must not treat 2.24 ft USGS as if it sat on the 65 ft AHPS scale
+        # (that would place the marker at about 5 of 150). 34.33/65 * 150 = 79.2.
+        self.assertRegex(html, r'width="79(?:\.\d)?"')
+        self.assertNotRegex(html, r'aria-label="Stage 2\.24 ft; action stage 41')
+        fay = next(r for r in cape_fear_payload()["river"] if r["usgs"] == "02104000")
+        other = self.sh.river_cell(fay)
+        self.assertIn("Gage height, not depth", other)
+        self.assertIn("NWS flood stages:", other)
+        self.assertNotIn("(AHPS)", other)
+
+    def test_helm_page_uses_fayetteville_hero_and_no_wrong_water_photo(self):
+        import freshwater
+        with mock.patch.object(freshwater, "flag_on", return_value=True), \
+                mock.patch.object(self.sh, "valid_region", lambda r: r):
+            h = self.sh.build("cape-fear-river", now=NOW, fresh_payload=cape_fear_payload(),
+                              grid=GRID, fetch=False)
+        self.assertIn("Cape Fear River (Lillington to Lock 1)", h)
+        # Hero is Fayetteville, not Lillington (first in list) and not the Neuse Smithfield id.
+        hero = re.search(r'<div class="cell river".*?</div>\s*<div class="cell water"', h, re.S)
+        self.assertIsNotNone(hero)
+        self.assertIn("02104000", hero.group(0))
+        self.assertNotIn("02102500", hero.group(0))
+        self.assertNotIn("02087500", h)
+        self.assertIn("UNAVAILABLE", h)
+        self.assertIn("No current USGS water-temperature observation on the Cape Fear main stem.", h)
+        self.assertIn("/preview/brief/cape-fear-river", h)
+        self.assertNotIn("/brief?region=cape-fear-river", h)
+        for photo in ("neuse-river-cliffs", "falls-lake-pier", "jordan-lake-ebenezer",
+                      "cape-fear-southport"):
+            self.assertNotIn(photo, h)
+        self.assertIn("is not in the library yet", h)
+        self.assertIn("downstream of this reach", h)
+        self.assertIn("AHPS scale used for NWS flood stages", h)
+        self.assertIn("34.33", h)
+
+    def test_brief_href_stays_on_the_preview_path(self):
+        self.assertEqual(self.sh.brief_href("cape-fear-river"), "/preview/brief/cape-fear-river")
+        self.assertTrue(self.sh.brief_href("falls-lake").startswith("/brief?region="))
+
+
+
 class Frozen(unittest.TestCase):
     def test_frozen_and_public_files_unchanged_from_baseline(self):
         try:
