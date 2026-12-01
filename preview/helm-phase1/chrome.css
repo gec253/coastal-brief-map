@@ -831,6 +831,11 @@ html[data-helm-p3="home"] .hp3-panel .led .lk{font-size:12px;letter-spacing:.12e
   html[data-helm-p3="home"] .sh3-panel-fresh>.ledger .led b{font-size:19px}
 }
 
+/* Release B candidate: one theme control at every width (compact button + Light/Dark/Auto popover), and the
+   Find a Ramp coverage note under the tools row. */
+html[data-helm-p3="home"] .hp1-mast .hp1-theme-one{display:inline-flex}
+html[data-helm-p3="home"] .sh3-note{margin:6px 14px 0;font-size:12.5px;line-height:1.4;color:var(--ink2)}
+
 /* -------------------------------------------------------------------------
    Signature Helm S1-S4 (Summer review items approved by Ed t647u). Preview home only.
    Kept apart from the D1 block because S4 hides a chip. S2 (wind phrase wrapping) is held: it

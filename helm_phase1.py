@@ -251,11 +251,10 @@ def masthead_html(
 
 def homepage_theme_slot() -> str:
     import theme_toggle
-    return (
-        '<div class="hp1-theme-sm">%s</div>'
-        '<div class="hp1-theme-lg">%s</div>'
-        % (theme_toggle.control_html(compact=True), theme_toggle.control_html(compact=False))
-    )
+    # Release B: exactly one theme control in the markup (the site's compact Light/Dark/Auto control,
+    # already used by the Wind and Radar viewers), shown at every width. Before, a phone popover and a
+    # desktop segmented control were both rendered, so the page carried two radiogroups.
+    return '<div class="hp1-theme-sm hp1-theme-one">%s</div>' % theme_toggle.control_html(compact=True)
 
 
 def byl_theme_slot(existing: str) -> str:
@@ -2556,8 +2555,17 @@ def sh3_tools(quay: str, fresh: bool, rid: str = "") -> tuple[str, str]:
     chips = [_sh3_chip(hrefs[k], lab, ico) for k, lab, ico in order if hrefs.get(k)]
     if len(chips) < 4:
         return "", quay
-    row = ('<nav class="sh3-tools" aria-label="Essential tools"><div class="sh3-tools-in">%s</div></nav>'
-           % "".join(chips))
+    # Release B: keep the public homepage's Find a Ramp coverage note (folio_entry.RAMP_NOTES, e.g. Hatteras:
+    # only Rodanthe is listed) beside the chips; the tools rebuild used to drop it.
+    note = ""
+    if hrefs.get("ramp"):
+        try:
+            import signature_helm
+            note = signature_helm.ramps_entry(rid or None)[1]
+        except Exception:
+            note = ""
+    row = ('<nav class="sh3-tools" aria-label="Essential tools"><div class="sh3-tools-in">%s</div>%s</nav>'
+           % ("".join(chips), ('<p class="sh3-note">%s</p>' % _esc(note, False)) if note else ""))
     slim = re.sub(r'<div class="hp3-quay-grid">[\s\S]*?</div>', "", quay, count=1)
     drop = ("Tide Charts", "Forecasts", "Lake &amp; River Gauges")
 
