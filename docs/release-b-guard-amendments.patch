@@ -1,0 +1,178 @@
+diff --git a/tests/test_featured_home.py b/tests/test_featured_home.py
+index 0c5708b..617eda9 100644
+--- a/tests/test_featured_home.py
++++ b/tests/test_featured_home.py
+@@ -157,7 +157,8 @@ class Routes(unittest.TestCase):
+         # Public homepage is Signature Helm (Ed t534u/t535u); showcase, featured and the shared theme
+         # system (theme_toggle.paint) are built in by signature_helm.page.
+         sc = showcase.variant(query or {}, rid)
+-        return signature_helm.page(rid, public=True, showcase_v=sc, radar_meta=server.handle_radar_meta), sc
++        import helm_phase1   # Release B: public "/" is the Signature Helm in public mode
++        return helm_phase1.home_page(rid, showcase_v=sc, radar_meta=server.handle_radar_meta, public=True), sc
+ 
+     def test_no_cookie_section_absent_and_body_matches_pipeline(self):
+         os.environ["HOME_SHOWCASE"] = "1"
+diff --git a/tests/test_helm_phase1.py b/tests/test_helm_phase1.py
+index 218deb3..ac858e3 100644
+--- a/tests/test_helm_phase1.py
++++ b/tests/test_helm_phase1.py
+@@ -83,14 +83,23 @@ class PublicUnchanged(Server):
+         for path in PUBLIC_PATHS:
+             status, body, robots = self._req(path, env=LIVE)
+             self.assertEqual(status, 200, path)
++            # Release B: the homepage is the public Signature Helm (its CSS hooks stay); never preview chrome.
++            home = path == "/" or path.startswith("/?")
+             for m in MARKERS:
++                if home and m not in (b"/preview/helm-phase1/chrome.css", b"hp1-flag"):
++                    continue
+                 self.assertNotIn(m, body, (path, m))
+             self.assertNotIn(b"Signature Helm Phase 1", body, path)
++            if home:
++                self.assertNotIn(b"Private preview", body, path)
++                self.assertNotIn(b"/preview/", body, path)
++                self.assertNotIn(b"noindex", body, path)
++                self.assertIn(b'href="/helm.css"', body, path)
+ 
+     def test_public_homepage_keeps_existing_masthead(self):
+         status, body, _ = self._req("/", env=LIVE)
+         self.assertEqual(status, 200)
+-        self.assertIn(b'<header class="bridge">', body)
++        self.assertIn(b'<header class="hp1-mast" data-helm-phase1-mast>', body)   # Release B: Helm masthead
+         self.assertIn(b"Know the Water. Live the Coast.", body)
+         self.assertIn(b"The Coastal Brief", body)
+ 
+@@ -375,6 +384,9 @@ class Phase3Homepage(Server):
+         for path in PUBLIC_PATHS:
+             status, body, _ = self._req(path, env=LIVE)
+             self.assertEqual(status, 200, path)
++            if path == "/" or path.startswith("/?"):   # Release B: the homepage carries the Phase 3 panel
++                self.assertIn(b"hp3-panel", body, path)
++                continue
+             self.assertNotIn(b"hp3-panel", body, path)
+             self.assertNotIn(b"hp3-seas-viz", body, path)
+             self.assertNotIn(b"hp3-qcard", body, path)
+diff --git a/tests/test_helm_tools_preview.py b/tests/test_helm_tools_preview.py
+index 38d616a..37c9f27 100644
+--- a/tests/test_helm_tools_preview.py
++++ b/tests/test_helm_tools_preview.py
+@@ -274,7 +274,7 @@ class Routes(unittest.TestCase):
+         with mock.patch.dict(os.environ, {"PUBLIC_RAMPS": "1"}):
+             st, hdrs, body = self._get("/?region=crystal-coast")
+         self.assertEqual(st, 200)
+-        self.assertIn('class="mwt"', body)
++        self.assertRegex(body, r'class="mwt[ "]')   # Release B: "mwt hp3-quay sh3-quay"
+         self.assertIn('id="mwt-css"', body)
+         self.assertIn("All NC ramps", body)
+         self.assertNotIn("Private preview", body)
+@@ -283,7 +283,7 @@ class Routes(unittest.TestCase):
+         self.assertNotRegex(body, r'content="noindex')
+         # buried end-of-menu Find a Ramp is replaced by the early tools entry
+         import re
+-        nav = re.search(r'<details class="allnav".*?</details>', body, re.S).group(0)
++        nav = re.search(r'<details class="hp1-allnav".*?</details>', body, re.S).group(0)   # Release B: Helm Menu
+         self.assertEqual(nav.count("Find a Ramp"), 1)
+         self.assertIn("Tide Charts", nav)
+         self.assertIn("Forecasts", nav)
+diff --git a/tests/test_nav_v2.py b/tests/test_nav_v2.py
+index ed3ed30..9105b7b 100644
+--- a/tests/test_nav_v2.py
++++ b/tests/test_nav_v2.py
+@@ -147,31 +147,35 @@ class Homepage(Server):
+         status, body = self._req("/?region=crystal-coast", env=env)
+         self.assertEqual(status, 200)
+         # Signature Helm masthead and Menu (t534u) replace the Hybrid masthead and the cbn / cbg blocks.
+-        self.assertIn(b'<header class="bridge">', body)
++        self.assertIn(b'<header class="hp1-mast" data-helm-phase1-mast>', body)   # Release B: Helm masthead
+         self.assertNotIn(b'<nav class="mh-sec"', body)
+         self.assertNotIn(b'class="folio-guides"', body)
+-        nav = re.search(rb'<nav class="nav" aria-label="Sections">.*?</nav>', body, re.S).group(0)
++        nav = re.search(rb'<nav class="hp1-wide" aria-label="Sections">.*?</nav>', body, re.S).group(0)
+         self.assertRegex(nav, rb'<a href="/\?region=crystal-coast" aria-current="page">Saltwater</a>')
+-        self.assertIn(b'>Morning Brief</a>', nav)
+-        self.assertIn(b'href="/ramps?region=crystal-coast">Find a Ramp</a>', nav)
++        menu = re.search(rb'<details class="hp1-allnav".*?</details>', body, re.S).group(0)   # Helm Menu
++        self.assertIn(b'>Morning Brief</a>', menu)
++        self.assertIn(b'href="/ramps?region=crystal-coast">Find a Ramp</a>', menu)
+         self.assertIn(b'id="fishing"', body)
+         self.assertIn(b'href="/reports/crystal-coast"', body)
+-        tools = re.search(rb'<section class="mwt" id="tools".*?</section>', body, re.S).group(0)
+-        self.assertIn(b'href="/ramps?region=crystal-coast"', tools)
++        tools = re.search(rb'<section class="mwt[^"]*" id="tools".*?</section>', body, re.S).group(0)
++        row = re.search(rb'<nav class="sh3-tools".*?</nav>', body, re.S).group(0)   # Find a Ramp chip
++        self.assertIn(b'href="/ramps?region=crystal-coast"', row)
+         self.assertIn(b'href="/dashboard?region=crystal-coast"', tools)
+         self.assertNotIn(b"not yet listed", tools)
+ 
+     def test_wilmington_and_hatteras_link_to_their_lists(self):
+         env = dict(LIVE, NAV_V2="1")
+         _, body = self._req("/?region=wilmington", env=env)
+-        g = re.search(rb'<section class="mwt" id="tools".*?</section>', body, re.S).group(0)
+-        self.assertIn(b'href="/ramps?region=wilmington"', g)
++        g = re.search(rb'<section class="mwt[^"]*" id="tools".*?</section>', body, re.S).group(0)
++        row = re.search(rb'<nav class="sh3-tools".*?</nav>', body, re.S).group(0)   # Release B: chip row
++        self.assertIn(b'href="/ramps?region=wilmington"', row)
+         self.assertIn(b"All NC ramps", g)
+         self.assertNotIn(b"Ramps are not yet listed for this area", g)
+         _, body = self._req("/?region=hatteras", env=env)
+-        g = re.search(rb'<section class="mwt" id="tools".*?</section>', body, re.S).group(0)
+-        self.assertIn(b'href="/ramps?region=hatteras"', g)
+-        self.assertIn(b"Hatteras Island coverage is limited. Only Rodanthe is listed.", g)
++        g = re.search(rb'<section class="mwt[^"]*" id="tools".*?</section>', body, re.S).group(0)
++        row = re.search(rb'<nav class="sh3-tools".*?</nav>', body, re.S).group(0)
++        self.assertIn(b'href="/ramps?region=hatteras"', row)
++        self.assertIn(b"Hatteras Island coverage is limited. Only Rodanthe is listed.", row)
+         self.assertIn(b"All NC ramps", g)
+         self.assertNotIn(b"Ramps are not yet listed for this area", g)
+ 
+@@ -190,7 +194,7 @@ class WaterChoice(Server):
+     def _water(self, rid):
+         _, body = self._req("/?region=%s" % rid, env=dict(LIVE, NAV_V2="1"))
+         # Signature Helm: Saltwater / Freshwater choice in the section row, area picker in the panel (t534u).
+-        row = re.search(rb'<div class="navrow">.*?</div>', body, re.S)
++        row = re.search(rb'<nav class="hp1-wide" aria-label="Sections">.*?</nav>', body, re.S)   # Release B
+         m = re.search(rb'<select id="rp" name="region" class="region">.*?</select>', body, re.S)
+         self.assertIsNotNone(row, rid)
+         self.assertIsNotNone(m, rid)
+@@ -201,7 +205,7 @@ class WaterChoice(Server):
+         self.assertIn(b'<a href="/?region=crystal-coast" aria-current="page">Saltwater</a>', w)
+         self.assertIn(b'<a href="/?region=falls-lake">Freshwater</a>', w)
+         self.assertIn(b'<option value="hatteras" selected>', w)
+-        self.assertLess(body.find(b'<select id="rp"'), body.find(b'<div class="cluster'))
++        self.assertLess(body.find(b'<select id="rp"'), body.find(b'<div class="hp3-panel'))   # Release B panel
+ 
+     def test_fresh_region_marks_freshwater_and_offers_saltwater(self):
+         _, w = self._water("jordan-lake")
+@@ -303,6 +307,9 @@ class Budget(unittest.TestCase):
+             "tests/test_whats_biting_preview.py", "tests/test_radar_preview_1127.py", "tests/test_wind_phase_a_preview.py",
+             # Group D3 (swell precision):
+             "tests/test_launch_audit_1119.py", "tests/test_swell_precision.py", "docs/SWELL_PRECISION.md",
++            # Release B guard amendments (A11, pending Ed's review): exactly these named files.
++            "tests/test_helm_tools_preview.py", "tests/test_theme_1125.py", "tests/test_featured_home.py",
++            "docs/RELEASE_B_GUARD_AMENDMENTS.md", "docs/release-b-guard-amendments.patch",
+             # Group G5 (release documents):
+             "docs/RELEASE_A_OPERATIONAL.md", "docs/RELEASE_B_HELM_ACTIVATION.md",
+         }
+diff --git a/tests/test_theme_1125.py b/tests/test_theme_1125.py
+index c183d86..b63375c 100644
+--- a/tests/test_theme_1125.py
++++ b/tests/test_theme_1125.py
+@@ -103,8 +103,8 @@ class Server(unittest.TestCase):
+             self._check(path, body, state)
+             if nav_expected and path not in ("/wind", "/radar"):
+                 if b"<html lang=\"en\" data-helm" in body:   # Signature Helm homepage: its own masthead and Menu
+-                    self.assertIn(b'<header class="bridge">', body, path)
+-                    self.assertIn(b'<nav class="nav" aria-label="Sections">', body, path)
++                    self.assertIn(b'<header class="hp1-mast" data-helm-phase1-mast>', body, path)   # Release B
++                    self.assertIn(b'<nav class="hp1-wide" aria-label="Sections">', body, path)
+                     continue
+                 self.assertIn(b'class="cbn"', body, "%s [%s] NAV_V2 masthead missing" % (path, state))
+ 
+@@ -133,7 +133,7 @@ class EveryPublicRoute(Server):
+     def test_homepage_control_in_masthead_ear(self):
+         for env in (LIVE, dict(LIVE, NAV_V2="1")):
+             _, body = self._req("/", env=env)
+-            ear = body.index(b'<div class="cbm-tools">')   # Signature Helm masthead tools (t534u)
++            ear = body.index(b'<div class="hp1-tools">')   # Release B: Helm masthead tools
+             self.assertLess(ear, body.index(CONTROL))
+             self.assertLess(body.index(CONTROL), body.index(b"</header>", ear))
+ 

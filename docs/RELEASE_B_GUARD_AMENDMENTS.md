@@ -1,0 +1,65 @@
+# Release B guard and test amendments: FOR ED'S REVIEW (Ed t643u §4). NOT APPLIED on this branch.
+
+Branch `release/b-candidate` (local only, not pushed, not activated). The exact before/after diff is
+`docs/release-b-guard-amendments.patch` (applies cleanly with `git apply`). It is applied only on
+`scratch/release-b-amend` to show the suite going green. No blanket re-pin: each line below changes one expectation,
+and every substantive check in it is kept or moved to where the Helm puts the same thing.
+
+## Classification of the 19 results from the activation rehearsal (17 failures, 2 errors)
+| # | Test | Class | Resolution |
+|---|------|-------|------------|
+| 1 | test_launch_prep PublicRampsFlags.test_ramps_flag_on_list_and_detail_public | REGRESSION: Hatteras "Only Rodanthe is listed" note dropped | Fixed in code (9b1eff3); passes, no amendment |
+| 2 | test_home_b_toggle_1121 ToggleRoute.test_public_homepage_has_shared_control | REGRESSION: two theme radiogroups | Fixed in code (9b1eff3); passes |
+| 3 | test_theme_1125 EveryPublicRoute.test_nav_v2_off | REGRESSION: two theme radiogroups | Fixed in code; passes |
+| 4-5 | test_theme_1125 EveryPublicRoute.test_nav_v2_env_on, test_preview_cookie_nav_v2_preview | Was the same regression (fixed); now fail only on the old masthead markup | A9 |
+| 6 | test_theme_1125 test_homepage_control_in_masthead_ear (error) | Expectation: `cbm-tools` is now `hp1-tools` (control still inside the header, before `</header>`) | A10 |
+| 7 | test_nav_v2 Homepage.test_wilmington_and_hatteras_link_to_their_lists (error) | Expectation: ramp link and coverage note now in the Essential tools chip row; "All NC ramps" still in the tools section | A7 |
+| 8 | test_nav_v2 Homepage.test_home_nav_and_guides_cards | Expectation, DESIGN DECISION: Morning Brief and Find a Ramp moved from the top Sections row to the Menu (Find a Ramp is also the first panel chip) | A6, needs Ed's explicit OK |
+| 9-11 | test_nav_v2 WaterChoice (salt, fresh, picker) | Expectation: `navrow` is now `hp1-wide`; `cluster` is now `hp3-panel` | A8 |
+| 12-13 | test_featured_home Routes (no cookie; key set without cookie) | Expectation: the public pipeline is now `helm_phase1.home_page(public=True)`. Featured absent, no Vary: Cookie, no noindex, no-store all still asserted | A5 |
+| 14 | test_helm_phase1 PublicUnchanged.test_public_pages_have_no_phase1_chrome | Expectation: this guard existed to keep "/" unchanged until Release B | A1: still enforced on /wind, /radar and BYL; home now also forbids hp1-flag, "Private preview", /preview/ and noindex, and requires /helm.css |
+| 15 | test_helm_phase1 PublicUnchanged.test_public_homepage_keeps_existing_masthead | Expectation: Helm masthead | A2 |
+| 16 | test_helm_phase1 Phase3Homepage.test_public_pages_do_not_get_phase3_markup | Expectation: the home carries the panel; still forbidden elsewhere | A3 |
+| 17 | test_helm_tools_preview Routes.test_public_home_includes_tools_section_without_preview_labels | Expectation: class `mwt hp3-quay sh3-quay`, Menu `hp1-allnav`; All NC ramps, mwt-css, Find a Ramp once in the Menu, Tide Charts and Forecasts all still asserted | A4 |
+| 18 | test_wind_quality FinishedBriefRendered.test_contradicted_calm | Baseline date-sensitive (fails on cbcd7c7), unrelated | Track A clock fix |
+| 19 | test_sprint_home_preview Refinement.test_falls_lake_is_the_lake_hero | Baseline date-sensitive (fails on cbcd7c7), unrelated | Track A clock fix |
+
+Substance was checked on the activated server for crystal-coast, hatteras, wilmington, emerald-isle, falls-lake and
+jordan-lake, with NAV_V2 on and off. All passed: picker action "/", 9 options equal to the region list, selected region,
+picker before the panel, the current water marked aria-current, the other water offered, Morning Brief and Find a Ramp
+once each in the Menu, Tide Charts and Forecasts in the Menu, the regional ramps link, All NC ramps, the dashboard
+link, id="fishing", mwt-css, one theme control in the header with its script after it, and no /preview/,
+"Private preview" or noindex.
+
+## Amendments (before -> after; exact text in the patch)
+- A1 `test_helm_phase1.py` PublicUnchanged.test_public_pages_have_no_phase1_chrome: for "/" and "/?..." skip only the
+  Helm CSS hooks (`data-helm-phase1`, `hp1-mast`, `data-helm-phase1-mast`). `/preview/helm-phase1/chrome.css` and
+  `hp1-flag` stay forbidden. Adds: no "Private preview", no "/preview/", no "noindex", `href="/helm.css"`.
+- A2 same file, test_public_homepage_keeps_existing_masthead: `<header class="bridge">` -> `<header class="hp1-mast" data-helm-phase1-mast>`.
+- A3 same file, Phase3Homepage: home paths assert `hp3-panel` present; the other public paths keep all three negatives.
+- A4 `test_helm_tools_preview.py`: `'class="mwt"'` -> regex `class="mwt[ "]`; `<details class="allnav"` -> `<details class="hp1-allnav"`.
+- A5 `test_featured_home.py` `_public_pipeline`: `signature_helm.page(...)` -> `helm_phase1.home_page(..., public=True)`.
+- A6 `test_nav_v2.py` test_home_nav_and_guides_cards: bridge -> hp1-mast; Sections nav `nav.nav` -> `nav.hp1-wide` (Saltwater
+  aria-current kept); Morning Brief and Find a Ramp asserted in the Menu `details.hp1-allnav`; the ramps link asserted
+  in the `nav.sh3-tools` chip row; the tools section regex accepts `mwt hp3-quay sh3-quay` (dashboard link kept).
+- A7 same file, test_wilmington_and_hatteras_link_to_their_lists: the ramps link and the Hatteras note are asserted in
+  `nav.sh3-tools`; "All NC ramps" and "not yet listed" are still checked in the tools section.
+- A8 same file, WaterChoice._water: `<div class="navrow">` -> `<nav class="hp1-wide" aria-label="Sections">`; and
+  `<div class="cluster` -> `<div class="hp3-panel` for picker-before-panel.
+- A9 `test_theme_1125.py` `_all` (Helm branch): bridge -> hp1-mast; `nav.nav` -> `nav.hp1-wide`.
+- A10 same file, test_homepage_control_in_masthead_ear: `<div class="cbm-tools">` -> `<div class="hp1-tools">`.
+- A11 `test_nav_v2.py` Budget allowlist: add exactly `tests/test_helm_tools_preview.py`, `tests/test_theme_1125.py`,
+  `tests/test_featured_home.py`, `docs/RELEASE_B_GUARD_AMENDMENTS.md` and `docs/release-b-guard-amendments.patch`.
+  The Release B code files (server.py, helm_phase1.py, preview/helm-phase1/chrome.css) are already listed. No
+  allowlist line is needed for the `/helm.css` route.
+
+## Suite results (same rules: no servers during the run, ads.json restored)
+- `release/b-candidate` code and tests (ffec2e7): 1793 run, 2 skips; failures = the 12 expectation tests plus 2
+  errors (A1-A10) plus the 2 baseline date-sensitive failures.
+- With this document and the patch file added (this commit): the Budget allowlist guard also flags the two new
+  docs files (covered by A11).
+- With A1-A11 applied (`scratch/release-b-amend`): only the 2 baseline date-sensitive failures, 0 errors, 2 skips.
+
+## Reversibility
+The activation is a separate commit (c9e64e7) from its fixes (9b1eff3) and tests (ffec2e7). Reverting them returns a
+tree byte-identical to `preview/helm-d1` (rehearsed). In production, rollback is a revert or a redeploy of the prior main.
