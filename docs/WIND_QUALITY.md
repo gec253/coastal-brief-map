@@ -65,3 +65,22 @@ Any other edit to those files still fails. `test_nav_v2` lists the D1 files by n
 - Display only (`brief._glance`): the designation is parsed from the wind line itself. Speed, direction, gusts, observation time, station, source and units are unchanged, with no station substitution and no wind-selection change.
 - No designation when the line has no questionable note: genuine calm, normal wind, unchecked calm ("Calm report not cross-checked"), missing quality metadata, stale observations, forecast wind and recovery. Stored briefs render as stored, and nothing is rewritten.
 - Tests: `tests/test_wind_quality.py::FinishedBriefRendered` asserts the rendered page, not the wiring. No guard amendments and no asset changes.
+
+## Bogue Field (KNJM) on the two exception ramps (Track C, Dec 1 2026)
+
+The Cedar Point and Emerald Isle Before You Launch pages use `byl_data.select_preview_wind` (KNJM primary, Beaufort 8656483 as Regional Wind Reference when KNJM is not fresh). Until this change that path did not attach a quality record, so a contradicted calm at KNJM could not show "Questionable reading" there. Other public BYL ramps already attached quality through `wind_obs()`.
+
+The same `wind_quality()` rule now runs on both legs of that path. Values, station, time, source and units are unchanged. Unavailable cards still carry no designation. Missing corroboration is `unchecked` (the "not cross-checked" note), never verified and never questionable.
+
+Comparable stations are taken from the production catalog (`data/wind-stations.json`). KNJM is an airfield at 34.69403, -77.02945. Only stations within 40 km with airfield or harbor exposure can corroborate it (coastal and offshore stations are more exposed and are not used). Catalog stations that meet that rule:
+
+| Station | Exposure | Distance from KNJM | Source |
+|---|---|---|---|
+| KNKT Cherry Point MCAS | airfield | 26.7 km | NWS ASOS |
+| 8656483 Beaufort, Duke Marine Lab | harbor | 32.9 km | NOAA CO-OPS |
+| KMRH Michael J. Smith Field, Beaufort | airfield | 34.3 km | NWS ASOS |
+| KNCA New River MCAS, Jacksonville | airfield | 37.6 km | NWS ASOS |
+
+KEWN (New Bern, 42.2 km) and CLKN7 (Cape Lookout, 46.8 km, coastal) are outside the radius or exposure rule and are not used. When the card is the Regional Wind Reference, quality is judged on 8656483, not by substituting KNJM.
+
+Tests: `tests/test_wind_quality.py::KNJMExceptionRampQuality`. Fixtures use the catalog coordinates above. No quality metadata is manufactured.
