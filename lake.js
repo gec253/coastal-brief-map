@@ -139,8 +139,27 @@
       "<p>" + esc(r.note || "") + "</p><p>Forecast amounts are NWS quantitative precipitation forecasts (QPF) for the grid cell at the dam" + (q.updated ? ", updated " + esc(when(q.updated)) : "") + ". " + esc(q.note || "") + "</p>");
     fill("fw-rain", h);
   }
-  function gaugeCard(s) {
+  // When nwpsMinusUsgsFt is set (Huske Lock, official 32.09 ft), USGS gage height
+  // and NWS/AHPS flood stages are different datums. AHPS stage minus the offset
+  // equals USGS; flood comparisons always use the AHPS equivalent vs AHPS stages.
+  function stageFloodMeta(s) {
     const fl = floodOf(s);
+    const off = s.nwpsMinusUsgsFt;
+    const split = isNum(off) && off !== 0 && s.stageFt && isNum(s.stageFt.value);
+    const whenTxt = s.stageFt ? " · " + esc(when(s.stageFt.time)) : "";
+    if (split) {
+      const usgs = s.stageFt.value;
+      const ahps = usgs + off;
+      const flood = isNum(fl.minor) ? " · flood stage " + fl.minor + " ft AHPS" : "";
+      return '<p class="fw-meta">Stage ' + usgs.toFixed(2) + " ft USGS · " + ahps.toFixed(2) + " ft AHPS" + flood + whenTxt + "</p>" +
+        '<p class="fw-note">USGS gage height and NWS/AHPS flood stages use different datums. Official conversion: subtract ' + off.toFixed(2) + " ft from AHPS levels to match USGS" + (s.usgs ? " " + esc(s.usgs) : "") + ". Flood comparisons use the AHPS scale.</p>";
+    }
+    if (!(s.stageOnly || (!s.flowCfs && s.stageFt))) {
+      return '<p class="fw-meta">Stage ' + (s.stageFt ? s.stageFt.value.toFixed(2) + " ft" : "—") + (isNum(fl.minor) ? " · flood stage " + fl.minor + " ft" : "") + whenTxt + "</p>";
+    }
+    return '<p class="fw-meta">' + (isNum(fl.minor) ? "Flood stage " + fl.minor + " ft" : "Stage only") + whenTxt + "</p>";
+  }
+  function gaugeCard(s) {
     let h = '<div class="inst fw-g"><h3>' + esc(s.label) + "</h3>";
     if (s.stageOnly || (!s.flowCfs && s.stageFt)) {
       if (s.stageFt) h += '<div class="fw-mid">' + s.stageFt.value.toFixed(2) + "<small>ft stage</small></div>";
@@ -153,11 +172,7 @@
     }
     h += bandHtml(s);
     const n = s.nwps && s.nwps.status === "ok" ? s.nwps : null;
-    if (!(s.stageOnly || (!s.flowCfs && s.stageFt))) {
-      h += '<p class="fw-meta">Stage ' + (s.stageFt ? s.stageFt.value.toFixed(2) + " ft" : "—") + (isNum(fl.minor) ? " · flood stage " + fl.minor + " ft" : "") + (s.stageFt ? " · " + esc(when(s.stageFt.time)) : "") + "</p>";
-    } else {
-      h += '<p class="fw-meta">' + (isNum(fl.minor) ? "Flood stage " + fl.minor + " ft" : "Stage only") + (s.stageFt ? " · " + esc(when(s.stageFt.time)) : "") + "</p>";
-    }
+    h += stageFloodMeta(s);
     if (n && n.forecast) h += nwpsLine(n.forecast);
     if ((s.flowCfs && s.flowCfs.stale) || (s.stageFt && s.stageFt.stale)) h += '<p class="fw-meta"><strong>Stale reading.</strong></p>';
     if (!s.stageFt && !s.flowCfs) h += unavailable("Not available from USGS right now.");

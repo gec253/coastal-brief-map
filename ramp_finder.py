@@ -41,6 +41,22 @@ AREAS = [
     ("neuse-river", "Neuse River"),
 ]
 
+# Ed t655u: Cape Fear River private-preview filter only (Lillington to Lock 1).
+# These eight stay in their inventory area (other-coastal); the virtual region
+# does not reassign them, so no other region's list changes. Avents Ferry
+# (upstream of Lillington) and Dram Tree Park (downstream of Lock 1) are out.
+CAPE_FEAR_RIVER_RAMP_IDS = frozenset({
+    "baa-lillington",
+    "baa-fayetteville",
+    "baa-william-o-huske-lock-and-dam",
+    "baa-tar-heel",
+    "baa-tory-hole",
+    "baa-lock-and-dam-2",
+    "baa-elwells-ferry",
+    "baa-lock-and-dam-1",
+})
+CAPE_FEAR_RIVER_RAMP_LABEL = "Cape Fear River (Lillington to Lock 1)"
+
 FLAG_FILTERS = [
     ("limited", "Show all limited-access launches"),
     ("camper_only", "Camper-only"),
@@ -153,7 +169,48 @@ SITE_ORIGIN = "https://thecoastalbrief.com"
 
 # Private statewide preview (Ed t547u) renders through these helpers with its own
 # base path. Default None keeps every existing public and preview page unchanged.
-STATEWIDE_BASE: contextvars.ContextVar = contextvars.ContextVar("rf_statewide_base", default=None)
+_STATEWIDE_BASE = contextvars.ContextVar("rf_statewide_base", default=None)
+_cape_fear_filter_installed = False
+
+
+def ensure_cape_fear_ramp_filter() -> None:
+    """Honor ?region=cape-fear-river on the statewide directory without
+    adding a public Area-dropdown option (public /ramps stays unchanged).
+
+    Installed the first time a statewide list or detail page renders.
+    """
+    global _cape_fear_filter_installed
+    if _cape_fear_filter_installed:
+        return
+    import ramp_statewide as sw
+    orig = sw.region_match
+
+    def region_match(r, region: str) -> bool:
+        if region == "cape-fear-river":
+            return (r or {}).get("id") in CAPE_FEAR_RIVER_RAMP_IDS
+        return orig(r, region)
+
+    sw.region_match = region_match
+    # Label only: REGION_CHOICES (the public Area select) is not modified.
+    sw.REGION_LABELS["cape-fear-river"] = CAPE_FEAR_RIVER_RAMP_LABEL
+    _cape_fear_filter_installed = True
+
+
+class _StatewideBase:
+    """Context var proxy that installs the Cape Fear filter before render."""
+
+    def set(self, value):
+        ensure_cape_fear_ramp_filter()
+        return _STATEWIDE_BASE.set(value)
+
+    def reset(self, token):
+        return _STATEWIDE_BASE.reset(token)
+
+    def get(self, *args, **kwargs):
+        return _STATEWIDE_BASE.get(*args, **kwargs)
+
+
+STATEWIDE_BASE = _StatewideBase()
 
 
 def list_base(public: bool = False) -> str:
@@ -1492,6 +1549,7 @@ def _canonical_ramp_path(raw: str) -> str:
 
 
 def resolve_request(path: str, query: dict, *, public: bool = False):
+    ensure_cape_fear_ramp_filter()
     raw = path.rstrip("/") or ("/ramps" if public else "/preview/ramps")
     raw = _canonical_ramp_path(raw)
     if raw in ("/preview/ramps.css",):

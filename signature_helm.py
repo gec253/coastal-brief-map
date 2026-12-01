@@ -1007,7 +1007,8 @@ RAMP_PHOTO = {   # authentic photos; location is a photo place, never the launch
 RAMP_DESC = {"crystal-coast": "Crystal Coast ramps", "emerald-isle": "Crystal Coast ramps",
              "falls-lake": "Falls Lake ramps", "jordan-lake": "Jordan Lake ramps", "neuse-river": "Neuse River ramps",
              "wilmington": "Wilmington ramps", "topsail": "Topsail ramps", "nags-head": "Nags Head ramps",
-             "hatteras": "Hatteras Island ramps"}
+             "hatteras": "Hatteras Island ramps",
+             "cape-fear-river": "Cape Fear River ramps"}
 
 
 def tools_ramp(rid: str, fresh: bool) -> tuple[str, str, str]:
@@ -1016,10 +1017,9 @@ def tools_ramp(rid: str, fresh: bool) -> tuple[str, str, str]:
     if rid == "neuse-river":
         note = "The Neuse list includes tidal lower-river launches, not only Falls Dam to Goldsboro."
     elif rid == "cape-fear-river":
-        note = ("Lillington-to-Lock 1 launches are in the statewide list "
+        note = ("The Cape Fear filter lists the eight Lillington-to-Lock 1 launches "
                 "(Lillington, Fayetteville, Huske Lock, Tar Heel, Tory Hole, "
                 "Lock and Dam 2, Elwells Ferry, and Lock and Dam 1). "
-                "A Cape Fear region filter is not wired yet. "
                 "Avents Ferry is upstream of Lillington; Dram Tree Park is downstream of Lock 1.")
     desc = RAMP_DESC.get(rid, "Statewide ramp list")
     return href, desc, note

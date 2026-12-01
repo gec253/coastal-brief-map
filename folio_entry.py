@@ -35,6 +35,7 @@ RAMP_REGIONS = (
     "falls-lake",
     "jordan-lake",
     "neuse-river",
+    "cape-fear-river",  # Ed t655u: Cape Fear private preview, Lillington to Lock 1 only
     "emerald-isle",
 )
 RAMP_NOTES = {
