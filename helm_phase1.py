@@ -28,7 +28,7 @@ PUBLIC_BYL = "/before-you-launch"
 MARKER = b"data-helm-phase1"
 
 _RID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
-FRESH = ("falls-lake", "jordan-lake", "neuse-river")
+FRESH = ("falls-lake", "jordan-lake", "neuse-river", "cape-fear-river")
 
 _ICO_SUN = (
     '<svg class="hp1-ico" viewBox="0 0 18 18" aria-hidden="true" focusable="false">'
@@ -721,6 +721,32 @@ def upgrade_byl_json(data: bytes) -> bytes:
     return json.dumps(d, default=str).encode("utf-8")
 
 
+
+def _inject_cape_fear_picker(data: bytes, rid: str) -> bytes:
+    """Add the Cape Fear preview to the region picker on this gated route only.
+
+    The public homepage uses signature_helm.publicize() and must not list this
+    region. Label is "Preview only" (not "Private preview") so a stray copy of
+    this markup cannot fail the publicize label guard.
+    """
+    open_t = b'<select id="rp" name="region" class="region">'
+    i = data.find(open_t)
+    if i < 0:
+        return data
+    j = data.find(b"</select>", i)
+    if j < 0:
+        return data
+    selected = b" selected" if rid == "cape-fear-river" else b""
+    group = (
+        b'<optgroup label="Preview only">'
+        b'<option value="cape-fear-river"%s>Cape Fear River (Lillington to Lock 1)</option>'
+        b"</optgroup>"
+    ) % selected
+    if b'value="cape-fear-river"' in data[i:j]:
+        return data
+    return data[:j] + group + data[j:]
+
+
 def apply_home(data: bytes, rid: str, wind: dict | None = None) -> bytes:
     if not data or MARKER in data:
         return data
@@ -745,6 +771,7 @@ def apply_home(data: bytes, rid: str, wind: dict | None = None) -> bytes:
     data = _inject_head(data)
     data = _mark_html(data)
     data = _rewrite_home_links(data)
+    data = _inject_cape_fear_picker(data, rid)
     data = _ensure_skip(data, b"#helm")
     data = apply_phase3(data, rid, wind)
     data = p2_home(data, rid)

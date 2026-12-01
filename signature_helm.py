@@ -29,7 +29,7 @@ DIR = ROOT / "preview" / "helm"
 ROUTE = "/preview/helm"
 TOOLS_ROUTE = "/preview/helm-tools"   # private Marine & Water Tools variant (Ed, Nov 27); same PREVIEW_KEY gate
 ET = homepage_boot.ET
-FRESH_IDS = ("falls-lake", "jordan-lake", "neuse-river")
+FRESH_IDS = ("falls-lake", "jordan-lake", "neuse-river", "cape-fear-river")
 
 # Official pool elevations, feet NGVD29 (USACE "ft-msl"; matches USGS parameter 62614 within 0.06 ft on
 # 22 Oct 2026). Sources: USACE Wilmington District FALLPERT.TXT and BEJPERT.TXT (Reservoir Elevations),
@@ -360,8 +360,35 @@ def lake_cell(t: dict, rid: str) -> str:
         kind_badge(t), body, src_line(t), scale)
 
 
+
+def datum_split_note(rivers: list) -> str:
+    """Visible when a gauge's NWS/AHPS stages are not USGS gage height (Huske Lock)."""
+    parts = []
+    for r in rivers or []:
+        off = r.get("nwpsMinusUsgsFt")
+        s = (r.get("stageFt") or {}).get("value")
+        if not (_num(off) and _num(s)):
+            continue
+        ahps = round(float(s) + float(off), 2)
+        parts.append(
+            '<p class="sub datum-split">At %s, USGS gage height and NWS/AHPS stages use different datums. '
+            "Official conversion: subtract %s ft from AHPS levels to match USGS %s. "
+            "This reading, %s ft USGS, is %s ft on the AHPS scale used for NWS flood stages.</p>"
+            % (_e(r.get("label") or "this gauge"), _e(homepage_boot._fmt(float(off), 2)),
+               _e(r.get("usgs") or ""), _e(homepage_boot._fmt(float(s), 2)),
+               _e(homepage_boot._fmt(ahps, 2)))
+        )
+    return "".join(parts)
+
+
 def river_cell(spec: dict) -> str:
-    """River stage vs NWS flood stages, plus flow. Only from a reporting USGS gauge."""
+    """River stage vs NWS flood stages, plus flow. Only from a reporting USGS gauge.
+
+    When nwpsMinusUsgsFt is set (Huske Lock), USGS gage height and NWS/AHPS
+    flood stages are different datums. The bar and flood comparison use the
+    AHPS equivalent (USGS + the official offset); the USGS reading stays on
+    the numeral. The two are never plotted on one unlabeled scale.
+    """
     f, s = spec.get("flowCfs") or {}, spec.get("stageFt") or {}
     fs = spec.get("floodStages") or ((spec.get("nwps") or {}).get("floodStages")) or {}
     label = spec.get("label") or "River gauge"
@@ -373,23 +400,43 @@ def river_cell(spec: dict) -> str:
         return ('<div class="cell river" role="group" aria-label="River stage"><div class="lbl"><span>RIVER STAGE</span>%s</div>'
                 '<p class="offv">%s</p><p class="src">%s</p></div>') % (kind_badge(t), _e(sprint_home.STAGE_OFF), _e(src))
     body = ""
+    offset = spec.get("nwpsMinusUsgsFt")
+    split = _num(offset)
     if _num(s.get("value")):
-        body += '<p class="num">%s<small>ft</small></p><p class="note">Gage height, not depth</p>' % _e(homepage_boot._fmt(s["value"], 2))
+        usgs_ft = float(s["value"])
+        plot_ft = round(usgs_ft + float(offset), 2) if split else usgs_ft
+        body += '<p class="num">%s<small>ft</small></p>' % _e(homepage_boot._fmt(usgs_ft, 2))
+        if split:
+            body += ('<p class="note">USGS gage height, not depth. NWS / AHPS stages at this lock '
+                     "are %s ft higher (official NWPS conversion). AHPS equivalent %s ft.</p>"
+                     % (_e(homepage_boot._fmt(float(offset), 2)), _e(homepage_boot._fmt(plot_ft, 2))))
+        else:
+            body += '<p class="note">Gage height, not depth</p>'
         if _num(fs.get("minor")):
             top = float(fs.get("major") or fs["minor"] * 1.5)
-            x = max(0.0, min(150.0, float(s["value"]) / top * 150))
+            x = max(0.0, min(150.0, float(plot_ft) / top * 150))
             marks = "".join('<line x1="%.1f" y1="6" x2="%.1f" y2="26" class="g-%s"/>' % (float(fs[k]) / top * 150, float(fs[k]) / top * 150, k)
                             for k in ("action", "minor") if _num(fs.get(k)))
-            body += ('<svg class="gauge" viewBox="0 0 150 36" role="img" aria-label="Stage %s ft; action stage %s ft, minor flood stage %s ft (NWS)">'
+            flood_lbl = "NWS flood stages (AHPS)" if split else "NWS flood stages"
+            aria = (("USGS gage height %s ft, AHPS equivalent %s ft; NWS action stage %s ft AHPS, "
+                     "minor flood stage %s ft AHPS") % (_a(usgs_ft), _a(plot_ft), _a(fs.get("action")), _a(fs.get("minor")))
+                    if split else
+                    ("Stage %s ft; action stage %s ft, minor flood stage %s ft (NWS)"
+                     % (_a(s["value"]), _a(fs.get("action")), _a(fs.get("minor")))))
+            body += ('<svg class="gauge" viewBox="0 0 150 36" role="img" aria-label="%s">'
                      '<rect x="0" y="12" width="150" height="8" rx="4" class="g-track"/><rect x="0" y="12" width="%.1f" height="8" rx="4" class="g-fill"/>'
                      '%s<circle cx="%.1f" cy="16" r="5" class="g-now"/><text x="0" y="35" class="g-t">0</text>'
                      '<text x="150" y="35" class="g-t" text-anchor="end">%s ft major</text></svg>'
-                     '<p class="sub">NWS flood stages: action %s ft · minor %s ft</p>') % (
-                _a(s["value"]), _a(fs.get("action")), _a(fs.get("minor")), x, marks, x, _e(fs.get("major") or ""),
-                _e(fs.get("action")), _e(fs.get("minor")))
+                     '<p class="sub">%s: action %s ft · minor %s ft</p>') % (
+                aria, x, marks, x, _e(fs.get("major") or ""),
+                flood_lbl, _e(fs.get("action")), _e(fs.get("minor")))
     if _num(f.get("value")):
         band = (spec.get("band") or {}).get("label")
         body += '<p class="sub"><b>%s cfs</b>%s</p>' % ("{:,}".format(int(round(f["value"]))), (" · " + _e(band)) if band and not stale else "")
+    if spec.get("note"):
+        body += '<p class="sub">%s</p>' % _e(spec["note"])
+    if spec.get("regulatedNote"):
+        body += '<p class="sub">%s</p>' % _e(spec["regulatedNote"])
     when = homepage_boot.et_time((s if _num(s.get("value")) else f).get("time"))
     return ('<div class="cell river" role="group" aria-label="River stage"><div class="lbl"><span>RIVER STAGE</span>%s</div>%s'
             '<p class="src">%s · %s</p></div>') % (kind_badge(t), body, _e(src), _e(when))
@@ -968,6 +1015,12 @@ def tools_ramp(rid: str, fresh: bool) -> tuple[str, str, str]:
     href, note = ramps_entry(rid)
     if rid == "neuse-river":
         note = "The Neuse list includes tidal lower-river launches, not only Falls Dam to Goldsboro."
+    elif rid == "cape-fear-river":
+        note = ("Lillington-to-Lock 1 launches are in the statewide list "
+                "(Lillington, Fayetteville, Huske Lock, Tar Heel, Tory Hole, "
+                "Lock and Dam 2, Elwells Ferry, and Lock and Dam 1). "
+                "A Cape Fear region filter is not wired yet. "
+                "Avents Ferry is upstream of Lillington; Dram Tree Park is downstream of Lock 1.")
     desc = RAMP_DESC.get(rid, "Statewide ramp list")
     return href, desc, note
 
@@ -1060,7 +1113,13 @@ def ramps_entry(rid: str | None) -> tuple[str, str]:
 
 
 def brief_href(rid: str) -> str:
-    """Same rule as the public homepage: this region's own /brief page (site_chrome.brief_target)."""
+    """Public regions keep /brief?region=. Private freshwater previews use /preview/brief/<id>."""
+    try:
+        import freshwater
+        if freshwater.is_preview_region(rid or ""):
+            return "/preview/brief/%s" % rid
+    except Exception:
+        pass
     try:
         import site_chrome
         tgt, _own = site_chrome.brief_target(rid)
@@ -1139,11 +1198,13 @@ def build(rid: str | None, *, now: datetime | None = None, salt_payload=None, fr
             ledger = "".join(ledger_row(by[k]) for k in ("release", "inflow", "rain") if k in by) + moon_led
         else:
             rivers = (p or {}).get("river") or []
-            hero = next((r for r in rivers if r.get("usgs") == "02087500"), rivers[0] if rivers else None)
+            hero_usgs = {"neuse-river": "02087500", "cape-fear-river": "02104000"}
+            hero = next((r for r in rivers if r.get("usgs") == hero_usgs.get(rid)), rivers[0] if rivers else None)
             side = (river_cell(hero) if hero else '<div class="cell river"><div class="lbl"><span>RIVER STAGE</span><i class="k off">UNAVAILABLE</i></div><p class="offv">%s</p></div>' % _e(sprint_home.STAGE_OFF))
             side += water_cell(by.get("water") or sprint_home._tile(state="off"))
             others = [t for t in m.get("tiles", []) if str(t.get("id", "")).startswith("river-") and (not hero or (hero.get("label") or "") not in (t.get("name") or ""))]
             ledger = "".join(ledger_row(t) for t in others) + "".join(ledger_row(by[k]) for k in ("rain",) if k in by) + moon_led
+            ledger += datum_split_note(rivers)
         cluster = dial + '<div class="side">%s</div>' % side
     else:
         tiles = {t.get("id"): t for t in m.get("tiles", [])}
@@ -1168,19 +1229,34 @@ def build(rid: str | None, *, now: datetime | None = None, salt_payload=None, fr
         # only on that region's page. Statewide editorial photographs fill the other slots, each captioned with its
         # verified place name from the photo manifest and credited. No photograph appears twice on a page.
         own = sprint_home.REGION_PHOTOS.get(rid, "")
-        wphoto = fphoto(own, "wphoto", 427) if own else ""
-        tph = _today_rotation(True, now, exclude=_other_region_photos(rid) | ({own} if own else set()))
+        cape = rid == "cape-fear-river"
+        if cape:
+            # No in-scope photograph of Lillington-to-Lock 1 is in the library.
+            # cape-fear-southport is downstream of Lock 1 and is not shown as a local view.
+            wphoto = (
+                '<figure class="wphoto"><figcaption><p class="kicker">PHOTOGRAPH</p>'
+                "<p>A photograph of the Cape Fear River between Lillington and Lock 1 "
+                "is not in the library yet. The Southport photograph is downstream of "
+                "this reach and is not shown here as a local view.</p></figcaption></figure>"
+            )
+        else:
+            wphoto = fphoto(own, "wphoto", 427) if own else ""
+        held = {"cape-fear-southport"} if cape else set()
+        tph = _today_rotation(True, now, exclude=_other_region_photos(rid) | ({own} if own else set()) | held)
         today = today_html(tph, fphoto("mattamuskeet-sunset", "today", 427, "Sunset at Lake Mattamuskeet, North Carolina.", "TODAY’S PHOTOGRAPH"))
         tid = (tph or {}).get("id") or "mattamuskeet-sunset"
-        used = {own, tid}
+        used = {own, tid} | held
         def _next(prefs):
             for pid in prefs:
                 if pid not in used and _has_photo(pid):
                     used.add(pid)
                     return pid
             return ""
-        strip_id = _next(STATEWIDE_FRESH)
-        strip = fphoto(strip_id, "strip one", 250, _place(strip_id)) if strip_id else ""
+        if cape:
+            strip = ""
+        else:
+            strip_id = _next(STATEWIDE_FRESH)
+            strip = fphoto(strip_id, "strip one", 250, _place(strip_id)) if strip_id else ""
         first_id = _next(STATEWIDE_FRESH)
         second_id = "nantahala-family" if "nantahala-family" not in used and _has_photo("nantahala-family") else _next(STATEWIDE_FRESH)
         used.add(second_id)

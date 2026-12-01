@@ -3815,6 +3815,7 @@ PREVIEW_HUB = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><met
 <p class="gnote">Private preview. Phase 1 chrome on every link. Phase 2 hourly wind forecast visualization is on the Cedar Point Before You Launch preview. Public pages are unchanged.</p>
 <a class="card" href="/preview/helm-phase1"><b>Saltwater homepage</b><span>Phase 1 shared masthead, navigation, typography and theme tokens. Crystal Coast default. Cookie-gated.</span></a>
 <a class="card" href="/preview/helm-phase1?region=falls-lake"><b>Falls Lake homepage</b><span>The same Phase 1 chrome on the freshwater homepage. GFS lake wind stays labeled Forecast. Cookie-gated.</span></a>
+<a class="card" href="/preview/helm-phase1?region=cape-fear-river"><b>Cape Fear River homepage</b><span>Signature Helm private preview for the main stem from Lillington to Lock 1. Cookie-gated. Not public.</span></a>
 <a class="card" href="/preview/helm-phase1/before-you-launch/baa-gordon-s-myers-at-cedar-point"><b>Cedar Point Before You Launch · Phase 2 wind</b><span>Phase 1 chrome plus the refined hourly wind forecast tape (Carolina-blue sustained wind, brass gust caps when the source provides them, downwind arrows). Cookie-gated. Public Before You Launch is unchanged.</span></a>
 </div>
 <a class="card" href="/preview/intro?play=1"><b>Wave intro</b><span>Private signature intro over the public homepage. Plays on a new visit, not within 12 hours or from an in-site link. Use ?play=1 to review. Skip or press Escape.</span></a>
