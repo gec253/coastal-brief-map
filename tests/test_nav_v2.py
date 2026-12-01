@@ -315,6 +315,7 @@ class Budget(unittest.TestCase):
             "tests/_t643u_asset_pins.py",
             "tests/test_wind_phase_b1.py", "tests/test_wind_phase_b3.py",
             "docs/WIND_VIEWER.md",
+            "tests/test_sitemap.py",
         }
         self.assertLessEqual(changed, authorized, changed - authorized)
 

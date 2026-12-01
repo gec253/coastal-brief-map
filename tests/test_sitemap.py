@@ -34,7 +34,7 @@ LAKE_PAGES = {
 class RobotsAndSitemap(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        for k in ("MORNING_BRIEF_ENABLED", "FRESHWATER_ENABLED", "PREVIEW_KEY"):
+        for k in ("MORNING_BRIEF_ENABLED", "FRESHWATER_ENABLED", "PREVIEW_KEY", "PUBLIC_RAMPS", "PUBLIC_RAMP_MAP"):
             os.environ.pop(k, None)
         import server
         cls.server = server
@@ -50,12 +50,12 @@ class RobotsAndSitemap(unittest.TestCase):
         cls.httpd.shutdown()
         cls.httpd.server_close()
         cls.server.get_ads = cls._orig_get_ads
-        for k in ("MORNING_BRIEF_ENABLED", "FRESHWATER_ENABLED", "PREVIEW_KEY"):
+        for k in ("MORNING_BRIEF_ENABLED", "FRESHWATER_ENABLED", "PREVIEW_KEY", "PUBLIC_RAMPS", "PUBLIC_RAMP_MAP"):
             os.environ.pop(k, None)
 
     def setUp(self):
         # PUBLIC_BYL (Ed t584u) is popped too: these assert the default sitemap; flag-on is in test_byl_public.
-        for k in ("MORNING_BRIEF_ENABLED", "FRESHWATER_ENABLED", "PREVIEW_KEY", "PUBLIC_BYL"):
+        for k in ("MORNING_BRIEF_ENABLED", "FRESHWATER_ENABLED", "PREVIEW_KEY", "PUBLIC_BYL", "PUBLIC_RAMPS", "PUBLIC_RAMP_MAP"):
             os.environ.pop(k, None)
 
     def _get(self, path):
