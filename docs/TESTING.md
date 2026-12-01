@@ -31,9 +31,8 @@ That directory is gitignored and ephemeral, so a fresh tree or a post-wipe run s
 nine BriefPage tests; a later test could write the cache, and a rerun then reported the
 documented 2 skips. Those tests now load committed fixtures
 (`tests/fixtures/brief-hatteras-sample.json`, `tests/fixtures/brief-falls-lake-sample.json`)
-and fail loudly if a fixture is missing. They never skip. Merging that change also
-requires adding those two paths to the `test_nav_v2` allowlist (guard amendment; needs
-approval).
+and fail loudly if a fixture is missing. They never skip. Ed t643u §1 authorized adding
+those two paths, exactly and with no wildcards, to the `test_nav_v2` allowlist.
 
 ## Fixed clocks
 
