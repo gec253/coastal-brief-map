@@ -465,7 +465,7 @@ class Refinement(unittest.TestCase):
             self.assertIn("/preview/sprint-home/photos/falls-lake-pier-800.avif", hz)
             self.assertIn('width="1280" height="960"', hz)
             self.assertNotIn("Weldon", hz)                 # Weldon is no longer the lake hero
-            self.assertNotIn(" County", h)  # county not verified; never named
+            self.assertNotIn(" County", hz)  # Falls Lake county not verified; never named in the lake photo or its caption (Ed t646u: scoped to the hero; statewide photos keep their captions)
             mz = h[h.index('<section class="mzs"'):]
             self.assertIn("Weldon", mz)                     # ...but stays in the mosaic
             self.assertEqual(h.count(cap), 1)

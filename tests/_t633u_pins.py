@@ -125,7 +125,13 @@ APPROVED = {'dashboard.js': [('G3-D1',
                        '             ("PARTIAL · " + wind_s) if (sel or {}).get("role") == "backup" else wind_s,\n'
                        '             wr)\n'
                        '        + cell("i-seas", "Seas", seas_v, seas_s, R.get("seas"))\n')],
- 'sprint_home.py': [('G3-D1',
+ 'sprint_home.py': [('t644u-photo', '\n# Ed t644u: each freshwater region\'s dedicated photo belongs to that region only. Statewide editorial\n# photography (Fontana, Linville, Cape Fear, Mattamuskeet, ...) stays in every freshwater pool with its credit.\nREGION_PHOTOS = {"falls-lake": "falls-lake-pier", "jordan-lake": "jordan-lake-ebenezer", "neuse-river": "neuse-river-cliffs"}\n\n\ndef _character_photo(m: dict, P: dict) -> dict | None:\n', '\ndef _character_photo(m: dict, P: dict) -> dict | None:\n'),
+                    ('t644u-photo', 'def _character_photo(m: dict, P: dict) -> dict | None:\n    """A licensed rotation frame that is not today\'s horizon. Salt pages stay salt-eligible;\n    freshwater pages never show another region\'s dedicated photo."""\n    fresh = m.get("water") == "fresh"\n', 'def _character_photo(m: dict, P: dict) -> dict | None:\n    """A licensed rotation frame that is not today\'s horizon. Salt pages stay salt-eligible."""\n    fresh = m.get("water") == "fresh"\n'),
+                    ('t644u-photo', '    fresh = m.get("water") == "fresh"\n    rid = (m.get("region") or {}).get("id") or ""\n    hero_id = ""\n', '    fresh = m.get("water") == "fresh"\n    hero_id = ""\n'),
+                    ('t644u-photo', '    hero_id = ""\n    other_regions = set()\n    if not fresh:\n', '    hero_id = ""\n    if not fresh:\n'),
+                    ('t644u-photo', '        hero_id = ((P.get("featured") or {}).get("id") or "")\n    else:\n        if rid == "falls-lake":\n            hero_id = "falls-lake-pier"\n        other_regions = {pid for r, pid in REGION_PHOTOS.items() if r != rid}\n    try:\n', '        hero_id = ((P.get("featured") or {}).get("id") or "")\n    elif (m.get("region") or {}).get("id") == "falls-lake":\n        hero_id = "falls-lake-pier"\n    try:\n'),
+                    ('t644u-photo', '            pool = [e for e in photos if photo_rotation.salt_eligible(e)]\n        pool = [e for e in pool if e.get("id") != hero_id and e.get("id") not in other_regions]\n        if not pool:\n', '            pool = [e for e in photos if photo_rotation.salt_eligible(e)]\n        pool = [e for e in pool if e.get("id") != hero_id]\n        if not pool:\n'),
+                    ('G3-D1',
                      'import alert_status\n'
                      'import conditions\n'
                      'import wind_quality\n'
