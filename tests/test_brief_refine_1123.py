@@ -440,5 +440,111 @@ class CaptainsTakeMissingInformation(unittest.TestCase):
         self.assertNotIn("No NWS alerts at the dam", out)
 
 
+class AdvisoryStructuredStates(unittest.TestCase):
+    """Ed t643u: advisory state is data (active / clear / unknown), not sentence matching. Unavailable has its own
+    presentation on the page and in the share description; never the active style, never an all-clear. Clock pinned
+    to the fixture instant T; local fixtures only."""
+    T = CaptainsTakeMissingInformation.T
+    setUp = CaptainsTakeMissingInformation.setUp
+    tearDown = CaptainsTakeMissingInformation.tearDown
+    alerts = CaptainsTakeMissingInformation.alerts
+    salt = CaptainsTakeMissingInformation.salt
+    fresh = CaptainsTakeMissingInformation.fresh
+    page = CaptainsTakeMissingInformation.page
+
+    def parts(self, out):
+        sec = re.search(r'<section class="(mb-adv[^"]*)"[^>]*>(.*?)</section>', out, re.S)
+        desc = re.search(r'<meta name="description" content="([^"]*)"', out).group(1)
+        og = re.search(r'<meta property="og:description" content="([^"]*)"', out)
+        return sec.group(1), sec.group(2), desc, (og.group(1) if og else desc)
+
+    def check(self, kind, state):
+        b, take, out = self.salt(state, True) if kind == "salt" else self.fresh(state, True)
+        cls, body, desc, og = self.parts(out)
+        self.assertEqual(b["hazards"]["status"], state)
+        self.assertEqual(brief._adv_state(b), state)
+        self.assertEqual(desc, og)
+        return b, take, out, cls, body, desc
+
+    def test_salt_active(self):
+        b, take, out, cls, body, desc = self.check("salt", "active")
+        self.assertEqual(cls, "mb-adv is-active mb-hz")
+        self.assertTrue(take[0].startswith("Gale Warning"), take)
+        self.assertIn("CURRENT: Gale Warning", desc)
+        self.assertNotIn("not available", desc)
+
+    def test_salt_clear(self):
+        b, take, out, cls, body, desc = self.check("salt", "clear")
+        self.assertEqual(cls, "mb-adv is-clear")
+        self.assertIn("No NWS marine advisories for this area.", body)
+        self.assertEqual(take, ["No advisories and no big overnight changes in the readings."])
+        self.assertNotIn("not available", desc)
+        self.assertNotIn("Warning", desc)
+
+    def test_salt_unavailable(self):
+        b, take, out, cls, body, desc = self.check("salt", "unknown")
+        self.assertEqual(cls, "mb-adv is-unknown")
+        self.assertNotIn("is-active", out)
+        self.assertNotIn("mb-adv is-clear", out)
+        self.assertIn("NWS advisories were not available at issue time.", body)
+        self.assertIn('<span class="mb-adv-na">Not available</span>', body)
+        self.assertIn("This brief cannot say whether any are in effect. Check NWS before heading out.", body)
+        self.assertEqual(take[0], brief.TAKE_ADV_UNKNOWN)
+        self.assertIn("NWS advisories: not available at issue time; check NWS.", desc)
+        for bad in ("No NWS", "No advisories", "CURRENT:"):
+            self.assertNotIn(bad, desc)
+
+    def test_fresh_active(self):
+        b, take, out, cls, body, desc = self.check("fresh", "active")
+        self.assertEqual(cls, "mb-adv is-active mb-hz")
+        self.assertIn("Gale Warning", " ".join(take))
+        self.assertIn("CURRENT: Gale Warning", desc)
+        self.assertNotIn("not available", desc)
+
+    def test_fresh_clear(self):
+        b, take, out, cls, body, desc = self.check("fresh", "clear")
+        self.assertEqual(cls, "mb-adv is-clear")
+        self.assertIn("No NWS alerts at the dam.", body)
+        self.assertEqual(take, ["Lake and river readings are close to normal for the date."])
+        self.assertNotIn("not available", desc)
+
+    def test_fresh_unavailable(self):
+        b, take, out, cls, body, desc = self.check("fresh", "unknown")
+        self.assertEqual(cls, "mb-adv is-unknown")
+        self.assertNotIn("is-active", out)
+        self.assertNotIn("mb-adv is-clear", out)
+        self.assertIn("NWS alerts were not available at issue time.", body)
+        self.assertIn('<span class="mb-adv-na">Not available</span>', body)
+        self.assertEqual(take[0], brief.TAKE_FRESH_ALERTS_UNKNOWN)
+        self.assertNotIn("No NWS alerts", " ".join(take))   # readings may be normal; alerts stay unknown, stated first
+        self.assertIn("NWS alerts: not available at issue time; check NWS.", desc)
+        self.assertNotIn("No NWS", desc)
+
+    def test_structured_status_wins_over_sentence_text(self):
+        b, take, out = self.salt("unknown", True)
+        legacy_like = dict(b, hazards=dict(b["hazards"], line="Something that reads like an advisory."))
+        self.assertEqual(brief._adv_state(legacy_like), "unknown")
+        b2, _, _ = self.salt("active", True)
+        self.assertEqual(brief._adv_state(dict(b2, hazards=dict(b2["hazards"], line="No NWS marine advisories."))), "active")
+
+    def test_legacy_record_without_hazards_object(self):
+        for state, line in (("unknown", "NWS advisories were not available at issue time."),
+                            ("clear", "No NWS marine advisories for this area.")):
+            b, take, out = self.salt(state, True)
+            b.pop("hazards")
+            self.assertEqual(brief._advisory(b)["text"], line)
+            self.assertEqual(brief._advisory(b)["kind"], state)
+            cls, body, desc, og = self.parts(self.h.unescape(brief.page(b, view_now=self.T)))
+            self.assertEqual(cls, "mb-adv is-%s" % state)
+            self.assertEqual("not available at issue time; check NWS." in desc, state == "unknown")
+
+    def test_unavailable_has_its_own_css_rule(self):
+        css = (Path(__file__).resolve().parents[1] / "brief.css").read_text()
+        self.assertNotRegex(css, r"\.mb-adv\.is-clear\s*,\s*\.mb-adv\.is-unknown")
+        rule = re.search(r"\.mb-adv\.is-unknown\s*\{([^}]*)\}", css).group(1)
+        self.assertNotIn("--clear-bg", rule)
+        self.assertNotIn("--warn-bg", rule)
+
+
 if __name__ == "__main__":
     unittest.main()
