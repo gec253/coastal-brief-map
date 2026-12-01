@@ -8,14 +8,21 @@ from zoneinfo import ZoneInfo
 import brief
 
 ROOT = Path(__file__).resolve().parents[1]
-BRIEFS = ROOT / "cache" / "briefs"
 ET = ZoneInfo("America/New_York")
+# Live cache/briefs/ is gitignored and ephemeral: a fresh worktree has none, later
+# tests may write some, and a deploy-style wipe can remove them. Loading from
+# those files made nine BriefPage tests skip (~11 total) until a rerun found the
+# cache. These committed fixtures keep the assertions running every time.
+_FIXTURES = {
+    "hatteras": ROOT / "tests" / "fixtures" / "brief-hatteras-sample.json",
+    "falls-lake": ROOT / "tests" / "fixtures" / "brief-falls-lake-sample.json",
+}
 
 
 def _load(name):
-    p = BRIEFS / ("%s.json" % name)
+    p = _FIXTURES[name]
     if not p.exists():
-        raise unittest.SkipTest("no cached brief for %s" % name)
+        raise FileNotFoundError("committed brief fixture missing: %s" % p)
     return json.loads(p.read_text())
 
 
