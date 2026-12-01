@@ -24,7 +24,9 @@ Cover the whole North Carolina coast, from Corolla to Sunset Beach and out to of
 7. The remaining NC beaches and coastal communities, in later waves
 
 ## Freshwater (in parallel)
-Public: Falls Lake, Jordan Lake, Neuse River (Falls Dam to Goldsboro). Falls Lake has a public Morning Brief. There is no Morning Brief yet for Jordan Lake or the Neuse River. Next steps continue alongside the coastal work.
+Public: Falls Lake, Jordan Lake, Neuse River (Falls Dam to Goldsboro). Falls Lake has a public Morning Brief. There is no Morning Brief yet for Jordan Lake or the Neuse River.
+
+Cape Fear River (Lillington to Lock 1) is the next freshwater expansion, accepted as a private-preview priority on 1 Dec 2026 (Ed t652u). The region was already configured (`previewReady`, not public). A working Signature Helm private preview is on `/preview/helm-phase1?region=cape-fear-river`. Public activation needs a separate approval. The accepted queue after Cape Fear is Kerr Lake, Roanoke River, Tar River, French Broad River, then the western trout-water package. See docs/HELM_PHASE1.md (Cape Fear section) and the 1 Dec statewide roadmap.
 
 ## Design
 Live Nov 14, 2026 (Ed approved): Chartroom Folio homepage on public / (origin/main fb5041a), including the map region-zoom fix and the phone map overlay fix. Also live earlier that day: newspaper masthead with compact sticky folio, region picker, header Morning Brief link, and the 1200x630 share image (branding/og-masthead.jpg; og-preview.png kept). No chart texture on phones. See docs/IDENTITY.md.

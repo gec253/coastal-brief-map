@@ -257,3 +257,36 @@ untouched (Phase 3 hash test still passes; no `.wi` selector in the block). No m
 - **S3** The leftover tools card keeps a card width (220-320 px) instead of a 3-column track.
 - **S4** Accuracy: no "Observed" chip on a water reading that is not reporting (Jordan Lake, Neuse).
 - **Held for Ed:** S2 (wind phrase wrapping at ≤420 px) targets `.wi-phrase`, which three existing guards protect (Phase 2 mobile wind, Phase 3.1 compass, Phase 3 Concept B untouched). The rule and its test are kept in the worktree under `work/` for review; not applied. P4 (unboxing harbor wind) is held for the same reason.
+
+## Cape Fear River private preview (Ed t652u, 1 Dec 2026)
+
+Cookie-gated on `/preview/helm-phase1?region=cape-fear-river` only. Public `/` and the
+public region picker are unchanged. Public activation requires a separate approval.
+
+The page reuses the freshwater-river / Neuse Helm layout (anchor gauge at Fayetteville,
+USGS 02104000) for the main stem from Lillington to Lock 1. Four official gauges and
+year-round NWS NWPS forecasts were verified live the morning of 1 Dec 2026. Water
+temperature is shown as not available: Lillington USGS 00010 is discontinued, and Lock 1
+00010 is not current (last 9 Dec 2025). Tributary gauges are not used.
+
+**Huske Lock datum.** Official NWPS hydronote at STPN7: subtract 32.09 ft from AHPS
+levels to match USGS 02105500. Confirmed three ways on 1 Dec 2026: the hydronote; live
+AHPS 34.33 ft minus USGS gage height 2.24 ft; and USGS gage altitude 28.07 ft NAVD88
+minus the NWPS vertical datum value −4.02 ft NAVD88. The Helm river instrument plots
+the AHPS equivalent against NWS flood stages (AHPS) and keeps the USGS numeral
+separate. Because the hero gauge is Fayetteville, a page-level note also states
+the official 32.09 ft conversion and the AHPS equivalent of the live Huske reading.
+The /lake dashboard still concatenates USGS stage with AHPS flood stage; fixing
+`lake.js` needs an allowlist line and is not in this branch.
+
+**Photographs.** There is no in-scope photograph of Lillington-to-Lock 1 in the library.
+The Southport photograph is downstream of Lock 1 and is not shown as a local view.
+
+**Boat launches.** Eight NCWRC trailer launches sit on the main stem in this reach
+(Lillington, Fayetteville, Huske Lock, Tar Heel, Tory Hole, Lock and Dam 2, Elwells
+Ferry, Lock and Dam 1). Avents Ferry is upstream of Lillington; Dram Tree Park is
+downstream of Lock 1; Northeast Cape Fear and Black River sites are out of scope.
+A `/ramps?region=cape-fear-river` filter is not wired yet (`folio_entry.py` and
+`ramp_finder.py` are not on the nav_v2 allowlist).
+
+The preview hub lists a Cape Fear River homepage card next to the Falls Lake card.
