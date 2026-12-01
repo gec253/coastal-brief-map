@@ -361,5 +361,140 @@ class FinishedBriefRendered(Base):
         self.assertEqual(rec["items"][0][1], "0 kt from the SW, gusting 0, at Wrightsville Beach, Johnnie Mercer's Pier.")
 
 
+class KNJMExceptionRampQuality(Base):
+    """Cedar Point / Emerald Isle BYL path (select_preview_wind). Quality uses catalog stations
+    within 40 km of the reported station that share a comparable exposure (airfield or harbor
+    for KNJM). No metadata is invented: empty corroboration stays unchecked, never verified."""
+
+    SID = "baa-gordon-s-myers-at-cedar-point"
+    PRIM = {"source": "NWS", "id": "KNJM", "name": "Bogue Field MCALF",
+            "distance_mi": 4.7, "exposure": "airport"}
+    # Coordinates and names from data/wind-stations.json (production catalog, Dec 1 2026).
+    KNKT = staticmethod(lambda kt, **k: row("KNKT", "Cherry Point MCAS", 34.901, -76.881, kt, **k))
+    KMRH = staticmethod(lambda kt, **k: row("KMRH", "Michael J. Smith Field, Beaufort", 34.7326, -76.6566, kt, **k))
+    HARBOR = staticmethod(lambda kt, **k: row("8656483", "Beaufort, Duke Marine Lab", 34.7173, -76.6707, kt, **k))
+    CALM = dict(kt=0, mph=0, gust_kt=0, gust_mph=0, deg=None, dir="", calm=True)
+    NORM = dict(kt=12, mph=14, gust_kt=17, gust_mph=20, deg=225, dir="SW", calm=False)
+    FRESH = T - timedelta(minutes=20)
+    STALE = T - timedelta(hours=5)
+
+    def setUp(self):
+        super().setUp()
+        self._prev = wind_quality.WIND_CORROBORATOR_SOURCE
+
+    def tearDown(self):
+        wind_quality.WIND_CORROBORATOR_SOURCE = self._prev
+
+    def hook(self, rows):
+        wind_quality.WIND_CORROBORATOR_SOURCE = lambda: list(rows)
+
+    def card(self, primary, secondary, rows):
+        import byl_data
+        self.hook(rows)
+        seq = {"KNJM": primary, "8656483": secondary}
+        orig = byl_data._wind_fetch
+        byl_data._wind_fetch = lambda st, n, f=None, url=None: seq[st["id"]]
+        try:
+            return byl_data.select_preview_wind(self.SID, self.PRIM, T)
+        finally:
+            byl_data._wind_fetch = orig
+
+    def values_unchanged(self, c, expected):
+        for k in ("kt", "mph", "gust_kt", "gust_mph", "deg", "dir", "calm"):
+            self.assertEqual(c.get(k), expected[k], k)
+
+    def no_designation(self, html):
+        self.assertNotIn("Questionable reading", html)
+        self.assertNotIn("verified", html.lower())
+
+    def test_contradicted_knjm_calm_is_questionable_and_values_unchanged(self):
+        c = self.card((self.CALM, self.FRESH, None), (None, None, "x"),
+                      [self.KNKT(18, gust=24), self.KMRH(17, gust=22)])
+        self.assertEqual(c["role"], "primary")
+        self.assertEqual(c.get("quality"), "questionable")
+        self.values_unchanged(c, self.CALM)
+        self.assertIn("KNJM", c["source"])
+        self.assertIn("Questionable, uncorroborated reading", c["note"])
+        self.assertIn("Shown exactly as reported", c["note"])
+        import byl_page, helm_phase1
+        for h in (byl_page.card_html(c), helm_phase1.wi_byl_wind_fragment(c)):
+            self.assertIn("Questionable reading", h)
+            self.assertNotIn("verified", h.lower())
+
+    def test_genuine_knjm_calm_is_not_flagged(self):
+        c = self.card((self.CALM, self.FRESH, None), (None, None, "x"),
+                      [self.KNKT(2), self.KMRH(1)])
+        self.assertEqual(c.get("quality"), "ok")
+        self.values_unchanged(c, self.CALM)
+        import byl_page, helm_phase1
+        for h in (byl_page.card_html(c), helm_phase1.wi_byl_wind_fragment(c)):
+            self.no_designation(h)
+
+    def test_normal_knjm_wind_is_not_flagged(self):
+        c = self.card((self.NORM, self.FRESH, None), (None, None, "x"),
+                      [self.KNKT(18), self.KMRH(17)])
+        self.assertEqual(c.get("quality"), "ok")
+        self.values_unchanged(c, self.NORM)
+        import byl_page
+        self.no_designation(byl_page.card_html(c))
+
+    def test_missing_corroboration_is_neither_verified_nor_questionable(self):
+        c = self.card((self.CALM, self.FRESH, None), (None, None, "x"), [])
+        self.assertEqual(c.get("quality"), "unchecked")
+        self.values_unchanged(c, self.CALM)
+        self.assertIn("not cross-checked", c["note"])
+        import byl_page, helm_phase1
+        for h in (byl_page.card_html(c), helm_phase1.wi_byl_wind_fragment(c)):
+            self.no_designation(h)
+
+    def test_regional_reference_uses_beaufort_quality_not_knjm_values(self):
+        # KNJM is stale; quality is judged on 8656483, whose values are shown unchanged.
+        ref = dict(kt=0, mph=0, gust_kt=0, gust_mph=0, deg=None, dir="", calm=True)
+        c = self.card((self.NORM, self.STALE, None), (ref, self.FRESH, None),
+                      [self.KNKT(18), self.KMRH(17)])
+        self.assertEqual(c["role"], "regional_wind_reference")
+        self.assertEqual(c.get("quality"), "questionable")
+        self.values_unchanged(c, ref)
+        self.assertIn("8656483", c["source"])
+        self.assertNotEqual(c["kt"], self.NORM["kt"])
+        import byl_page
+        self.assertIn("Questionable reading", byl_page.card_html(c))
+
+    def test_unavailable_card_has_no_quality_designation(self):
+        c = self.card((None, self.STALE, "d"), (None, self.STALE, "d"),
+                      [self.KNKT(18), self.KMRH(17)])
+        self.assertEqual(c["kind"], "unav")
+        self.assertNotIn("kt", c)
+        self.assertNotEqual(c.get("quality"), "questionable")
+        import byl_page, helm_phase1
+        for h in (byl_page.card_html(c), helm_phase1.wi_byl_wind_fragment(c)):
+            self.no_designation(h)
+
+    def test_recovery_to_non_questionable_knjm(self):
+        flagged = self.card((self.CALM, self.FRESH, None), (None, None, "x"),
+                            [self.KNKT(18), self.KMRH(17)])
+        self.assertEqual(flagged.get("quality"), "questionable")
+        later = dict(self.NORM, kt=14, mph=16)
+        c = self.card((later, T + timedelta(minutes=30), None), (None, None, "x"),
+                      [self.KNKT(18), self.KMRH(17)])
+        self.assertEqual(c.get("quality"), "ok")
+        self.values_unchanged(c, later)
+
+    def test_emerald_isle_same_primary_path(self):
+        import byl_data
+        self.hook([self.KNKT(18), self.KMRH(17)])
+        seq = {"KNJM": (self.CALM, self.FRESH, None), "8656483": (None, None, "x")}
+        orig = byl_data._wind_fetch
+        byl_data._wind_fetch = lambda st, n, f=None, url=None: seq[st["id"]]
+        try:
+            c = byl_data.select_preview_wind("baa-emerald-isle",
+                                             dict(self.PRIM, distance_mi=2.1), T)
+        finally:
+            byl_data._wind_fetch = orig
+        self.assertEqual(c.get("quality"), "questionable")
+        self.values_unchanged(c, self.CALM)
+
+
+
 if __name__ == "__main__":
     unittest.main()
