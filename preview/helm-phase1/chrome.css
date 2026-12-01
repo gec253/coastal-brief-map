@@ -789,3 +789,14 @@ html[data-helm-p3="home"] .hp3-tag:is(.t-pred,.t-fcst)::before,html[data-helm-p3
    small kicker above "Charts, briefs and regulations" is hidden (the heading itself stays). */
 html[data-helm-p3="home"] .sh3-quay>.kicker{display:none}
 html[data-helm-p3="home"] .sh3-quay .hp2-next{margin-top:4px}
+
+/* R6 Touch targets (Ed t643u §3): primary controls and stand-alone link lists meet the site's 44 px standard on
+   phones. Links inside running sentences and the footer credits keep their size (inline-text exception). */
+@media (max-width:767px){
+  html[data-helm-p3="home"] .picker select{min-height:44px}
+  html[data-helm-p3="home"] .twin ol li{display:flex;align-items:center;gap:0 4px}
+  html[data-helm-p3="home"] .twin ol a{display:inline-flex;align-items:center;min-height:44px;min-width:44px;vertical-align:middle}
+  html[data-helm-p3="home"] .regs ul a{display:flex;align-items:center;min-height:44px}
+  html[data-helm-p3="home"] .ctas .cta2{display:inline-flex;align-items:center;min-height:44px}
+  html[data-helm-p3="home"] .chapter .lic a{display:inline-flex;align-items:center;min-height:44px}
+}
