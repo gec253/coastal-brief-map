@@ -13,7 +13,7 @@ index 0c5708b..617eda9 100644
      def test_no_cookie_section_absent_and_body_matches_pipeline(self):
          os.environ["HOME_SHOWCASE"] = "1"
 diff --git a/tests/test_helm_phase1.py b/tests/test_helm_phase1.py
-index 218deb3..ac858e3 100644
+index 6f0f0e4..bc0ed1a 100644
 --- a/tests/test_helm_phase1.py
 +++ b/tests/test_helm_phase1.py
 @@ -83,14 +83,23 @@ class PublicUnchanged(Server):
@@ -74,7 +74,7 @@ index 38d616a..37c9f27 100644
          self.assertIn("Tide Charts", nav)
          self.assertIn("Forecasts", nav)
 diff --git a/tests/test_nav_v2.py b/tests/test_nav_v2.py
-index ed3ed30..9105b7b 100644
+index 45fcf55..1724e72 100644
 --- a/tests/test_nav_v2.py
 +++ b/tests/test_nav_v2.py
 @@ -147,31 +147,35 @@ class Homepage(Server):
@@ -151,7 +151,7 @@ index ed3ed30..9105b7b 100644
 +            "docs/RELEASE_B_GUARD_AMENDMENTS.md", "docs/release-b-guard-amendments.patch",
              # Group G5 (release documents):
              "docs/RELEASE_A_OPERATIONAL.md", "docs/RELEASE_B_HELM_ACTIVATION.md",
-         }
+             "tests/test_sprint_home_preview.py",  # Ed t646u (Dec 1, 2026): Falls Lake county check scoped to the lake hero (hz).
 diff --git a/tests/test_theme_1125.py b/tests/test_theme_1125.py
 index c183d86..b63375c 100644
 --- a/tests/test_theme_1125.py
