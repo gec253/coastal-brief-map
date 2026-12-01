@@ -572,7 +572,9 @@ def resolve_request(path, public=False):
         f = Path(__file__).resolve().parent / "preview/before-you-launch" / sub
         return 200, "text/css; charset=utf-8" if sub.endswith("css") else "text/javascript; charset=utf-8", f.read_bytes()
     if "sites" not in _CACHE:
-        _CACHE["sites"], _CACHE["records"] = byl_data.load_sites(), byl_data.load_records()
+        sites, records = byl_data.load_sites(), byl_data.load_records()
+        _CACHE["records"] = records     # Ed t640u A3: sentinel "sites" last (same cold-start race)
+        _CACHE["sites"] = sites
         byl_data.warm()
     sites, records = _CACHE["sites"], _CACHE["records"]
     if sub == "":
@@ -699,8 +701,10 @@ def _geo():
             return pts
         water = [[dec(r) for r in feat] for feat in d["water"]]
         rivers = [[dec(r) for r in feat] for feat in d["rivers"]]
-        _GEO["g"] = (water, rivers)
+        # Ed t640u A3: the sentinel key "g" is published last. Writing it before "coords" let a concurrent
+        # first render (cold start) see "g", skip loading and read _GEO["coords"] before it existed: KeyError, 503.
         _GEO["coords"] = json.loads((root / "stations/byl_station_coords.json").read_text())
+        _GEO["g"] = (water, rivers)
     return _GEO["g"]
 
 
@@ -768,7 +772,8 @@ def map_labels(frame, W, H, water, land, lpath_on, marks, page=None, max_water=3
     if "lab" not in _GEO:
         from pathlib import Path
         d = json.loads((Path(__file__).resolve().parent / "stations/byl_map_labels.json").read_text())
-        _GEO["lab"], _GEO["areas"] = d["labels"], d["areas"]
+        _GEO["areas"] = d["areas"]      # Ed t640u A3: sentinel "lab" last (same cold-start race)
+        _GEO["lab"] = d["labels"]
     x0, y0, x1, y1 = frame
     X = lambda lo: (lo - x0) / (x1 - x0) * W
     Y = lambda la: (y1 - la) / (y1 - y0) * H
