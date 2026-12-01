@@ -98,7 +98,17 @@ Radar place list: Falls Lake coordinate sourced from Wikidata; replace with USGS
 - Dec 1 briefs were issued on request at **Tue Dec 1, 7:16 AM ET** (reason `on-request`, not backdated) by a manual `morning-brief-wake` run and archived to `brief-archive` (`archive/2026-12-01/`, `latest/`); the Nov 30 records are unchanged.
 - `docs/MORNING_BRIEF_AUTOMATION.md` was corrected to this mechanism in ops/d (allowlist line approved, Ed t650u).
 
-### ops/d (Dec 1, 2026; Ed t650u), not deployed
+### ops/d (Dec 1, 2026; Ed t650u / t652u), not deployed
+- **t652u corrections** (after owner review of the first candidate):
+  - Photographer names in homepage credits are wrapped in `<span class="cr-name">` with `white-space:nowrap`, so a name such as Warren LeMay does not split across lines. The rest of the credit (license, "Photo:") is unchanged.
+  - Share/og/twitter descriptions truncate at the last complete sentence that fits in 300 characters, or at a word boundary if no sentence end is available. A period is not appended when the kept text already ends with one, so "ET.." no longer appears. Advisory-first order is unchanged. Historical brief records are not edited; the description is computed at render.
+  - A one-photo `.strip.one` uses the full available width with `height:auto`, `object-fit:cover`, and `max-height:420px`. 1600-wide sources are included in the srcset when present. The CSS lives in already-allowlisted `signature_helm.py` (inlined with `helm.css`) because `preview/helm/helm.css` is not on the nav_v2 production allowlist.
+  - Statewide story titles were checked against the photographs. Changes (location and photographer credit kept):
+    - Linville Falls: "Still water, early light" → "Falls plunging into the river" (the frame is a waterfall and running river, not still water).
+    - Nantahala: "Rivers that raise families" → "A family at the river in last light" (silhouettes of people at a glittering river in low light; the previous title was editorial, not descriptive).
+    - Fontana Lake dock (if it lands in a story slot): default "Still water, early light" → "A dock over the lake".
+    - Cape Fear at Southport (if it lands in a story slot): default "Still water, early light" → "The river along the town docks".
+    - Lake Mattamuskeet sunset was already accurate and is unchanged.
 - **Homepage freshwater photos** (`signature_helm.py`, used by public `/` and the Signature Helm homepage): each region's dedicated photograph (`sprint_home.REGION_PHOTOS`) appears only on its own page. The strip and story slots use statewide photographs (`STATEWIDE_FRESH`: Fontana, Mattamuskeet, Linville, Cape Fear) captioned with the manifest `location` and credit; today's freshwater rotation pick skips other regions' photographs and the page's own. No photograph repeats on a page. Tests: `tests/test_freshwater.py::HomepagePhotoSeparation` (731 dates, both implementations).
 - **Approved layout kept and flagged:** the sprint-home Neuse River mosaic still shows the Falls Lake frame (Nov 15 layout, `test_river_view_keeps_weldon_hero`).
 - **Share descriptions:** the advisory state as issued now comes right after the issue sentence (official NWS names, warnings first, each once; `CURRENT`/`UPCOMING`; unavailable and clear stated differently; paused noted). Stored brief records are not changed; the description is computed when a page is rendered, so stored briefs now show the new description text. All 58 stored briefs render identically apart from the three description meta tags. Tests: `tests/test_brief_refine_1123.py::ShareDescriptionAdvisoryFirst`.
