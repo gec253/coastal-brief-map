@@ -78,6 +78,14 @@ Radar place list: Falls Lake coordinate sourced from Wikidata; replace with USGS
 - Stored briefs are never rebuilt; their wording stays as published.
 - Tests: `tests/test_brief_refine_1123.py::CaptainsTakeMissingInformation` (rendered page text).
 
+### A1b. Advisory state is data, not sentence matching (Ed t643u)
+- **Source of truth:** `b["hazards"]["status"]` from `brief_format.format_hazards`: `active` (feed read, hazards in effect or upcoming), `clear` (feed read, none) or `unknown` (feed not read or incomplete). `brief._adv_state(b)` returns it; `_advisory(b)` uses it.
+- **Legacy records** with no `hazards` object fall back to their exact stored line (`NWS advisories/alerts were not available at issue time.` or "Could not…" → unknown; "No NWS…" → clear; anything else → active). Previously the unknown line was misread as **active**.
+- **Page:** unavailable renders `mb-adv is-unknown` with its own `brief.css` rule (neutral card, dashed border, hollow dot), a "Not available" tag and the sentence "This brief cannot say whether any are in effect. Check NWS before heading out." It no longer shares the green all-clear style, and it is never the active/warning style.
+- **Share/meta description:** unavailable adds "NWS advisories: not available at issue time; check NWS." (freshwater: "NWS alerts: …") straight after the issue sentence, so the 300-character cut can never drop it. Active and clear descriptions are unchanged.
+- **Known, not changed here:** the active-hazard line is appended after the glance readings, so a long description can be cut before it. Proposed follow-up for Ed: move the active line ahead of the readings too.
+- Tests: `tests/test_brief_refine_1123.py::AdvisoryStructuredStates` (salt and freshwater × active/clear/unknown: page block, Captain's take, description; legacy records; CSS rule).
+
 ### A2. Morning Brief publishing: resumption and policy proposal (needs Ed's approval; no code change in this candidate)
 - **Why Dec 1 did not publish:** the authorization safeguard. `brief.AUTO_PUBLISH_UNTIL` and the workflow `AUTO_UNTIL` both default to 2026-11-30, so after that date the server builds nothing and the workflow skips. The site shows "publication is paused" with the last brief, clearly dated.
 - **Dated extension, no code needed (recommended for now):** set both existing overrides to the same date Ed chooses, for example `2026-12-31`:
