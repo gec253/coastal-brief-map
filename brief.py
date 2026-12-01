@@ -49,6 +49,18 @@ PUBLISH_BY = (5, 30)
 # date (and AUTO_UNTIL in .github/workflows/morning-brief-wake.yml), or set MORNING_BRIEF_AUTO_UNTIL.
 AUTO_PUBLISH_UNTIL = "2026-11-30"
 MAX_FORECAST_AGE_H = 24  # an NWS marine or point forecast older than this is not used
+# Captain's take wording when information is missing (Ed t640u A1). Never implies "no advisories" or "steady".
+TAKE_ADV_UNKNOWN = ("NWS advisories could not be read at issue time, so this brief cannot say whether any are in effect. "
+                    "Check NWS before heading out.")
+TAKE_FRESH_ALERTS_UNKNOWN = ("NWS alerts could not be read at issue time, so this brief cannot say whether any are in effect. "
+                             "Check NWS before heading out.")
+TAKE_CLEAR_STEADY = "No advisories and no big overnight changes in the readings."
+TAKE_CLEAR_NO_TRENDS = ("No NWS marine advisories at issue time. Overnight wind and seas trends were not available, "
+                        "so changes since last night cannot be judged.")
+TAKE_STEADY = "No big overnight changes in wind or seas."
+TAKE_NO_TRENDS = "Overnight wind and seas trends were not available, so changes since last night cannot be judged."
+TAKE_FRESH_NOT_READ = ("Some lake or river readings were not available, so this brief cannot say whether conditions "
+                       "are normal for the date.")
 ARCHIVE_URL = "https://raw.githubusercontent.com/gec253/coastal-brief-map/brief-archive/latest/%s.json"
 _lock = threading.Lock()
 _mem: dict[str, dict] = {}
@@ -437,6 +449,10 @@ def build_salt(rid: str, now: datetime) -> dict:
             items[i] = (k, v.rstrip(".") + ". Offshore buoy observation, not a beach surf height.")
 
     # ---- Captain's take: fixed rules over the numbers above ----
+    # Ed t640u A1: missing information is never read as favourable. The advisory feed has three states
+    # (read with active hazards / read and clear / not read), and overnight trends are either present or not.
+    if hazards.get("status") == "unknown":
+        take.append(TAKE_ADV_UNKNOWN)
     # Upcoming or current official hazards, with start/end/area. Never "is in effect"
     # for a watch whose onset is still in the future.
     if hazards.get("status") == "active":
@@ -466,8 +482,14 @@ def build_salt(rid: str, now: datetime) -> dict:
         gap = R["waterTempOffshore"]["values"]["f"] - R["waterTemp"]["values"]["f"]
         if abs(gap) >= 3:
             take.append("Offshore water is %d°F %s than inshore." % (round(abs(gap)), "warmer" if gap > 0 else "cooler"))
-    if not take:
-        take.append("No advisories and no big overnight changes in the readings.")
+    if len(take) == (1 if hazards.get("status") in ("unknown", "active") else 0):
+        # No rule fired. Claim "no big overnight changes" only when the overnight trends were read, and
+        # "No advisories" only when the NWS feed was read and was clear.
+        trends = wind_tr is not None and seas_tr is not None
+        if hazards.get("status") == "clear":
+            take.append(TAKE_CLEAR_STEADY if trends else TAKE_CLEAR_NO_TRENDS)
+        elif hazards.get("status") == "unknown":
+            take.append(TAKE_STEADY if trends else TAKE_NO_TRENDS)
     out = {"region": d["region"], "waterType": "saltwater", "items": items, "freshness": fresh, "take": take[:4], "missing": missing,
             "hazards": hazards,
             "marineZone": (d.get("marine") or {}).get("zone"), "marineUpdated": (d.get("marine") or {}).get("updated"),
@@ -535,7 +557,11 @@ def build_fresh(rid: str, now: datetime) -> dict:
     if al.get("items"):
         take.append("Check the %s before an early start." % al["items"][0]["event"])
     if not take:
-        take.append("Lake and river readings are close to normal for the date.")
+        # Ed t640u A1: "close to normal" only when the readings behind these rules were read.
+        read = bool(L.get("elevation")) and L.get("vsGuideFt") is not None and bool(rel.get("band"))
+        take.append("Lake and river readings are close to normal for the date." if read else TAKE_FRESH_NOT_READ)
+    if hazards.get("status") == "unknown":
+        take.insert(0, TAKE_FRESH_ALERTS_UNKNOWN)
     return {"region": d["region"], "waterType": "freshwater", "items": items, "freshness": fresh, "take": take[:4], "missing": missing,
             "hazards": hazards, "sources": "USGS, USACE Wilmington District, NWS"}
 
