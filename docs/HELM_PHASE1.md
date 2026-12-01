@@ -243,3 +243,7 @@ untouched (Phase 3 hash test still passes; no `.wi` selector in the block). No m
   the full width.
 - R5 One heading per tools section: the small "Marine & Water Tools" kicker is hidden because the "Know the Water"
   lane directly above already introduces it; the "Charts, briefs and regulations" heading stays.
+- R6 Touch targets (Ed t643u §3): on phones the region picker, the Saltwater/Freshwater region list, the
+  Regulations links, the licence links and "All Photos" are at least 44 px. Measured on all nine regions at 375, 390
+  and 430: every primary control is >= 44 px; only links inside running footer credit sentences are smaller
+  (inline-text exception).
