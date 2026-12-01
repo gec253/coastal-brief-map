@@ -557,6 +557,21 @@ def _wind_fetch(st, now, f=FETCH, url=None):
     return vals, t, None
 
 
+
+def _attach_wind_quality(st, vals, when, note):
+    """Same observation-quality record as wind_obs(). Reported values, station and time stay unchanged."""
+    q = {"status": "ok"}
+    try:
+        import wind_quality as _wq
+        exp = {"ocean_pier": "coastal", "airport": "airfield", "harbor_inlet": "harbor"}.get(st.get("exposure") or "")
+        q = _wq.wind_quality(st["id"], st["name"], vals.get("kt"), vals.get("gust_kt"), when, exposure=exp)
+    except Exception:
+        q = {"status": "ok"}
+    if q.get("status") in ("questionable", "unchecked") and q.get("note"):
+        note = q["note"] + " " + note
+    return q, note
+
+
 def select_preview_wind(site_id, primary, now, f=FETCH):
     """Wind chain for the two exception ramps (Ed t594u, public activation Ed t599u).
 
@@ -572,7 +587,8 @@ def select_preview_wind(site_id, primary, now, f=FETCH):
     p_fresh = pvals is not None and pt is not None and (now - pt).total_seconds() <= stale_after_s("wind", primary["id"], primary["source"])
     if p_fresh:
         note = "Measured at the station, not at the ramp." + (" Airport anemometer over land." if primary.get("exposure") == "airport" else "")
-        return _card(key, label, "rel", src_p, _fmt(pt), note=note, role="primary", **pvals)
+        q, note = _attach_wind_quality(primary, pvals, pt, note)
+        return _card(key, label, "rel", src_p, _fmt(pt), note=note, role="primary", quality=q.get("status", "ok"), **pvals)
     # Secondary only when the primary is not fresh.
     sec = {
         "source": cfg["secondary_source"], "id": cfg["secondary_id"],
@@ -592,9 +608,10 @@ def select_preview_wind(site_id, primary, now, f=FETCH):
             % (cfg["secondary_name"], cfg["distance_mi"], cfg["direction"], _fmt(st),
                cfg["primary_name"], cfg["primary_id"], last_p)
         )
+        q, note = _attach_wind_quality(sec, svals, st, note)
         return _card(key, "Regional Wind Reference", "ref", src, _fmt(st), note=note, role="regional_wind_reference",
                      source_url=link, primary_last=last_p, distance_mi=cfg["distance_mi"],
-                     direction=cfg["direction"], station_name=cfg["secondary_name"], **svals)
+                     direction=cfg["direction"], station_name=cfg["secondary_name"], quality=q.get("status", "ok"), **svals)
     # Both unusable: name both last times, no values.
     why = ("Wind not reporting: %s (%s) last %s; %s (NOAA %s) last %s. Local wind is unavailable."
            % (cfg["primary_name"], cfg["primary_id"], last_p,
