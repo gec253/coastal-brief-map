@@ -226,3 +226,20 @@ Two exception ramps fall back to the Beaufort reference: Gordon S. Myers at Ceda
 - leads the note with "Local wind is unavailable. This reading was not measured at the ramp.", followed by the card's own note (station, 25.0 mi E, observation time, KNJM's last report). The Source line keeps the station, id, distance, direction and time.
 
 The Concept B hero compass, arrow and direction phrase are unchanged (`tests/test_helm_phase1.py`, P32RegionalReference; the pinned block hash is unchanged). Primary and unavailable states still read "Wind now". The public BYL page was already correct and is unchanged. The rendered check is `p31-item46/item46.py`: 20 browser states, mutual exclusivity and labelling.
+
+## D1 refinement pass (Ed t640u Track B, Dec 1 2026; preview only)
+CSS only, appended to `preview/helm-phase1/chrome.css` under "Signature Helm D1 refinement". Every rule is scoped to
+`html[data-helm-p3="home"]`, so Before You Launch and the public site are unaffected. The Concept B instrument is
+untouched (Phase 3 hash test still passes; no `.wi` selector in the block). No markup, data, label or test changes.
+
+- R1 One phone gutter: the photo strip uses the panel's 12 px edge instead of running to the screen edge (its rounded
+  corners and border were being cut off); the "Know the Water" lane and the tools list align with it.
+- R2 Water and lake-level readings sit directly on the panel instead of in a second card inside it.
+- R3 One kind chip style: section tags and ledger tags share a pill with a filled dot for observed and a ring for
+  predicted or forecast, matching the wind tag. The word always stays, so colour is never the only cue. Ledger chips
+  rise from 9 px to 10 px.
+- R4 The saltwater ledger (air, barometer, moon) fills the panel width on tablet and desktop (it used 3 of 4 or 6
+  columns). Falls Lake desktop ledger stacks label and value so nothing is squeezed. Desktop tools row chips share
+  the full width.
+- R5 One heading per tools section: the small "Marine & Water Tools" kicker is hidden because the "Know the Water"
+  lane directly above already introduces it; the "Charts, briefs and regulations" heading stays.
