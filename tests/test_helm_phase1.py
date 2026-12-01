@@ -782,6 +782,13 @@ class HelmD1Css(unittest.TestCase):
     def test_phone_strip_shares_the_panel_gutter(self):
         self.assertIn('html[data-helm-p3="home"][data-helm-phase3] main>figure.strip.hp3-strip{margin:12px 12px 0!important}', self.d1)
 
+    def test_phone_touch_targets_meet_44px(self):
+        i = self.code.index("@media (max-width:767px){", self.code.index(".ctas .cta2") - 600)
+        block = self.code[i:self.code.index("\n}", i)]
+        for sel in (".picker select{", ".twin ol a{", ".regs ul a{", ".ctas .cta2{", ".chapter .lic a{"):
+            self.assertRegex(block, re.escape(sel) + r"[^}]*min-height:44px", sel)
+        self.assertRegex(block, r"\.twin ol a\{[^}]*min-width:44px")
+
     def test_salt_ledger_fills_the_row(self):
         self.assertIn('.sh3-panel-salt>.ledger{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))', self.d1)
 
