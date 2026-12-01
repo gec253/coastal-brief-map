@@ -1725,14 +1725,24 @@ FP_FADE_JS = ("<script>(function(){var i=document.querySelector('.hz-rot .hz-img
 CHARACTER_LINE = "More than the forecast. It's a way of life."
 
 
+# Ed t644u: each freshwater region's dedicated photo belongs to that region only. Statewide editorial
+# photography (Fontana, Linville, Cape Fear, Mattamuskeet, ...) stays in every freshwater pool with its credit.
+REGION_PHOTOS = {"falls-lake": "falls-lake-pier", "jordan-lake": "jordan-lake-ebenezer", "neuse-river": "neuse-river-cliffs"}
+
+
 def _character_photo(m: dict, P: dict) -> dict | None:
-    """A licensed rotation frame that is not today's horizon. Salt pages stay salt-eligible."""
+    """A licensed rotation frame that is not today's horizon. Salt pages stay salt-eligible;
+    freshwater pages never show another region's dedicated photo."""
     fresh = m.get("water") == "fresh"
+    rid = (m.get("region") or {}).get("id") or ""
     hero_id = ""
+    other_regions = set()
     if not fresh:
         hero_id = ((P.get("featured") or {}).get("id") or "")
-    elif (m.get("region") or {}).get("id") == "falls-lake":
-        hero_id = "falls-lake-pier"
+    else:
+        if rid == "falls-lake":
+            hero_id = "falls-lake-pier"
+        other_regions = {pid for r, pid in REGION_PHOTOS.items() if r != rid}
     try:
         man = photo_rotation.active()
         if not man:
@@ -1742,7 +1752,7 @@ def _character_photo(m: dict, P: dict) -> dict | None:
             pool = [e for e in photos if e.get("category") == "freshwater" or photo_rotation.is_inland(e)]
         else:
             pool = [e for e in photos if photo_rotation.salt_eligible(e)]
-        pool = [e for e in pool if e.get("id") != hero_id]
+        pool = [e for e in pool if e.get("id") != hero_id and e.get("id") not in other_regions]
         if not pool:
             return None
         from datetime import timedelta
