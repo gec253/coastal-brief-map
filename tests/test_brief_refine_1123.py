@@ -641,6 +641,56 @@ class ShareDescriptionAdvisoryFirst(unittest.TestCase):
         self.assertIn("NWS at issue: CURRENT: Gale Warning", d)
         self.assertLess(d.index("NWS at issue"), d.index("Wind "))
 
+    def test_no_double_period_when_a_sentence_already_ends_at_the_limit(self):
+        # The previous cut took [:300], dropped a partial word, and always added ".",
+        # which produced "ET.." when the last kept word already ended with a period.
+        text = (
+            "Morning Brief for Hatteras Island, issued Tue Dec 1, 7:16 AM ET. "
+            "NWS at issue, CURRENT: Small Craft Advisory. "
+            "Wind 15 kt (observed), from NNE. "
+            "Seas 6.2 ft (observed), every 6 s · buoy 41120 · 6:26 AM ET. "
+            + ("more readings follow after the seas sentence " * 12)
+        )
+        out = brief._clip_share(text, 300)
+        self.assertNotIn("..", out)
+        self.assertLessEqual(len(out), 300)
+        self.assertTrue(out.endswith("."))
+        self.assertFalse(out.endswith(".."))
+        self.assertIn("NWS at issue, CURRENT: Small Craft Advisory.", out)
+        # ends on a complete sentence that was already in the source
+        self.assertTrue(text.startswith(out))
+
+    def test_word_boundary_truncation_when_no_sentence_fits_the_tail(self):
+        # No period after the opening sentence until well past the limit: cut on a word.
+        head = "NWS at issue, CURRENT: Gale Warning. Wind "
+        tail = "verylongstationname " * 40
+        text = head + tail
+        out = brief._clip_share(text, 300)
+        self.assertLessEqual(len(out), 300)
+        self.assertNotIn("..", out)
+        self.assertTrue(out.endswith("."))
+        self.assertIn("NWS at issue, CURRENT: Gale Warning.", out)
+        body = out[:-1] if out.endswith(".") and not text.startswith(out) else out
+        # the last kept token is a whole word from the source, not a mid-word slice
+        last = body.split()[-1]
+        self.assertIn(last, text.split())
+        self.assertFalse(out[-2].isalnum() and out[-1].isalnum() and not out.endswith("."))
+
+    def test_short_share_text_is_not_given_an_extra_period(self):
+        s = "Morning Brief for Hatteras Island, issued Tue Dec 1, 7:16 AM ET. NWS at issue, CURRENT: Small Craft Advisory."
+        self.assertEqual(brief._clip_share(s), s)
+        self.assertNotIn("..", brief._clip_share(s))
+
+    def test_rendered_long_description_has_no_double_period(self):
+        b, take, out = self.salt("active", True)
+        b["items"] = [[k, (v + " " + "very long station description " * 20) if k in ("Wind", "Seas") else v] for k, v in b["items"]]
+        d = self.desc(self.h.unescape(brief.page(b, view_now=self.T)))
+        self.assertNotIn("..", d)
+        self.assertLessEqual(len(d), 300)
+        self.assertIn("NWS at issue, CURRENT: Gale Warning.", d)
+        self.assertTrue(d.endswith("."))
+        self.before_readings(d, "NWS at issue, CURRENT: Gale Warning.")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -564,5 +564,62 @@ class HomepagePhotoSeparation(unittest.TestCase):
                 self.assertNotIn("neuse-river-cliffs", h, (name, rid))
 
 
+class ReleaseDCaptionAndStrip(unittest.TestCase):
+    """Ed t652u: photographer names do not wrap mid-name; a single-photo strip uses the
+    available width; Linville Falls is no longer titled as still water."""
+
+    def _css(self, h):
+        import re
+        m = re.search(r'<style id="helm-css">(.*?)</style>', h, re.S)
+        self.assertTrue(m, "inlined helm css")
+        return m.group(1)
+
+    def _page(self, rid="falls-lake"):
+        import conditions
+        import freshwater
+        import signature_helm
+        with patch.object(conditions, "get_json", return_value=None), patch.object(freshwater, "_get_json", return_value=None):
+            return signature_helm.page(rid, public=True).decode("utf-8")
+
+    def test_nowrap_credit_keeps_the_full_attribution(self):
+        import signature_helm
+        html = signature_helm._credit_html({
+            "credit": "Photo: Warren LeMay, CC BY-SA 2.0",
+            "photographer": "Warren LeMay",
+        })
+        self.assertIn('<span class="cr-name">Warren LeMay</span>', html)
+        self.assertIn("Photo:", html)
+        self.assertIn("CC BY-SA 2.0", html)
+        h = self._page()
+        css = self._css(h)
+        self.assertRegex(css, r"\.cr-name\{[^}]*white-space:nowrap")
+        # every featured-photo credit with a known photographer wraps the name
+        self.assertIn('class="cr-name"', h)
+        self.assertNotIn("Still water, early light", h)
+
+    def test_single_photo_strip_is_full_width(self):
+        h = self._page()
+        css = self._css(h)
+        self.assertIn('figure class="strip one"', h)
+        self.assertRegex(css, r"\.strip\.one picture\{[^}]*width:100%")
+        self.assertRegex(css, r"\.strip\.one img\{[^}]*height:auto")
+        self.assertRegex(css, r"\.strip\.one img\{[^}]*object-fit:cover")
+        self.assertRegex(css, r"\.strip\.one img\{[^}]*max-height:420px")
+        # the half-width rule remains for two-photo strips, then the .one override follows
+        self.assertLess(css.find(".strip picture{"), css.find(".strip.one picture{"))
+
+    def test_linville_falls_title_describes_the_waterfall(self):
+        import signature_helm
+        self.assertEqual(signature_helm.STORY_CAPS["linville-falls"], "Falls plunging into the river")
+        self.assertNotIn("Still water, early light", signature_helm.STORY_CAPS.values())
+        # when Linville is rendered in a story slot, the new title is used
+        html = signature_helm.fphoto("linville-falls", "", 427, signature_helm.STORY_CAPS["linville-falls"],
+                                     place=signature_helm._place("linville-falls"))
+        self.assertIn("<b>Falls plunging into the river</b>", html)
+        self.assertIn("Linville Falls, Linville Gorge, Burke County, North Carolina", html)
+        self.assertIn("Ken Thomas", html)
+        self.assertNotIn("Still water, early light", html)
+
+
 if __name__ == "__main__":
     unittest.main()
