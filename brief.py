@@ -983,19 +983,39 @@ def _glance(b: dict) -> list[dict]:
     return cells
 
 
+# Ed t643u: the advisory state is carried as data (b["hazards"]["status"] from brief_format.format_hazards):
+# "active" (feed read, hazards in effect or upcoming), "clear" (feed read, none) or "unknown" (feed not read or
+# incomplete). Only legacy records without a hazards object fall back to their exact stored line.
+ADV_STATES = ("active", "clear", "unknown")
+_LEGACY_UNKNOWN_LINES = ("NWS advisories were not available at issue time.", "NWS alerts were not available at issue time.")
+
+
+def _adv_state(b: dict, text: str = "") -> str:
+    st = (b.get("hazards") or {}).get("status")
+    if st in ADV_STATES:
+        return st
+    t = (text or "").strip()
+    if not t or t in _LEGACY_UNKNOWN_LINES or t.lower().startswith("could not"):
+        return "unknown"
+    return "clear" if t.lower().startswith("no nws") else "active"
+
+
 def _advisory(b: dict):
     for label in ("Advisories", "Alerts"):
         v = _item(b, label)
         if v:
-            low = v.lower()
-            if low.startswith("no nws"):
-                kind = "clear"
-            elif low.startswith("could not"):
-                kind = "unknown"
-            else:
-                kind = "active"
-            return {"label": label, "text": v, "kind": kind}
+            return {"label": label, "text": v, "kind": _adv_state(b, v)}
     return None
+
+
+def _adv_unknown_html(label: str, line: str, esc) -> str:
+    """Unavailable advisory information: its own presentation (brief.css .mb-adv.is-unknown), never the active
+    (warning) or clear (green) style. Text, not colour alone: a NOT AVAILABLE tag and an explicit 'cannot say'."""
+    return ('<section class="mb-adv is-unknown" role="status" aria-label="%s: not available">'
+            '<span class="mb-adv-dot" aria-hidden="true"></span>'
+            '<div><p class="mb-adv-k">%s <span class="mb-adv-na">Not available</span></p><p class="mb-adv-t">%s</p>'
+            '<p class="mb-adv-cs">This brief cannot say whether any are in effect. Check NWS before heading out.</p>'
+            '</div></section>' % (esc(label), esc(label), esc(line)))
 
 
 
@@ -1313,9 +1333,7 @@ def _hazards_html(b: dict, esc, view_now: datetime | None = None, status_now: di
                 '<div><p class="mb-adv-k">%s</p><p class="mb-adv-t">%s</p></div></section>'
                 % (esc(label), esc(label), esc(hz.get("line") or stored or "")))
     if hz and hz.get("status") == "unknown":
-        return ('<section class="mb-adv is-unknown" aria-label="%s"><span class="mb-adv-dot" aria-hidden="true"></span>'
-                '<div><p class="mb-adv-k">%s</p><p class="mb-adv-t">%s</p></div></section>'
-                % (esc(label), esc(label), esc(hz.get("line") or stored or "")))
+        return _adv_unknown_html(label, hz.get("line") or stored or "", esc)
     rows = []
     if hz and hz.get("status") == "active":
         rows = list(hz.get("current") or []) + list(hz.get("upcoming") or [])
@@ -1348,6 +1366,8 @@ def _hazards_html(b: dict, esc, view_now: datetime | None = None, status_now: di
     adv = _advisory(b)
     if not adv:
         return ""
+    if adv["kind"] == "unknown":
+        return _adv_unknown_html(adv["label"], adv["text"], esc)
     return ('<section class="mb-adv is-%s" aria-label="%s"><span class="mb-adv-dot" aria-hidden="true"></span>'
             '<div><p class="mb-adv-k">%s</p><p class="mb-adv-t">%s</p></div></section>'
             % (esc(adv["kind"]), esc(adv["label"]), esc(adv["label"]), esc(adv["text"])))
@@ -1521,6 +1541,10 @@ def page(b: dict, include_fresh: bool = False, public: bool = False, ads_on: boo
     )
     # Share text: issue time plus the glance numbers, no added interpretation.
     share_bits = ["Morning Brief for %s, issued %s." % (name, issued)]
+    adv0 = _advisory(b)
+    if adv0 and adv0["kind"] == "unknown":
+        # Ed t643u: stated first so the 300-character cut can never drop it; never shown as active or clear.
+        share_bits.append("NWS %s: not available at issue time; check NWS." % ("alerts" if adv0["label"] == "Alerts" else "advisories"))
     for c in _glance(b):
         share_bits.append("%s %s %s (%s), %s." % (c["key"], c["value"], c["unit"], c["kind"], c["sub"]))
     hz = b.get("hazards") or {}

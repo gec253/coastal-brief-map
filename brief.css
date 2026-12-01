@@ -256,11 +256,16 @@ a { color: inherit; }
   background: var(--warn-bg);
   color: var(--warn-ink);
 }
-.mb-adv.is-clear, .mb-adv.is-unknown {
+.mb-adv.is-clear {
   background: var(--clear-bg);
   color: var(--clear-ink);
   border-color: rgba(31, 110, 102, 0.28);
 }
+/* Ed t643u: advisories not available is its own state, neither the warning nor the all-clear look. */
+.mb-adv.is-unknown { background: var(--card); color: var(--ink); border: 1px dashed var(--ink-2); }
+.mb-adv.is-unknown .mb-adv-dot { background: transparent; border: 2px solid var(--ink-2); }
+.mb-adv-na { display: inline-block; margin-left: 6px; padding: 1px 5px; border: 1px solid var(--ink); border-radius: 3px; font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.mb-adv-cs { margin: 4px 0 0; font-size: 0.9rem; font-weight: 600; }
 .mb-adv-dot {
   width: 9px; height: 9px; border-radius: 50%;
   background: currentColor; margin-top: 7px; flex: none;
