@@ -492,5 +492,77 @@ class FreshwaterPhotoSeparation(unittest.TestCase):
                     self.assertEqual(set(re.findall(own_ids, aside)) - {self.OWN[rid]}, set(), (rid, day))
 
 
+class HomepagePhotoSeparation(unittest.TestCase):
+    """Ed t650u: the public homepage (signature_helm.page, public=True) and the Signature Helm homepage
+    (helm_phase1.home_page) keep each freshwater region's dedicated photograph on its own page, on every date.
+
+    Walks 731 consecutive dates. The only date input to the photo slots is today's rotation pick
+    (photo_rotation.et_date), so each date is checked through its pick, and each distinct (region, pick)
+    page is rendered and checked in full for both implementations."""
+    OWN = FreshwaterPhotoSeparation.OWN
+    REGIONS = FreshwaterPhotoSeparation.REGIONS
+    START = FreshwaterPhotoSeparation.START
+
+    def setUp(self):
+        import photo_rotation
+        if not photo_rotation.active():
+            self.skipTest("photo rotation manifest not present")
+
+    def _render(self, rid):
+        import conditions
+        import helm_phase1
+        import signature_helm
+        with patch.object(conditions, "get_json", return_value=None), patch.object(freshwater, "_get_json", return_value=None):
+            return {"public": signature_helm.page(rid, public=True).decode("utf-8"), "helm": helm_phase1.home_page(rid).decode("utf-8")}
+
+    def _check(self, rid, name, h, day):
+        import re
+        import signature_helm
+        for r, pid in self.OWN.items():
+            if r != rid:
+                self.assertNotIn(pid, h, (name, rid, day))
+        figs = re.findall(r'<figure class="[^"]*"><picture>.*?</figure>', h, re.S)
+        ids = [m for f in figs for m in re.findall(r'featured-photos/([a-z0-9-]+)/\1-640\.webp"', f)[:1]]
+        self.assertEqual(len(ids), len(set(ids)), (name, rid, day, ids))          # never the same photograph twice
+        for f in figs:
+            m = re.search(r'featured-photos/([a-z0-9-]+)/\1-640\.webp"', f)
+            if not m or m.group(1) not in signature_helm.STATEWIDE_FRESH:
+                continue
+            place = signature_helm._place(m.group(1))
+            self.assertTrue(place, m.group(1))
+            self.assertIn(self._esc(place), f, (name, rid, day))                  # verified place name shown
+            self.assertIn('<span class="cr">Photo:', f, (name, rid, day))          # photographer credit shown
+
+    @staticmethod
+    def _esc(t):
+        import html
+        return html.escape(t, quote=True)
+
+    def test_every_date_for_two_years_public_and_helm(self):
+        import photo_rotation
+        import signature_helm
+        seen = {}
+        for i in range(731):
+            day = self.START + timedelta(days=i)
+            with patch.object(photo_rotation, "et_date", return_value=day):
+                for rid in self.REGIONS:
+                    excl = signature_helm._other_region_photos(rid) | {self.OWN[rid]}
+                    pick = (signature_helm._today_rotation(True, None, exclude=excl) or {}).get("id")
+                    self.assertNotIn(pick, excl, (rid, day))
+                    if (rid, pick) not in seen:
+                        seen[(rid, pick)] = self._render(rid)
+                        for name, h in seen[(rid, pick)].items():
+                            self._check(rid, name, h, day)
+                            self.assertIn(self.OWN[rid], h, (name, rid, day))      # own photograph stays on its page
+        pool = [e for e in photo_rotation.active()["photos"] if e.get("approved")]
+        self.assertLessEqual(len(photo_rotation.rotation_order(pool)), 731)         # the full cycle fits in the walk
+
+    def test_old_selection_would_fail(self):
+        # Guard against regressions: the Neuse photograph is never the Falls/Jordan strip.
+        for rid in ("falls-lake", "jordan-lake"):
+            for name, h in self._render(rid).items():
+                self.assertNotIn("neuse-river-cliffs", h, (name, rid))
+
+
 if __name__ == "__main__":
     unittest.main()
