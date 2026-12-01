@@ -276,8 +276,9 @@ minus the NWPS vertical datum value −4.02 ft NAVD88. The Helm river instrument
 the AHPS equivalent against NWS flood stages (AHPS) and keeps the USGS numeral
 separate. Because the hero gauge is Fayetteville, a page-level note also states
 the official 32.09 ft conversion and the AHPS equivalent of the live Huske reading.
-The /lake dashboard still concatenates USGS stage with AHPS flood stage; fixing
-`lake.js` needs an allowlist line and is not in this branch.
+Ed t655u (1 Dec 2026) authorized a narrowly scoped allowlist addition for `lake.js`:
+the /lake gauge card now shows USGS and AHPS equivalents separately and compares
+flood stages on the AHPS scale. Public activation remains on HOLD.
 
 **Photographs.** There is no in-scope photograph of Lillington-to-Lock 1 in the library.
 The Southport photograph is downstream of Lock 1 and is not shown as a local view.
@@ -286,7 +287,16 @@ The Southport photograph is downstream of Lock 1 and is not shown as a local vie
 (Lillington, Fayetteville, Huske Lock, Tar Heel, Tory Hole, Lock and Dam 2, Elwells
 Ferry, Lock and Dam 1). Avents Ferry is upstream of Lillington; Dram Tree Park is
 downstream of Lock 1; Northeast Cape Fear and Black River sites are out of scope.
-A `/ramps?region=cape-fear-river` filter is not wired yet (`folio_entry.py` and
-`ramp_finder.py` are not on the nav_v2 allowlist).
+Ed t655u wired `/ramps?region=cape-fear-river` for those eight launches only
+(`folio_entry.py` RAMP_REGIONS and `ramp_finder.py`). They remain listed under
+Elsewhere: Coastal Plain; no other region's list changes. The public Area
+dropdown is unchanged. Public activation remains on HOLD.
+
+### Post-reset backlog (Ed t655u)
+
+Recorded for the next development cycle; not started:
+
+- River terminology refinements.
+- Desktop instrument-layout refinements.
 
 The preview hub lists a Cape Fear River homepage card next to the Falls Lake card.

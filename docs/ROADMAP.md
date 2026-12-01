@@ -43,6 +43,12 @@ Catch Wall uploads are on; every photo is moderated in /admin before it appears.
 Also live Nov 14: robots.txt and sitemap.xml (public pages only), and AMZ152 shown alongside AMZ154 on the Hatteras marine tile.
 Automatic Morning Brief publication for Crystal Coast and Hatteras is authorized through Nov 20, 2026, unless Ed extends it.
 
+## Post-reset backlog (Ed t655u, 1 Dec 2026)
+Recorded for the next development cycle; not started on 1 Dec:
+- River terminology refinements.
+- Desktop instrument-layout refinements.
+Also preserve the accepted post-reset queue (Cape Fear completion, Kerr Lake and Roanoke River, and the Priority items below).
+
 ## Backlog: Priority (added Nov 29, 2026, Ed t588u; none started, each awaits Ed's authorization)
 - Verified backup wind stations for Cedar Point and Emerald Isle: find and verify a backup observation source for each, so the Wind map keeps a trustworthy reading when the primary station is stale or offline.
 - Evaluate Render hosting options and eliminate cold starts: compare plans and alternatives for the always-on behavior the free plan lacks (the free service sleeps and cold-starts), with cost stated before any change. No paid resource without Ed's approval.
