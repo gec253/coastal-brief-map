@@ -751,17 +751,37 @@ def _rotation() -> dict:
         return {}
 
 
-def fphoto(pid: str, cls: str, h: int, cap: str = "", eyebrow: str = "") -> str:
+def fphoto(pid: str, cls: str, h: int, cap: str = "", eyebrow: str = "", place: str = "") -> str:
     p = _rotation().get(pid)
     if not p or not (ROOT / "static" / "featured-photos" / pid / ("%s-640.webp" % pid)).is_file():
         return ""
     base = "/static/featured-photos/%s/%s" % (pid, pid)
     eb = ('<span class="eyebrow">%s</span>' % _e(eyebrow)) if eyebrow else ""
     capb = ("<b>%s</b>" % _e(cap)) if cap else ""
+    if place and place != cap:
+        capb += (" " if capb else "") + '<span class="pl">%s</span>' % _e(place)
     return ('<figure class="%s"><picture><source type="image/avif" srcset="%s-640.avif 640w, %s-1024.avif 1024w" sizes="100vw">'
             '<img src="%s-640.webp" srcset="%s-640.webp 640w, %s-1024.webp 1024w" sizes="100vw" alt="%s" width="640" height="%d" loading="lazy" decoding="async" fetchpriority="low"></picture>'
             '<figcaption>%s%s <span class="cr">%s</span></figcaption></figure>') % (
         cls, base, base, base, base, base, _a(p.get("alt") or ""), h, eb, capb, _e(p.get("credit") or ""))
+
+
+# Ed t650u: statewide freshwater editorial photographs, in slot preference order. Dedicated regional photographs
+# (sprint_home.REGION_PHOTOS) are never in this list.
+STATEWIDE_FRESH = ("fontana-lake-dock", "mattamuskeet-sunset", "linville-falls", "cape-fear-southport")
+
+
+def _other_region_photos(rid: str) -> set:
+    return {pid for r, pid in sprint_home.REGION_PHOTOS.items() if r != rid}
+
+
+def _has_photo(pid: str) -> bool:
+    return bool(pid and _rotation().get(pid) and (ROOT / "static" / "featured-photos" / pid / ("%s-640.webp" % pid)).is_file())
+
+
+def _place(pid: str) -> str:
+    """Verified place name from the photo manifest's location field; empty when the manifest has none."""
+    return ((_rotation().get(pid) or {}).get("location") or "").strip()
 
 
 def water_index(rid: str | None) -> str:
@@ -776,7 +796,7 @@ def water_index(rid: str | None) -> str:
     return '<nav class="twin" aria-label="Choose your water">%s</nav>' % "".join(out)
 
 
-def _today_rotation(fresh: bool, now: datetime | None = None) -> dict | None:
+def _today_rotation(fresh: bool, now: datetime | None = None, exclude: set | None = None) -> dict | None:
     """Today's photograph from the public rotation (photo_rotation): salt uses sprint_home._featured()
     exactly as the public homepage does; fresh uses the same manifest's freshwater/inland pool."""
     try:
@@ -786,7 +806,8 @@ def _today_rotation(fresh: bool, now: datetime | None = None) -> dict | None:
         man = photo_rotation.active()
         if not man:
             return None
-        pool = [e for e in man["photos"] if e.get("approved") and (e.get("category") == "freshwater" or photo_rotation.is_inland(e))]
+        pool = [e for e in man["photos"] if e.get("approved") and (e.get("category") == "freshwater" or photo_rotation.is_inland(e))
+                and e.get("id") not in (exclude or ())]
         shot = photo_rotation.pick(pool, photo_rotation.et_date(now)) if pool else None
         return photo_rotation.resolve(shot, sprint_home.approved_photos()) if shot else None
     except Exception:
@@ -1096,20 +1117,28 @@ def build(rid: str | None, *, now: datetime | None = None, salt_payload=None, fr
         for label, items in sprint_home.public_region_groups(rid) if items)
     dash = ("/lake?region=%s" % rid) if fresh else ("/dashboard?region=%s" % rid)
     if fresh:
-        wphoto = fphoto("falls-lake-pier" if rid == "falls-lake" else ("jordan-lake-ebenezer" if rid == "jordan-lake" else "neuse-river-cliffs"), "wphoto", 427)
-        strip = fphoto("neuse-river-cliffs" if rid != "neuse-river" else "fontana-lake-dock", "strip one", 250)
-        tph = _today_rotation(True, now)
+        # Ed t650u: a region's dedicated photograph (Falls Lake pier, Jordan Lake Ebenezer, Cliffs of the Neuse) appears
+        # only on that region's page. Statewide editorial photographs fill the other slots, each captioned with its
+        # verified place name from the photo manifest and credited. No photograph appears twice on a page.
+        own = sprint_home.REGION_PHOTOS.get(rid, "")
+        wphoto = fphoto(own, "wphoto", 427) if own else ""
+        tph = _today_rotation(True, now, exclude=_other_region_photos(rid) | ({own} if own else set()))
         today = today_html(tph, fphoto("mattamuskeet-sunset", "today", 427, "Sunset at Lake Mattamuskeet, North Carolina.", "TODAY’S PHOTOGRAPH"))
         tid = (tph or {}).get("id") or "mattamuskeet-sunset"
-        # never the same photograph twice on a page: today's rotation pick replaces its fixed slot
-        if tid == "neuse-river-cliffs" and rid != "neuse-river":
-            strip = fphoto("fontana-lake-dock", "strip one", 250)
-        first = ("mattamuskeet-sunset", "Sunset at Lake Mattamuskeet") if tid == "fontana-lake-dock" else ("fontana-lake-dock", "Still water, early light")
-        if tid == "fontana-lake-dock" and rid == "neuse-river":
-            strip = fphoto("mattamuskeet-sunset", "strip one", 250)
-            first = ("neuse-river-cliffs", "Still water, early light") if False else ("jordan-lake-ebenezer", "Still water, early light")
-        second = ("nantahala-family", "Rivers that raise families") if tid != "nantahala-family" else ("mattamuskeet-sunset", "Sunset at Lake Mattamuskeet")
-        story = fphoto(first[0], "", 427, first[1]) + fphoto(second[0], "", 427, second[1])
+        used = {own, tid}
+        def _next(prefs):
+            for pid in prefs:
+                if pid not in used and _has_photo(pid):
+                    used.add(pid)
+                    return pid
+            return ""
+        strip_id = _next(STATEWIDE_FRESH)
+        strip = fphoto(strip_id, "strip one", 250, _place(strip_id)) if strip_id else ""
+        first_id = _next(STATEWIDE_FRESH)
+        second_id = "nantahala-family" if "nantahala-family" not in used and _has_photo("nantahala-family") else _next(STATEWIDE_FRESH)
+        used.add(second_id)
+        story_caps = {"mattamuskeet-sunset": "Sunset at Lake Mattamuskeet", "nantahala-family": "Rivers that raise families"}
+        story = "".join(fphoto(i, "", 427, story_caps.get(i) or "Still water, early light", place=_place(i)) for i in (first_id, second_id) if i)
     else:
         wphoto = fphoto("november-fishing-cape-point", "wphoto", 427)
         strip = ('<figure class="strip"><picture><source type="image/avif" srcset="/static/night-strip/docks-phone-l-390.avif 390w">'
