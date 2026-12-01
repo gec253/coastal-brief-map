@@ -48,3 +48,28 @@ to make a dated test pass; freeze the clock to the fixture's own instant.
 against the approved production commit (`PROD`, now `b9dec48`). Only the files listed
 one by one in that test may differ. Re-pinning `PROD` or adding a path needs Ed's
 explicit approval.
+
+## G6 rollback rehearsal (1 Dec 2026)
+
+G6 is the three Morning Brief "Questionable reading" display commits on top of
+`7095426` (`f5479d8` code, `8fffbf9` tests, `cbcd7c7` docs). The rehearsal
+reverted them in that order on scratch branch `scratch/g6-rollback`, ending at
+`3522b07`. The tree at `3522b07` is byte-identical to `7095426`
+(tree `5222dc7abcef8b7a2179c2e80a12ba860125b7c7`).
+
+Suites after each revert were not green, but the remaining problems were
+already on the pre-G6 baseline, not leftovers of an incomplete revert:
+
+| Step | Tip | Tests | Result |
+|---|---|---|---|
+| Docs revert | `7aab3b6` | 1781 | 3 failures, 11 skips |
+| Tests revert | `443a272` | 1773 | 1 failure, 11 skips |
+| Code revert | `3522b07` | 1773 | 1 failure, 11 skips |
+
+The 11 skips were the later-fixed `test_brief_design.py` cache-miss behavior.
+The durable failure was `test_falls_lake_is_the_lake_hero` (Falls Lake /
+Jordan Lake photo-rotation, later authorized as a correction on `ops/c`).
+`test_contradicted_calm` is a date-sensitive clock issue, later pinned on
+`ops/c`. Step 1 also saw `test_no_cookie_section_absent_and_body_matches_pipeline`
+(a known `test_featured_home` flake that did not recur in steps 2 or 3).
+Logs: `/workspace/ramps-1129/maint-g6-logs/`.
