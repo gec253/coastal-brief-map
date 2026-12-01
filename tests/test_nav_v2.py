@@ -305,6 +305,7 @@ class Budget(unittest.TestCase):
             "tests/test_launch_audit_1119.py", "tests/test_swell_precision.py", "docs/SWELL_PRECISION.md",
             # Group G5 (release documents):
             "docs/RELEASE_A_OPERATIONAL.md", "docs/RELEASE_B_HELM_ACTIVATION.md",
+            "docs/MORNING_BRIEF_AUTOMATION.md",  # Ed t650u (Dec 1, 2026): automation doc corrected to the current publishing mechanism.
             "tests/test_sprint_home_preview.py",  # Ed t646u (Dec 1, 2026): Falls Lake county check scoped to the lake hero (hz).
             "brief.css",  # Ed t644u (Dec 1, 2026): own style for advisories not available (.mb-adv.is-unknown split from is-clear).
             # Ed t643u §1: Morning Brief design tests use committed fixtures (11-skip fix).
