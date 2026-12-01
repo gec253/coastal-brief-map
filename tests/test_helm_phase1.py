@@ -839,6 +839,7 @@ class HelmSummer(unittest.TestCase):
 
 
 
+
 class CapeFearPhase1(Server):
     """Cape Fear on the gated Phase 1 route only (Ed t652u)."""
 
@@ -858,7 +859,59 @@ class CapeFearPhase1(Server):
         status, body, _ = self._req("/", env=LIVE)
         self.assertEqual(status, 200)
         self.assertNotIn(b"cape-fear-river", body)
-        self.assertNotIn(b"data-helm-phase1", body)
+        # data-helm-phase1 is present on public "/" after Release B (public Helm).
+        # Cape Fear must still stay off the public page and on the gated preview only.
+
+
+class ReleaseBPublicHelm(Server):
+    """Release B candidate (Ed t643u §4): public "/" is the Signature Helm with no preview chrome. Not activated."""
+    HOMES = ("/", "/?region=hatteras", "/?region=emerald-isle", "/?region=falls-lake", "/?region=jordan-lake")
+
+    def test_every_preview_path_404_without_cookie(self):
+        env = dict(LIVE, PREVIEW_KEY=KEY)
+        for path in ("/preview/helm-phase1", "/preview/helm-phase1?region=falls-lake",
+                     "/preview/helm-phase1?region=cape-fear-river",
+                     "/preview/helm-phase1/chrome.css",
+                     "/preview/helm-phase1/before-you-launch",
+                     "/preview/helm-phase1/before-you-launch/baa-gordon-s-myers-at-cedar-point"):
+            status, _, _ = self._req(path, env=env)
+            self.assertEqual(status, 404, path)
+
+    def test_public_home_has_no_preview_chrome_and_one_theme_control(self):
+        for path in self.HOMES:
+            status, body, robots = self._req(path, env=LIVE)
+            self.assertEqual(status, 200, path)
+            self.assertIn(b"hp3-panel", body, path)
+            for bad in (b"hp1-flag", b"Private preview", b"/preview/", b"noindex"):
+                self.assertNotIn(bad, body, (path, bad))
+            self.assertNotIn("noindex", robots.lower(), path)
+            self.assertIn(b'name="robots" content="index, follow"', body, path)
+            self.assertIn(b'href="/helm.css"', body, path)
+            self.assertEqual(body.count(b'role="radiogroup" aria-label="Color theme"'), 1, path)
+
+    def test_find_a_ramp_coverage_notes_kept(self):
+        for rid, note in (("hatteras", b"Hatteras Island coverage is limited. Only Rodanthe is listed."),
+                          ("emerald-isle", b"Emerald Isle ramps are in the Crystal Coast list.")):
+            _, body, _ = self._req("/?region=" + rid, env=LIVE)
+            row = re.search(rb'<nav class="sh3-tools".*?</nav>', body, re.S).group(0)
+            self.assertIn(b'href="/ramps?region=', row)
+            self.assertIn(note, row)
+
+    def test_no_ad_markup_above_hazards(self):
+        _, body, _ = self._req("/", env=LIVE)
+        top = body[:body.index(b'id="hazards"')]
+        for bad in (b"adsbygoogle", b"ad-slot", b"data-ad-", b"googlesyndication"):
+            self.assertNotIn(bad, top)
+
+    def test_public_css_route(self):
+        conn = HTTPConnection("127.0.0.1", self.port, timeout=30)
+        conn.request("GET", "/helm.css")
+        r = conn.getresponse()
+        body = r.read()
+        conn.close()
+        self.assertEqual(r.status, 200)
+        self.assertEqual(body, helm_phase1.css_bytes())
+        self.assertIn("text/css", r.getheader("Content-Type") or "")
 
 
 if __name__ == "__main__":
