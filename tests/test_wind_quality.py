@@ -260,6 +260,10 @@ class FinishedBriefRendered(Base):
         super().setUp()
         self.saved = (wind_quality.WIND_CORROBORATOR_SOURCE, conditions.assemble, conditions.get_json)
         conditions.get_json = lambda *a, **k: None
+        # Ed t643u: pin "today" to the fixture instant so the ET time labels (brief._t, conditions.et_clock) never add a weekday on other dates.
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from _clock import freeze_modules
+        freeze_modules(self, T, "brief", "wind_quality", "conditions")
 
     def tearDown(self):
         wind_quality.WIND_CORROBORATOR_SOURCE, conditions.assemble, conditions.get_json = self.saved
