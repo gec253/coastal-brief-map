@@ -830,3 +830,21 @@ html[data-helm-p3="home"] .hp3-panel .led .lk{font-size:12px;letter-spacing:.12e
   /* Falls Lake desktop third column is narrow: one step smaller so "Waning Crescent · 45%" stays one line where it can. */
   html[data-helm-p3="home"] .sh3-panel-fresh>.ledger .led b{font-size:19px}
 }
+
+/* -------------------------------------------------------------------------
+   Signature Helm S1-S4 (Summer review items approved by Ed t647u). Preview home only.
+   Kept apart from the D1 block because S4 hides a chip. S2 (wind phrase wrapping) is held: it
+   would touch the Concept B instrument, which three existing guards protect; see docs.
+   ------------------------------------------------------------------------- */
+/* S1 Phones: finish the instruments before the tools row, as 768 px and up already do. */
+@media (max-width:767px){
+  html[data-helm-p3="home"] .hp3-zones>.sh3-tools{order:1}
+  html[data-helm-p3="home"] .hp3-zones>.sh3-tools+.hp3-zone{border-top:1px solid var(--hair)}
+}
+/* S3 The leftover tools card (Nautical Charts / lake tools) keeps a card width instead of a 3-column track with two empty cells. */
+@media (min-width:768px){
+  html[data-helm-p3="home"] .sh3-quay .hp3-tools-pri{grid-template-columns:repeat(auto-fit,minmax(220px,320px))}
+}
+/* S4 Accuracy: a water reading that is not reporting is not an observation, so it carries no
+   "Observed" chip. The "Not reporting" note and its reason stay. */
+html[data-helm-p3="home"] .hp3-water:has(.offv) .hp3-tag.t-obs{display:none}

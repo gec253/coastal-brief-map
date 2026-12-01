@@ -805,6 +805,38 @@ class HelmPolish(unittest.TestCase):
         self.assertIn('.hp3-zone-h .kicker{font-size:13px', css)
 
 
+class HelmSummer(unittest.TestCase):
+    """Summer review items S1, S3, S4 (Ed t647u). S2 is held: it would touch the guarded instrument."""
+
+    def setUp(self):
+        css = helm_phase1.css_bytes().decode()
+        self.css = css
+        self.s = css[css.rindex("/*", 0, css.index(S_MARK)):]
+        self.code = re.sub(r"/\*.*?\*/", "", self.s, flags=re.S)
+
+    def test_summer_block_is_last_and_scoped(self):
+        self.assertGreater(self.css.index(S_MARK), self.css.index(D1_MARK))
+        self.assertNotRegex(self.s, r"\.wi[-\s{.]")
+        body = re.sub(r"@(media|container)[^{]*\{", "", self.code)
+        rules = [r.strip() for r in re.findall(r"([^{}]+)\{[^{}]*\}", body) if r.strip()]
+        self.assertEqual(len(rules), 4)
+        for sel in rules:
+            for part in re.split(r",(?![^()]*\))", sel):
+                self.assertTrue(part.strip().startswith('html[data-helm-p3="home"]'), part)
+
+    def test_s1_phone_tools_after_instruments(self):
+        self.assertRegex(self.code, r"@media \(max-width:767px\)\{\s*html\[data-helm-p3=\"home\"\] \.hp3-zones>\.sh3-tools\{order:1\}")
+
+    def test_s3_quay_card_not_stretched(self):
+        self.assertIn(".sh3-quay .hp3-tools-pri{grid-template-columns:repeat(auto-fit,minmax(220px,320px))}", self.code)
+
+    def test_s4_only_hides_observed_chip_when_not_reporting(self):
+        hides = re.findall(r"([^{}]+)\{[^{}]*display:none[^{}]*\}", self.code)
+        self.assertEqual([h.strip() for h in hides], ['html[data-helm-p3="home"] .hp3-water:has(.offv) .hp3-tag.t-obs'])
+        for bad in ("visibility:hidden", "opacity:0", "#hazards", ".haz", ".offv{", ".hp2-next", ".sh3-quay{display"):
+            self.assertNotIn(bad, self.code)
+
+
 if __name__ == "__main__":
     unittest.main()
 

@@ -247,3 +247,13 @@ untouched (Phase 3 hash test still passes; no `.wi` selector in the block). No m
   Regulations links, the licence links and "All Photos" are at least 44 px. Measured on all nine regions at 375, 390
   and 430: every primary control is >= 44 px; only links inside running footer credit sentences are smaller
   (inline-text exception).
+
+### Polish pass and Summer review (Ed t646u / t647u, 1 Dec 2026)
+
+- **P1** One label scale: zone kickers 13 px (as the Wind heading), ledger labels 12 px (as the Tide & light ribbon); zone headers share the Wind header's 22 px height.
+- **P2** One status chip: section and ledger chips take the Wind chip's size and sentence case (12 px Source Sans, 4/8 px padding, 7 px dot or ring).
+- **P3** One reading scale: tide, lake level and water temperature in 40 px condensed tabular numerals (wind speed stays 64 px); ledger values 22 px (19 px in the narrow Falls Lake desktop column).
+- **S1** Phones: tools row after the instruments (wind, seas, tide, water / wind, lake, water), as from 768 px up.
+- **S3** The leftover tools card keeps a card width (220-320 px) instead of a 3-column track.
+- **S4** Accuracy: no "Observed" chip on a water reading that is not reporting (Jordan Lake, Neuse).
+- **Held for Ed:** S2 (wind phrase wrapping at ≤420 px) targets `.wi-phrase`, which three existing guards protect (Phase 2 mobile wind, Phase 3.1 compass, Phase 3 Concept B untouched). The rule and its test are kept in the worktree under `work/` for review; not applied. P4 (unboxing harbor wind) is held for the same reason.
