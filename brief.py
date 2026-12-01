@@ -1008,6 +1008,43 @@ def _advisory(b: dict):
     return None
 
 
+_HZ_RANK = {"warning": 0, "watch": 1, "advisory": 2, "statement": 3}
+
+
+def _share_advisory(b: dict) -> str:
+    """Share/og description sentence for the advisory state as issued (Ed t650u).
+    active: official NWS event names, warnings first, in effect before upcoming, each name once;
+    unknown: an explicit not-available statement; clear: a short confirmed-clear statement."""
+    adv = _advisory(b)
+    if not adv:
+        return ""
+    what = "alerts" if adv["label"] == "Alerts" else "advisories"
+    if adv["kind"] == "unknown":
+        return "NWS %s: not available at issue time; check NWS." % what
+    if adv["kind"] == "clear":
+        return "No NWS marine advisories at issue." if what == "advisories" else "No NWS alerts at issue."
+    if adv["kind"] != "active":
+        return ""
+    hz = b.get("hazards") or {}
+    def names(rows):
+        out = []
+        for r in sorted(rows or [], key=lambda r: _HZ_RANK.get(r.get("kind") or brief_format.hazard_kind(r.get("event") or ""), 9)):
+            ev = (r.get("event") or "").strip()
+            if ev and ev not in out:
+                out.append(ev)
+        return out
+    cur, up = names(hz.get("current")), names(hz.get("upcoming"))
+    up = [e for e in up if e not in cur]
+    if not cur and not up:   # legacy record without rows: its stored line, as issued
+        return "NWS at issue: %s." % adv["text"].rstrip(".")
+    parts = []
+    if cur:
+        parts.append("CURRENT: " + ", ".join(cur))
+    if up:
+        parts.append("UPCOMING: " + ", ".join(up))
+    return "NWS at issue, " + "; ".join(parts) + "."
+
+
 def _adv_unknown_html(label: str, line: str, esc) -> str:
     """Unavailable advisory information: its own presentation (brief.css .mb-adv.is-unknown), never the active
     (warning) or clear (green) style. Text, not colour alone: a NOT AVAILABLE tag and an explicit 'cannot say'."""
@@ -1541,19 +1578,15 @@ def page(b: dict, include_fresh: bool = False, public: bool = False, ads_on: boo
     )
     # Share text: issue time plus the glance numbers, no added interpretation.
     share_bits = ["Morning Brief for %s, issued %s." % (name, issued)]
-    adv0 = _advisory(b)
-    if adv0 and adv0["kind"] == "unknown":
-        # Ed t643u: stated first so the 300-character cut can never drop it; never shown as active or clear.
-        share_bits.append("NWS %s: not available at issue time; check NWS." % ("alerts" if adv0["label"] == "Alerts" else "advisories"))
+    if b.get("staleNotice"):
+        share_bits.append("Publication paused; this is the last published brief." if "paused" in b["staleNotice"]
+                          else "This is not today's brief.")
+    # Ed t650u: the advisory state comes before the routine readings, so the 300-character cut can never drop it.
+    adv_share = _share_advisory(b)
+    if adv_share:
+        share_bits.append(adv_share)
     for c in _glance(b):
         share_bits.append("%s %s %s (%s), %s." % (c["key"], c["value"], c["unit"], c["kind"], c["sub"]))
-    hz = b.get("hazards") or {}
-    if hz.get("status") == "active" and hz.get("line"):
-        share_bits.append(hz["line"])
-    else:
-        adv = _advisory(b)
-        if adv and adv["kind"] == "active":
-            share_bits.append(adv["text"])
     share_bits.append("Not a fishing report. Not endorsed by NOAA.")
     desc = esc(" ".join(share_bits)[:300].rsplit(" ", 1)[0] + ".")
     og_title = esc("Morning Brief · %s — The Coastal Brief" % name)
