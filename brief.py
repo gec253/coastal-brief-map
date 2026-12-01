@@ -1522,6 +1522,32 @@ _TIDE_JS = """
 """
 
 
+def _clip_share(text: str, limit: int = 300) -> str:
+    """Trim a share/og/twitter description to *limit* characters at a sentence or
+    word boundary (Ed t652u). Prefer the last complete sentence that fits. Do not
+    append a period that would produce '..'. Historical briefs are untouched:
+    the description is computed at render."""
+    text = text.strip()
+    if len(text) <= limit:
+        return text
+    window = text[:limit]
+    end = -1
+    for i, ch in enumerate(window):
+        if ch == "." and (i + 1 == len(window) or window[i + 1].isspace()):
+            end = i
+    if end >= 0:
+        out = window[: end + 1]
+        while out.endswith(".."):
+            out = out[:-1]
+        return out
+    trimmed = window.rstrip()
+    if " " in trimmed:
+        trimmed = trimmed.rsplit(" ", 1)[0].rstrip()
+    if trimmed.endswith((".", "!", "?")):
+        return trimmed
+    return trimmed + "."
+
+
 def page(b: dict, include_fresh: bool = False, public: bool = False, ads_on: bool = False, view_now: datetime | None = None,
          status_now: dict | None = None) -> str:
     """Render the brief page. On phones (<=600px) the prose
@@ -1588,7 +1614,7 @@ def page(b: dict, include_fresh: bool = False, public: bool = False, ads_on: boo
     for c in _glance(b):
         share_bits.append("%s %s %s (%s), %s." % (c["key"], c["value"], c["unit"], c["kind"], c["sub"]))
     share_bits.append("Not a fishing report. Not endorsed by NOAA.")
-    desc = esc(" ".join(share_bits)[:300].rsplit(" ", 1)[0] + ".")
+    desc = esc(_clip_share(" ".join(share_bits)))
     og_title = esc("Morning Brief · %s — The Coastal Brief" % name)
     og_url = esc("https://thecoastalbrief.com/brief?region=%s" % rid)
     return """<!DOCTYPE html>

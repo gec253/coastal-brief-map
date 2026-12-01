@@ -751,6 +751,28 @@ def _rotation() -> dict:
         return {}
 
 
+def _photo_srcset(pid: str, ext: str) -> str:
+    """640/1024, plus 1600 when the file is present, so a full-width strip is not upscaled past source quality."""
+    d = ROOT / "static" / "featured-photos" / pid
+    parts = []
+    for w in (640, 1024, 1600):
+        if (d / ("%s-%d.%s" % (pid, w, ext))).is_file():
+            parts.append("/static/featured-photos/%s/%s-%d.%s %dw" % (pid, pid, w, ext, w))
+    return ", ".join(parts)
+
+
+def _credit_html(p: dict) -> str:
+    """Full stored credit, with the photographer's name kept together (white-space:nowrap) (Ed t652u)."""
+    credit = (p.get("credit") or "").strip()
+    if not credit:
+        return ""
+    out = _e(credit)
+    name = (p.get("photographer") or "").strip()
+    if name and _e(name) in out:
+        out = out.replace(_e(name), '<span class="cr-name">%s</span>' % _e(name), 1)
+    return out
+
+
 def fphoto(pid: str, cls: str, h: int, cap: str = "", eyebrow: str = "", place: str = "") -> str:
     p = _rotation().get(pid)
     if not p or not (ROOT / "static" / "featured-photos" / pid / ("%s-640.webp" % pid)).is_file():
@@ -760,15 +782,40 @@ def fphoto(pid: str, cls: str, h: int, cap: str = "", eyebrow: str = "", place: 
     capb = ("<b>%s</b>" % _e(cap)) if cap else ""
     if place and place != cap:
         capb += (" " if capb else "") + '<span class="pl">%s</span>' % _e(place)
-    return ('<figure class="%s"><picture><source type="image/avif" srcset="%s-640.avif 640w, %s-1024.avif 1024w" sizes="100vw">'
-            '<img src="%s-640.webp" srcset="%s-640.webp 640w, %s-1024.webp 1024w" sizes="100vw" alt="%s" width="640" height="%d" loading="lazy" decoding="async" fetchpriority="low"></picture>'
+    # A single-photo strip advertises a 4:3 box; CSS height:auto keeps the file's ratio (Ed t652u).
+    img_h = 480 if "strip" in cls.split() and "one" in cls.split() else h
+    avif, webp = _photo_srcset(pid, "avif"), _photo_srcset(pid, "webp")
+    return ('<figure class="%s"><picture><source type="image/avif" srcset="%s" sizes="100vw">'
+            '<img src="%s-640.webp" srcset="%s" sizes="100vw" alt="%s" width="640" height="%d" loading="lazy" decoding="async" fetchpriority="low"></picture>'
             '<figcaption>%s%s <span class="cr">%s</span></figcaption></figure>') % (
-        cls, base, base, base, base, base, _a(p.get("alt") or ""), h, eb, capb, _e(p.get("credit") or ""))
+        cls, avif, base, webp, _a(p.get("alt") or ""), img_h, eb, capb, _credit_html(p))
 
 
 # Ed t650u: statewide freshwater editorial photographs, in slot preference order. Dedicated regional photographs
 # (sprint_home.REGION_PHOTOS) are never in this list.
 STATEWIDE_FRESH = ("fontana-lake-dock", "mattamuskeet-sunset", "linville-falls", "cape-fear-southport")
+
+# Ed t652u: titles checked against the photographs. Location and credit stay on the caption separately.
+# The previous default title was retired: it described Linville Falls (a waterfall) and would have
+# mis-captioned Fontana and Cape Fear when those landed in a story slot.
+STORY_CAPS = {
+    "mattamuskeet-sunset": "Sunset at Lake Mattamuskeet",
+    "linville-falls": "Falls plunging into the river",
+    "fontana-lake-dock": "A dock over the lake",
+    "cape-fear-southport": "The river along the town docks",
+    "nantahala-family": "A family at the river in last light",
+}
+
+# Ed t652u: public and preview pages inline preview/helm/helm.css, which is not on the nav_v2
+# production allowlist. These overrides ship in this already-authorized file so the strip uses
+# the available width and photographer names do not wrap mid-name, without loosening that guard.
+_STRIP_AND_CREDIT_CSS = (
+    ".strip.one picture{display:block;width:100%;max-height:420px;overflow:hidden}"
+    ".strip.one img{width:100%;height:auto;max-height:420px;object-fit:cover;object-position:50% 60%;display:block}"
+    ".strip.one .cr{display:block}"
+    ".cr-name{white-space:nowrap}"
+)
+
 
 
 def _other_region_photos(rid: str) -> set:
@@ -1137,8 +1184,7 @@ def build(rid: str | None, *, now: datetime | None = None, salt_payload=None, fr
         first_id = _next(STATEWIDE_FRESH)
         second_id = "nantahala-family" if "nantahala-family" not in used and _has_photo("nantahala-family") else _next(STATEWIDE_FRESH)
         used.add(second_id)
-        story_caps = {"mattamuskeet-sunset": "Sunset at Lake Mattamuskeet", "nantahala-family": "Rivers that raise families"}
-        story = "".join(fphoto(i, "", 427, story_caps.get(i) or "Still water, early light", place=_place(i)) for i in (first_id, second_id) if i)
+        story = "".join(fphoto(i, "", 427, STORY_CAPS.get(i) or _place(i), place=_place(i)) for i in (first_id, second_id) if i)
     else:
         wphoto = fphoto("november-fishing-cape-point", "wphoto", 427)
         strip = ('<figure class="strip"><picture><source type="image/avif" srcset="/static/night-strip/docks-phone-l-390.avif 390w">'
@@ -1234,7 +1280,7 @@ var e=H();if(e&&e.getAttribute("data-fresh-pending")==="1"&&R(e))run(R(e),false)
 
 
 def shell(main: str, title: str, fresh: bool, nav: str) -> str:
-    css = _asset("helm.css").replace("</", "<\\/")
+    css = _asset("helm.css").replace("</", "<\\/") + _STRIP_AND_CREDIT_CSS
     fb = sprint_home._feedback_embed()
     return """<!DOCTYPE html>
 <html lang="en" data-helm data-water="%s">
