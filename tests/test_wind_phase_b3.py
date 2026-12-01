@@ -18,6 +18,9 @@ import time
 import threading
 
 ROOT = Path(__file__).resolve().parent.parent
+import sys as _t643u_sys
+_t643u_sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _t643u_asset_pins  # noqa: E402  (Ed t643u §5 asset-optimization pins)
 
 
 def _sha256(rel: str) -> str:
@@ -146,7 +149,7 @@ class PhaseB3Stations(unittest.TestCase):
         self.assertEqual(self.engine.count("requestAnimationFrame"), 3)
         self.assertEqual(
             _sha256("wind-lab.js"),
-            "aca358bd4ee33fdef19da2fd6aa907f690c2b080803b11d6cb86dac99c371558",
+            _t643u_asset_pins.NEW_SHA["wind-lab.js"]  # Ed t643u §5: previous aca358bd… + lossless strip,
         )
 
     def test_public_and_preview_css_byte_identical_radar_untouched(self):
@@ -177,7 +180,12 @@ class PhaseB3Stations(unittest.TestCase):
         self.assertNotIn(".w-brand-a{display:none}", self.css.replace(" ", ""))
         self.assertIn("The Coastal Brief", self.html)
         self.assertIn("text-overflow:clip", self.css)
-        b3 = self.css.split("/* B3 stations", 1)[1]
+        # Station-block CSS used to be delimited by the "B3 stations" comment.
+        # After the t643u §5 lossless comment strip, the same range is #w-sta
+        # through the labels layer (.w-labels). Ellipsis remains forbidden here.
+        start = self.css.index("#w-sta{")
+        end = self.css.index(".w-labels{")
+        b3 = self.css[start:end]
         self.assertNotIn("text-overflow:ellipsis", b3)
 
     def test_client_recomputes_age_and_freshness_from_observedAt(self):

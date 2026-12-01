@@ -30,7 +30,8 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 import sys as _t633u_sys
 _t633u_sys.path.insert(0, str(Path(__file__).resolve().parent))
-import _t633u_pins  # noqa: E402  (Ed t633u/t634u approved-hunk pins)
+import _t633u_pins
+import _t643u_asset_pins  # noqa: E402  (Ed t643u §5 asset-optimization pins)
 sys.path.insert(0, str(ROOT))
 
 import alert_status as A  # noqa: E402
@@ -632,8 +633,9 @@ class ServerFetchAndGuards(unittest.TestCase):
 
     def test_protected_public_files_unchanged(self):
         # Ed t489u: the three files changed for the Full Dashboard (t488u) stay protected, pinned to d5ea520.
-        # Ed t497u: wind-lab.js pinned to the reviewed Phase A public engine 8f17de6
+        # Ed t497u: wind-lab.js was pinned to the reviewed Phase A public engine 8f17de6
         # (SHA-256 aca358bd4ee33fdef19da2fd6aa907f690c2b080803b11d6cb86dac99c371558).
+        # Ed t643u §5: that file is now the lossless strip of those bytes (see _t643u_asset_pins).
         pins = {"conditions.py": "d5ea520", "homepage_boot.py": "d5ea520", "dashboard.js": "d5ea520",
                 "wind-lab.js": "8f17de6",
                 "wind.html": "f05fb4539b2354132bf0d0c2b7828896d03c931a",
@@ -649,6 +651,9 @@ class ServerFetchAndGuards(unittest.TestCase):
             # "previous pinned bytes + exactly the approved hunks in tests/_t633u_pins.py" (no other change passes).
             if rel in _t633u_pins.APPROVED:
                 _t633u_pins.assert_pinned(self, ROOT, rel, pins.get(rel, PROD))
+                continue
+            if rel in _t643u_asset_pins.OPTIMIZED:  # Ed t643u §5: lossless asset shrink
+                _t643u_asset_pins.assert_equivalent(self, ROOT, rel, pins.get(rel, PROD))
                 continue
             out = subprocess.run(["git", "diff", "--name-only", pins.get(rel, PROD), "--", rel], cwd=ROOT, capture_output=True, text=True)
             self.assertEqual(out.stdout.strip(), "", rel)

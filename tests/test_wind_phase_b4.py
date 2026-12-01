@@ -17,6 +17,9 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
+import sys as _t643u_sys
+_t643u_sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _t643u_asset_pins  # noqa: E402  (Ed t643u §5 asset-optimization pins)
 
 REQUIRED_PLACES = {
     "Atlantic Ocean", "Outer Banks", "Crystal Coast", "Cape Hatteras", "Cape Lookout", "Cape Fear",
@@ -129,7 +132,7 @@ class AssetBudgetB4(unittest.TestCase):
         self.assertEqual((ROOT / "wind.css").read_bytes(), (ROOT / "preview" / "wind" / "wind.css").read_bytes())
         self.assertEqual(
             hashlib.sha256((ROOT / "wind-lab.js").read_bytes()).hexdigest(),
-            "aca358bd4ee33fdef19da2fd6aa907f690c2b080803b11d6cb86dac99c371558",
+            _t643u_asset_pins.NEW_SHA["wind-lab.js"]  # Ed t643u §5: previous aca358bd… + lossless strip,
         )
         js = (ROOT / "wind-viewer.js").read_text()
         self.assertNotIn("requestAnimationFrame", js)
@@ -637,6 +640,40 @@ class LiveLayoutAndBehavior(unittest.TestCase):
         finally:
             browser.close()
             pw.stop()
+
+
+
+
+class AssetOptimizationPins(unittest.TestCase):
+    """Ed t643u §5: each named Wind Viewer file is a lossless strip of its previous pin."""
+
+    def test_optimized_files_match_lossless_strip_of_previous_pins(self):
+        for rel in _t643u_asset_pins.OPTIMIZED:
+            with self.subTest(rel=rel):
+                _t643u_asset_pins.assert_equivalent(self, ROOT, rel)
+
+    def test_preview_css_remains_a_byte_copy(self):
+        self.assertEqual((ROOT / "wind.css").read_bytes(), (ROOT / "preview" / "wind" / "wind.css").read_bytes())
+
+    def test_new_sha_pins_match_current_bytes(self):
+        for rel, digest in _t643u_asset_pins.NEW_SHA.items():
+            self.assertEqual(_t643u_asset_pins.sha256_bytes((ROOT / rel).read_bytes()), digest, rel)
+
+    def test_own_asset_and_css_caps_unchanged_with_restored_headroom(self):
+        own = sum((ROOT / f).stat().st_size for f in OWN_FILES)
+        css = (ROOT / "wind.css").stat().st_size
+        self.assertEqual(OWN_CAP, 80 * 1024)
+        self.assertEqual(CSS_CAP, 18 * 1024)
+        self.assertLess(own, OWN_CAP, own)
+        self.assertLess(css, CSS_CAP, css)
+        # Meaningful headroom: at least 2 KiB under the own-asset cap (was 89 bytes).
+        self.assertGreaterEqual(OWN_CAP - own, 2 * 1024, OWN_CAP - own)
+
+    def test_direction_tokens_preserved_in_engine(self):
+        src = (ROOT / "wind-lab.js").read_text()
+        self.assertIn("a = Math.atan2(-tmp[1], tmp[0])", src)
+        self.assertIn("Math.atan2(-u, -v)", src)
+        self.assertEqual(src.count("requestAnimationFrame"), 3)
 
 
 if __name__ == "__main__":

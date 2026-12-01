@@ -310,6 +310,11 @@ class Budget(unittest.TestCase):
             # Ed t643u §1: Morning Brief design tests use committed fixtures (11-skip fix).
             "tests/test_brief_design.py",
             "tests/fixtures/brief-falls-lake-sample.json",
+            # Ed t643u §5: named Wind Viewer asset-optimization files and pin amendments.
+            "wind-lab.js", "wind-coast.js", "wind.css", "preview/wind/wind.css",
+            "tests/_t643u_asset_pins.py",
+            "tests/test_wind_phase_b1.py", "tests/test_wind_phase_b3.py",
+            "docs/WIND_VIEWER.md",
         }
         self.assertLessEqual(changed, authorized, changed - authorized)
 

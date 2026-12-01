@@ -12,6 +12,9 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+import sys as _t643u_sys
+_t643u_sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _t643u_asset_pins  # noqa: E402  (Ed t643u §5 asset-optimization pins)
 
 
 def _sha256(rel: str) -> str:
@@ -124,7 +127,7 @@ class PhaseB1Panel(unittest.TestCase):
         # Prefer not to touch the SHA-pinned engine; B1 must leave it at the Phase A public bytes.
         self.assertEqual(
             _sha256("wind-lab.js"),
-            "aca358bd4ee33fdef19da2fd6aa907f690c2b080803b11d6cb86dac99c371558",
+            _t643u_asset_pins.NEW_SHA["wind-lab.js"]  # Ed t643u §5: previous aca358bd… + lossless strip,
         )
 
 

@@ -18,7 +18,8 @@ import whats_biting  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 import sys as _t633u_sys
 _t633u_sys.path.insert(0, str(Path(__file__).resolve().parent))
-import _t633u_pins  # noqa: E402  (Ed t633u/t634u approved-hunk pins)
+import _t633u_pins
+import _t643u_asset_pins  # noqa: E402  (Ed t643u §5 asset-optimization pins)
 KEY = "preview-test-key-24-chars-ok"
 
 
@@ -324,8 +325,9 @@ class ProtectedSurfacesUnchanged(unittest.TestCase):
         # pinned to the approved commit 960ebe1 (SHA-256 dashboard.js ed29757fa3cbba9697acffc5348a25244f92e2a86bcd10c94b8b6b2baa128dba,
         # wind-viewer.js b3749937c6b564aead9dbbfc3c5f9d2dfafd98fd61cbf334bd15c9e7280f4c3e). Every other pin is unchanged.
         t444u.update({"dashboard.js": "960ebe1"})
-        # Ed t497u: wind-lab.js pinned to the reviewed Phase A public engine 8f17de6
+        # Ed t497u: wind-lab.js was pinned to the reviewed Phase A public engine 8f17de6
         # (SHA-256 aca358bd4ee33fdef19da2fd6aa907f690c2b080803b11d6cb86dac99c371558).
+        # Ed t643u §5: that file is now the lossless strip of those bytes (see _t643u_asset_pins).
         t444u.update({"wind-lab.js": "8f17de6"})
         # t440u / t446u: brief.py and brief.css are the approved Morning Brief
         # refinements; homepage, viewers, and Catch Wall stay locked.
@@ -336,6 +338,9 @@ class ProtectedSurfacesUnchanged(unittest.TestCase):
             # "previous pinned bytes + exactly the approved hunks in tests/_t633u_pins.py" (no other change passes).
             if rel in _t633u_pins.APPROVED:
                 _t633u_pins.assert_pinned(self, ROOT, rel, t444u.get(rel, baseline))
+                continue
+            if rel in _t643u_asset_pins.OPTIMIZED:  # Ed t643u §5: lossless asset shrink
+                _t643u_asset_pins.assert_equivalent(self, ROOT, rel, t444u.get(rel, baseline))
                 continue
             proc = subprocess.run(
                 ["git", "diff", "--name-only", t444u.get(rel, baseline), "--", rel],
