@@ -85,6 +85,12 @@ Radar place list: Falls Lake coordinate sourced from Wikidata; replace with USGS
 - **Share/meta description:** unavailable adds "NWS advisories: not available at issue time; check NWS." (freshwater: "NWS alerts: …") straight after the issue sentence, so the 300-character cut can never drop it. Active and clear descriptions are unchanged.
 - **Known, not changed here:** the active-hazard line is appended after the glance readings, so a long description can be cut before it. Proposed follow-up for Ed: move the active line ahead of the readings too.
 - Tests: `tests/test_brief_refine_1123.py::AdvisoryStructuredStates` (salt and freshwater × active/clear/unknown: page block, Captain's take, description; legacy records; CSS rule).
+- **Verified (Ed t644u):** light and dark themes at 390 px, all three states, salt and freshwater; unavailable text contrast 12.7–14.6:1, "Not available" is text (not colour only), `role="status"` with aria-label "Advisories: not available" / "Alerts: not available"; no horizontal overflow. All 58 stored briefs (brief-archive plus local cache and fixture) render byte-identical to cbcd7c7. `brief.css` is allowlisted in `tests/test_nav_v2.py` by one line (Ed t644u).
+
+### Freshwater photo separation (Ed t644u)
+- `sprint_home.REGION_PHOTOS` maps each freshwater region to its dedicated photo (Falls Lake pier, Jordan Lake Ebenezer, Cliffs of the Neuse). The Coastal Life rotation (`_character_photo`) never offers another region's dedicated photo; Falls Lake still excludes its own hero. Statewide editorial photos (Fontana, Linville, Cape Fear, Mattamuskeet) stay in every freshwater pool with their credits.
+- The approved Nov 15 river layout is unchanged: the Neuse River mosaic keeps the Falls Lake frame (Neuse headwaters) in its wide cell, captioned as Falls Lake (existing test `test_river_view_keeps_weldon_hero`).
+- Tests: `tests/test_freshwater.py::FreshwaterPhotoSeparation` walks every day (two years direct, one year rendered) for all three regions.
 
 ### A2. Morning Brief publishing: resumption and policy proposal (needs Ed's approval; no code change in this candidate)
 - **Why Dec 1 did not publish:** the authorization safeguard. `brief.AUTO_PUBLISH_UNTIL` and the workflow `AUTO_UNTIL` both default to 2026-11-30, so after that date the server builds nothing and the workflow skips. The site shows "publication is paused" with the last brief, clearly dated.
