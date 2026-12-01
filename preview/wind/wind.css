@@ -1,4 +1,3 @@
-/* /wind viewer: Coastal Blue, system fonts, fixed rows. */
 :root {
   --bg: #FBF8F2; --surf: #FFFFFF; --surf-2: #F3EEE4; --edge: rgba(11, 42, 61, 0.14);
   --ink: #0B2A3D; --ink-2: #3E5868; --accent: #2B6F8F; --badge-bg: #0B2A3D; --badge-ink: #FFFFFF;
@@ -24,7 +23,7 @@ button { font: inherit; color: inherit; }
   height: 100vh; height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr); width: 100%;
   grid-template-rows: calc(var(--top-h) + env(safe-area-inset-top)) var(--strip-h) minmax(0, 1fr) calc(var(--ctl-h) + env(safe-area-inset-bottom));
 }
-/* top bar */
+
 .w-top { display: flex; align-items: center; gap: 8px; padding: env(safe-area-inset-top) max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left)); background: var(--surf); border-bottom: 1px solid var(--edge); min-width: 0; }
 .w-brand { display: flex; flex-direction: row; align-items: center; gap: 6px; line-height: 1.05; text-decoration: none; color: var(--ink); min-height: 44px; flex: none; }
 .w-mono { width: 22px; height: 22px; flex: none; display: block; }
@@ -138,7 +137,6 @@ body[data-wind-view="viewer"] .w-v { font-weight: 800; }
 body[data-wind-view="viewer"] .w-attrib { font-size: 10px; color: var(--ink-2); }
 body[data-wind-view="viewer"] .w-attrib a { font-weight: 700; }
 
-/* B3 stations (unused on Radar). */
 #w-sta{flex:none;min-width:44px;min-height:44px;margin:0;padding:0 3px;border:0;border-radius:10px;background:transparent;color:var(--ink-2);display:inline-flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #w-sta .w-lbl{font-size:9px;font-weight:700;letter-spacing:.03em;line-height:1.1}
 #w-sta svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -191,7 +189,6 @@ html,body,.helm{overflow-x:hidden}
   .w-play{min-width:52px}
 }
 
-/* B4 labels, compass, legend, landscape. */
 .w-labels{position:absolute;inset:0;z-index:500;pointer-events:none;overflow:hidden}
 .w-lab{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font:600 10px/1.15 var(--f);letter-spacing:.06em;text-transform:uppercase;color:var(--glass-ink);text-shadow:0 0 4px var(--map-bg),0 1px 2px var(--map-bg)}
 .w-lab-reg{font-size:11px;letter-spacing:.1em;opacity:.9}

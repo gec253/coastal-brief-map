@@ -1,12 +1,7 @@
-/* /wind coastline: U.S. Census Bureau 2025 cartographic boundary land (1:500,000), drawn by us in the
-   page palette, one 256 px tile per task (no long tasks), crisp at the device pixel ratio. Replaces the
-   Esri tiles on /wind. Data: /wind/coast-lo.json (zoom < 8), /wind/coast-hi.json (zoom >= 8), built by
-   scripts/build_wind_coast.py. Dashboard may also opt in to /wind/coast-enc.json (NOAA ENC LNDARE, CC0,
-   not for navigation) at zoom >= 11. The pure math (decode, project, pointInLand) also loads in Node. */
 (function (root) {
   "use strict";
   const D = Math.PI / 180, MAXLAT = 85.0511287798;
-  // Same Web Mercator pixel space as Leaflet's L.CRS.EPSG3857 (256 px tiles).
+
   function project(lon, lat, z) {
     const s = 256 * Math.pow(2, z), la = Math.max(Math.min(MAXLAT, lat), -MAXLAT), sn = Math.sin(la * D);
     return [s * (0.5 + lon / 360), s * (0.5 - Math.log((1 + sn) / (1 - sn)) / (4 * Math.PI))];
@@ -15,7 +10,7 @@
     const s = 256 * Math.pow(2, z);
     return [x / s * 360 - 180, Math.atan(Math.sinh(Math.PI * (1 - 2 * y / s))) / D];
   }
-  // Delta-encoded 1e-4° integer rings -> Float64Array [lon, lat, lon, lat, ...] in degrees.
+
   function decode(doc) {
     const q = doc.q;
     return doc.polys.map(function (p) {
@@ -30,7 +25,7 @@
       };
     });
   }
-  // Even-odd point in land test over decoded polygons.
+
   function pointInLand(polys, lon, lat) {
     for (const p of polys) {
       if (lon < p.b[0] || lon > p.b[2] || lat < p.b[1] || lat > p.b[3]) continue;
@@ -50,9 +45,6 @@
   root.CBCoastMath = CoastMath;
   if (typeof document === "undefined" || !root.L) return;
 
-  /* Leaflet layer. opts: land, line (CSS colours), lineWidth, base (URL prefix). Dashboard may set
-     encLod ("enc") and encZoom (11) to composite NOAA ENC land over Census at close zoom. The map
-     container background is the water colour, so tiles only paint land and the shoreline. */
   function layer(opts) {
     const cache = {};
     function data(lod) {
@@ -114,15 +106,14 @@
       const ms = performance.now() - t0;
       stats.tiles++; stats.totalMs += ms; if (ms > stats.maxMs) stats.maxMs = ms;
     }
-    // One tile per animation frame: drawing is cheap (1-8 ms), but each finished canvas is copied to the
-    // compositor on the next commit, so finishing several tiles in one frame makes one long frame.
+
     const queue = [];
     let pumping = false;
     function pump() {
       const t0 = performance.now();
       let job = queue.shift();
       if (job) { draw(job.t, job.c, job.polys, job.enc); if (job.done) job.done(null, job.t); }
-      // Restyle jobs (theme switch) repaint tiles already on screen: a few per frame within ~6 ms.
+
       while (job && job.restyle && queue.length && queue[0].restyle && performance.now() - t0 < 6) {
         job = queue.shift(); draw(job.t, job.c, job.polys, job.enc);
       }
@@ -130,7 +121,7 @@
     }
     function schedule() {
       pumping = true;
-      // rAF doesn't run in hidden tabs; fall back to a timer so tiles still finish there.
+
       if (document.hidden || !root.requestAnimationFrame) setTimeout(pump, 16); else requestAnimationFrame(pump);
     }
     const Coast = L.GridLayer.extend({
@@ -146,7 +137,7 @@
     });
     const l = new Coast(Object.assign({ updateWhenIdle: true, keepBuffer: 1, maxNativeZoom: 12 }, opts.leaflet));
     l.stats = stats; l.data = data;
-    // Theme switch: new land/line colours, repaint the tiles already shown (no reload, no blank tiles).
+
     l.restyle = function (o) {
       for (const k in o) opts[k] = o[k];
       for (let i = queue.length - 1; i >= 0; i--) if (queue[i].restyle) queue.splice(i, 1);

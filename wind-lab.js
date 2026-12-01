@@ -1,15 +1,8 @@
-/* Wind particle engine, shared by /lab/wind (prototype page) and /wind (private viewer).
-   Small custom canvas layer; no third-party code beyond Leaflet.
-   Performance notes: lat/lon per pixel column/row are precomputed (Web Mercator: lon depends only on x,
-   lat only on y), particles live in typed arrays, strokes are batched into a few colour buckets, the
-   loop pauses when the tab is hidden, the map is off-screen, or the map is moving, and the particle
-   count backs off if frames run long. Values are a MODEL FORECAST (NOAA GFS), never observations.
-   The pure math at the top (WindMath) also loads in Node for tests/test_wind_viewer.py. */
 (function (root) {
   "use strict";
   const KT = 1.943844;
   const DIRS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
-  // Speed ramp (knots): navy -> Carolina blue -> cyan.
+
   const STOPS_DARK = [[0, [116, 154, 184]], [8, [75, 156, 211]], [15, [88, 198, 222]], [22, [130, 226, 236]], [30, [188, 242, 250]], [38, [236, 252, 255]]];
   const STOPS_LIGHT = [[0, [20, 46, 70]], [8, [30, 82, 118]], [15, [34, 114, 164]], [22, [24, 122, 162]], [30, [12, 106, 134]], [38, [4, 86, 108]]];
   function rgb(kt, dark) {
@@ -20,9 +13,9 @@
     }
     return S[S.length - 1][1];
   }
-  // Bilinear U/V (m/s) from the /api/wind-grid payload. Returns false outside the grid.
+
   function makeSampler(g) {
-    const north = (g.scan & 0x40) === 0; // row 0 is the northern edge
+    const north = (g.scan & 0x40) === 0;
     const U = Float32Array.from(g.u), V = Float32Array.from(g.v), nx = g.nx, ny = g.ny;
     return function uvAt(lat, lon, out) {
       const fx = (lon - g.lo1) / g.dx, fy = north ? (g.la1 - lat) / g.dy : (lat - g.la1) / g.dy;
@@ -36,9 +29,9 @@
     };
   }
   const speedKt = (u, v) => Math.hypot(u, v) * KT;
-  const fromDeg = (u, v) => (Math.atan2(-u, -v) * 180 / Math.PI + 360) % 360; // direction wind blows FROM
+  const fromDeg = (u, v) => (Math.atan2(-u, -v) * 180 / Math.PI + 360) % 360;
   const compass = (deg) => DIRS[Math.round(deg / 22.5) % 16];
-  // "2026-11-19T21:00Z" -> "Thu 4:00 PM ET" (America/New_York, with the ET label).
+
   const ETF = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" });
   const ETFD = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   const parseIso = (iso) => new Date(/T\d\d:\d\dZ$/.test(iso) ? iso.replace("Z", ":00Z") : iso);
@@ -49,9 +42,6 @@
   root.CBWindMath = WindMath;
   if (typeof document === "undefined" || !root.L) return;
 
-  /* Particle layer on a Leaflet map. opts: dark, motion, frameMs (0 = every rAF, 33.3 = 30 fps),
-     dprCap, maxParticles, density (px² per particle), observe (element for IntersectionObserver),
-     perf (HUD element parent or null). Returns { setGrid, setMotion, setDark, sample, stats }. */
   function layer(map, opts) {
     let dark = !!opts.dark;
     const BUCKETS = 12, BMAX = 36;
@@ -78,7 +68,7 @@
       L.DomUtil.setPosition(canvas, map.containerPointToLayerPoint([0, 0]));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.lineCap = "round"; ctx.lineJoin = "round";
-      // Web Mercator: lon depends only on x, lat only on y. Two cheap linear passes, no per-pixel unproject.
+
       lonX = new Float32Array(w); latY = new Float32Array(h);
       const lon0 = map.containerPointToLatLng([0, 0]).lng, lon1 = map.containerPointToLatLng([w, 0]).lng;
       for (let x = 0; x < w; x++) lonX[x] = lon0 + (lon1 - lon0) * x / w;
@@ -102,7 +92,7 @@
     function frame(ts) {
       raf = 0;
       if (!running) return;
-      // Phones draw at 30 fps (particles move twice as far per step), halving fill and raster cost.
+
       if (FRAME_MS && ts - lastDraw < FRAME_MS - 4) { raf = requestAnimationFrame(frame); return; }
       const gap = lastDraw ? ts - lastDraw : 16.7;
       const stepMul = Math.min(2.5, gap / 16.7);
@@ -131,7 +121,7 @@
       }
       const dt = performance.now() - t0;
       stats.frames++; if (stats.times.length < 2000) stats.times.push(dt); stats.particles = n;
-      // Back off if the main-thread draw cost stays high (keeps older phones smooth and cooler).
+
       if (dt > 9) { if (++slow > 20 && n > 300) { n = Math.round(n * 0.8); slow = 0; } } else slow = 0;
       if (opts.perf && ts - last > 500) { last = ts; hud(dt); }
       raf = requestAnimationFrame(frame);
@@ -175,7 +165,7 @@
         sync();
       },
       setMotion: function (on) { motion = !!on; ctx.clearRect(0, 0, w, h); if (!motion) drawArrows(); sync(); },
-      // Day/night palette swap in place: particles, positions, grid and loop are untouched.
+
       setDark: function (on) { on = !!on; if (on === dark) return; dark = on; palette(); if (!motion && laidOut) drawArrows(); },
       sample: function (lat, lon) {
         const o = [0, 0];
@@ -186,7 +176,6 @@
   }
   root.CBWind = { layer: layer };
 
-  // ---------------------------------------------------------------- /lab/wind prototype page
   const meta = document.getElementById("wl-meta");
   if (!meta) return;
   const $ = (id) => document.getElementById(id);
