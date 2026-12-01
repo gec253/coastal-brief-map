@@ -305,6 +305,7 @@ class Budget(unittest.TestCase):
             "tests/test_launch_audit_1119.py", "tests/test_swell_precision.py", "docs/SWELL_PRECISION.md",
             # Group G5 (release documents):
             "docs/RELEASE_A_OPERATIONAL.md", "docs/RELEASE_B_HELM_ACTIVATION.md",
+            "brief.css",  # Ed t644u (Dec 1, 2026): own style for advisories not available (.mb-adv.is-unknown split from is-clear).
         }
         self.assertLessEqual(changed, authorized, changed - authorized)
 
