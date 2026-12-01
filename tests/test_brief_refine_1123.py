@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 import sys
 import unittest
 import sys as _sys
@@ -336,6 +337,107 @@ class MobileTimestamps(unittest.TestCase):
         self.assertNotIn(".mb-issue .mb-sources { display: none; }", css)
         self.assertNotIn(".mb-sources { display: none", mobile)
         self.assertNotIn(".mb-fresh { display: none", mobile)
+
+
+class CaptainsTakeMissingInformation(unittest.TestCase):
+    """Ed t640u A1: rendered Captain's take never reads missing information as favourable. Local fixtures only."""
+    T = datetime(2026, 12, 1, 10, 15, tzinfo=timezone.utc)   # 5:15 AM ET
+
+    def setUp(self):
+        import conditions
+        import freshwater
+        import html as _h
+        self.c, self.f, self.h = conditions, freshwater, _h
+        self.saved = (conditions.assemble, conditions.get_json, brief._trend, freshwater.assemble, freshwater._get_json)
+        conditions.get_json = freshwater._get_json = lambda *a, **k: None   # no network
+
+    def tearDown(self):
+        self.c.assemble, self.c.get_json, brief._trend, self.f.assemble, self.f._get_json = self.saved
+
+    def alerts(self, mode):
+        if mode == "unknown":
+            return {"status": "unavailable"}
+        items = [] if mode == "clear" else [{"event": "Gale Warning", "onset": "2026-12-01T09:00:00+00:00",
+                                              "ends": "2026-12-01T20:00:00+00:00", "areas": "S of Cape Lookout NC to Surf City NC out to 20 NM"}]
+        return {"status": "ok", "items": items}
+
+    def salt(self, adv, trends, built=False):
+        c, iso = self.c, self.c.iso
+        p = {"ok": True, "region": {"id": "crystal-coast"}, "alerts": self.alerts(adv), "readings": {
+            "wind": {"kind": "observed", "status": "ok", "time": iso(self.T), "station": {"id": "CLKN7", "name": "Cape Lookout"},
+                     "values": {"speedKt": 12, "gustKt": 16, "dirDeg": 225, "dirCompass": "SW"}},
+            "seas": {"kind": "observed", "status": "ok", "time": iso(self.T), "station": {"id": "41159", "name": "Onslow Bay Outer"},
+                     "values": {"heightFt": 2.0, "dominantPeriodS": 9, "meanDirCompass": "S"}}}}
+        c.assemble = lambda rid, *a, **k: (200, copy.deepcopy(p))
+        tr = {"now": 16 if built else 12, "then": 6 if built else 11, "hours": 10}
+        brief._trend = (lambda *a, **k: dict(tr)) if trends else (lambda *a, **k: None)
+        return self.page(brief.build_salt("crystal-coast", self.T))
+
+    def fresh(self, adv, read):
+        d = {"lake": {"elevation": {"value": 251.2, "time": self.c.iso(self.T)} if read else None, "vsGuideFt": -0.3 if read else None,
+                      "guideCurveFt": 251.5, "change24hFt": 0.01, "usgs": "02087182"},
+             "release": {"flowCfs": {"value": 100}, "band": {"key": "normal", "label": "Normal"}} if read else {},
+             "alerts": self.alerts(adv), "region": {"id": "falls-lake"}}
+        self.f.assemble = lambda rid, *a, **k: (200, copy.deepcopy(d))
+        return self.page(brief.build_fresh("falls-lake", self.T))
+
+    def page(self, b):
+        b.update(issuedAt=self.c.iso(self.T), reason="scheduled", issueDate="2026-12-01")
+        out = self.h.unescape(brief.page(b, view_now=self.T))
+        take = out.split('<div class="mb-take-body">', 1)[1].split("</div>", 1)[0]
+        return b, [t for t in re.findall(r"<p>(.*?)</p>", take)], out
+
+    def test_feed_active_leads_with_the_hazard(self):
+        b, take, out = self.salt("active", True)
+        self.assertTrue(take[0].startswith("Gale Warning"), take)
+        self.assertNotIn("No advisories", " ".join(take))
+
+    def test_feed_clear_with_trends_keeps_the_existing_sentence(self):
+        b, take, out = self.salt("clear", True)
+        self.assertEqual(take, ["No advisories and no big overnight changes in the readings."])
+
+    def test_feed_clear_without_trends_says_trends_missing(self):
+        b, take, out = self.salt("clear", False)
+        self.assertEqual(take, [brief.TAKE_CLEAR_NO_TRENDS])
+        self.assertNotIn("no big overnight changes", " ".join(take).lower())
+
+    def test_feed_unavailable_with_trends(self):
+        b, take, out = self.salt("unknown", True)
+        self.assertEqual(take, [brief.TAKE_ADV_UNKNOWN, brief.TAKE_STEADY])
+        self.assertIn("NWS advisories were not available at issue time.", out)
+        self.assertNotIn("No advisories", out)
+
+    def test_feed_unavailable_without_trends_claims_nothing(self):
+        b, take, out = self.salt("unknown", False)
+        self.assertEqual(take, [brief.TAKE_ADV_UNKNOWN, brief.TAKE_NO_TRENDS])
+        for bad in ("No advisories", "no big overnight changes", "No NWS marine advisories"):
+            self.assertNotIn(bad, out)
+
+    def test_feed_unavailable_with_a_rule_still_leads_with_the_gap(self):
+        b, take, out = self.salt("unknown", True, built=True)
+        self.assertEqual(take[0], brief.TAKE_ADV_UNKNOWN)
+        self.assertIn("Wind has built 10 kt over the past 10 h.", take)
+
+    def test_exact_wording(self):
+        self.assertEqual(brief.TAKE_ADV_UNKNOWN, "NWS advisories could not be read at issue time, so this brief cannot say "
+                         "whether any are in effect. Check NWS before heading out.")
+        self.assertEqual(brief.TAKE_NO_TRENDS, "Overnight wind and seas trends were not available, so changes since last "
+                         "night cannot be judged.")
+
+    def test_fresh_clear_and_read_is_close_to_normal(self):
+        b, take, out = self.fresh("clear", True)
+        self.assertEqual(take, ["Lake and river readings are close to normal for the date."])
+
+    def test_fresh_readings_missing_is_not_normal(self):
+        b, take, out = self.fresh("clear", False)
+        self.assertEqual(take, [brief.TAKE_FRESH_NOT_READ])
+        self.assertNotIn("close to normal", out)
+
+    def test_fresh_alerts_unavailable(self):
+        b, take, out = self.fresh("unknown", True)
+        self.assertEqual(take[0], brief.TAKE_FRESH_ALERTS_UNKNOWN)
+        self.assertIn("NWS alerts were not available at issue time.", out)
+        self.assertNotIn("No NWS alerts at the dam", out)
 
 
 if __name__ == "__main__":
