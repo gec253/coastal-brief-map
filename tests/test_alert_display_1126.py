@@ -655,8 +655,49 @@ class ServerFetchAndGuards(unittest.TestCase):
             if rel in _t643u_asset_pins.OPTIMIZED:  # Ed t643u §5: lossless asset shrink
                 _t643u_asset_pins.assert_equivalent(self, ROOT, rel, pins.get(rel, PROD))
                 continue
+            if rel == "lake.js":
+                # Ed t655u (Dec 1, 2026): Cape Fear Huske datum split only.
+                # Public Falls/Jordan/Neuse /lake output must match the pin.
+                self._assert_lake_js_cape_fear_only(pins.get(rel, PROD))
+                continue
             out = subprocess.run(["git", "diff", "--name-only", pins.get(rel, PROD), "--", rel], cwd=ROOT, capture_output=True, text=True)
             self.assertEqual(out.stdout.strip(), "", rel)
+
+    def _assert_lake_js_cape_fear_only(self, pin):
+        import copy, json, shutil, tempfile
+        from pathlib import Path
+        self.assertTrue(shutil.which("node"), "node is required to verify the t655u lake.js exception")
+        pinned = subprocess.run(
+            ["git", "show", f"{pin}:lake.js"], cwd=ROOT, check=True, capture_output=True, text=True
+        ).stdout
+        fixture = json.loads((ROOT / "tests" / "fixtures" / "lake-render.json").read_text())
+        harness = ROOT / "tests" / "lake_render_harness.js"
+        current = (ROOT / "lake.js").read_text()
+
+        def strip_offset(payload):
+            payload = copy.deepcopy(payload)
+            for group in (payload.get("river") or []) + (payload.get("inflows") or []):
+                group.pop("nwpsMinusUsgsFt", None)
+            if payload.get("release"):
+                payload["release"].pop("nwpsMinusUsgsFt", None)
+            return payload
+
+        def render(src, rid, payload):
+            with tempfile.TemporaryDirectory() as td:
+                js, fix = Path(td) / "lake.js", Path(td) / "fix.json"
+                js.write_text(src)
+                fix.write_text(json.dumps({rid: payload}))
+                out = subprocess.run(
+                    ["node", str(harness), str(js), str(fix), rid],
+                    check=True, capture_output=True, text=True, cwd=ROOT,
+                ).stdout
+                return json.loads(out)
+
+        for rid in ("falls-lake", "jordan-lake", "neuse-river"):
+            payload = strip_offset(fixture[rid])
+            a, b = render(pinned, rid, payload), render(current, rid, payload)
+            for el in a:
+                self.assertEqual(a[el].get("html"), b[el].get("html"), (rid, el))
 
 
 if __name__ == "__main__":
