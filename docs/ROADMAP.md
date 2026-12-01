@@ -62,3 +62,40 @@ Deterministic regression-test maintenance: use a frozen clock for date-dependent
 
 ## Backlog: Radar place list (not started)
 Radar place list: Falls Lake coordinate sourced from Wikidata; replace with USGS GNIS. Found Nov 28, 2026 while building the Before You Launch map names (the radar place list puts Falls Lake at 36.0167, -78.7167; the USGS GNIS point is 35.9040, -78.3957). Not started; do not change the radar place list until Ed approves.
+
+## Operational candidate ops/c (Dec 1, 2026; Ed t640u), not deployed
+
+### A1. Captain's take never reads missing information as favourable
+- **Saltwater** (`brief.build_salt`). The advisory feed has three states, and the overnight trends (wind and seas) are either read or not:
+  - **Feed read, active hazards:** the take leads with the most serious hazard (unchanged).
+  - **Feed read and clear, trends read:** "No advisories and no big overnight changes in the readings." (the existing sentence, unchanged).
+  - **Feed read and clear, trends missing:** `TAKE_CLEAR_NO_TRENDS`.
+  - **Feed not read:** the take always leads with `TAKE_ADV_UNKNOWN` ("NWS advisories could not be read at issue time, so this brief cannot say whether any are in effect. Check NWS before heading out.").
+    - If no other rule fires, it adds `TAKE_STEADY` when trends were read, or `TAKE_NO_TRENDS` when they were not.
+- **Freshwater** (`brief.build_fresh`):
+  - "close to normal for the date" only when the lake level, guide-curve offset and release band were all read; otherwise `TAKE_FRESH_NOT_READ`.
+  - When the alert feed was not read, the take leads with `TAKE_FRESH_ALERTS_UNKNOWN`.
+- Stored briefs are never rebuilt; their wording stays as published.
+- Tests: `tests/test_brief_refine_1123.py::CaptainsTakeMissingInformation` (rendered page text).
+
+### A2. Morning Brief publishing: resumption and policy proposal (needs Ed's approval; no code change in this candidate)
+- **Why Dec 1 did not publish:** the authorization safeguard. `brief.AUTO_PUBLISH_UNTIL` and the workflow `AUTO_UNTIL` both default to 2026-11-30, so after that date the server builds nothing and the workflow skips. The site shows "publication is paused" with the last brief, clearly dated.
+- **Dated extension, no code needed (recommended for now):** set both existing overrides to the same date Ed chooses, for example `2026-12-31`:
+  - Render env `MORNING_BRIEF_AUTO_UNTIL` (a Render config change: Ed's approval, applied by Scout). This restarts the service.
+  - GitHub repository variable `MORNING_BRIEF_AUTO_UNTIL` (repo setting: Ed's approval).
+  - The safeguard stays exactly as it is and simply moves its end date. Changing the code defaults would also touch `.github/`, which the nav_v2 production-diff guard does not allow, so the overrides are the narrower route.
+- **Today's missed brief, honestly:** once both overrides are set, run the `morning-brief-wake` workflow by hand (`workflow_dispatch` is allowed after the 5:15 window).
+  - The server builds each region with its real build time as `issuedAt` and reason `on-request`, so the page reads "issued Tue Dec 1, <actual time> ET".
+  - The workflow then verifies and archives it to `brief-archive`. Nothing is backdated, and the Nov 30 records stay as archived.
+  - **Caveat:** if the brief is not archived, a free-plan spin-down loses the in-memory copy, and the next page view builds a new one with a new honest timestamp. Archive by running the workflow.
+- **Proposal: standing authorization with an explicit pause (for Ed's decision):**
+  1. Replace the fixed end date with a **rolling window**: briefs may publish while `today <= last_review + 30 days`. `last_review` is a date Ed sets (env or repo variable), renewed monthly with one confirmation, not a code change.
+  2. Add an **emergency pause flag** (`MORNING_BRIEF_PAUSE=1`, env plus repo variable). It stops all new builds immediately on restart and shows the existing paused notice. It never deletes or alters published briefs.
+  3. Keep every existing safeguard:
+     - The validation gate: a failed brief is never published.
+     - "Never backdate": `issuedAt` is always the build time.
+     - At most one build per region per day.
+     - The archive of record.
+     - The paused notice with the last brief clearly dated.
+     - Missing data stays labelled as missing.
+  4. Items 1–2 change the authorization logic, so they need Ed's explicit approval and their own reviewed branch with tests.
