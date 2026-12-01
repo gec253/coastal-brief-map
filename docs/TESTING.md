@@ -25,6 +25,16 @@ Chrome and Playwright; they skip with a stated reason when those are missing.
 No test is skipped, expected-fail or suppressed to make the suite pass. If the count of
 skips changes, find out why before merging.
 
+The former intermittent 11-skip result (nine extra) was `tests/test_brief_design.py`
+raising `SkipTest` when `cache/briefs/hatteras.json` or `falls-lake.json` was missing.
+That directory is gitignored and ephemeral, so a fresh tree or a post-wipe run skipped
+nine BriefPage tests; a later test could write the cache, and a rerun then reported the
+documented 2 skips. Those tests now load committed fixtures
+(`tests/fixtures/brief-hatteras-sample.json`, `tests/fixtures/brief-falls-lake-sample.json`)
+and fail loudly if a fixture is missing. They never skip. Merging that change also
+requires adding those two paths to the `test_nav_v2` allowlist (guard amendment; needs
+approval).
+
 ## Fixed clocks
 
 Many fixtures are dated (for example Nov 14 to Nov 27, 2026) while the application
