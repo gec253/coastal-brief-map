@@ -546,5 +546,101 @@ class AdvisoryStructuredStates(unittest.TestCase):
         self.assertNotIn("--warn-bg", rule)
 
 
+class ShareDescriptionAdvisoryFirst(unittest.TestCase):
+    """Ed t650u: the share / og / twitter description states the advisory state (as issued) before the routine
+    readings, so the 300-character cut cannot drop it. Official NWS event names, warnings first, each once.
+    Clock pinned to the fixture instant; local fixtures only."""
+    T = CaptainsTakeMissingInformation.T
+    setUp = CaptainsTakeMissingInformation.setUp
+    tearDown = CaptainsTakeMissingInformation.tearDown
+    salt = CaptainsTakeMissingInformation.salt
+    fresh = CaptainsTakeMissingInformation.fresh
+    page = CaptainsTakeMissingInformation.page
+    ROWS = None
+
+    def alerts(self, mode):
+        if mode == "multi":
+            return {"status": "ok", "items": self.ROWS}
+        return CaptainsTakeMissingInformation.alerts(self, mode)
+
+    def desc(self, out):
+        d = re.search(r'<meta name="description" content="([^"]*)"', out).group(1)
+        self.assertEqual(re.search(r'<meta property="og:description" content="([^"]*)"', out).group(1), d)
+        self.assertEqual(re.search(r'<meta name="twitter:description" content="([^"]*)"', out).group(1), d)
+        self.assertLessEqual(len(d), 301)
+        return d
+
+    def before_readings(self, d, sentence, first_reading="Wind "):
+        self.assertIn(sentence, d)
+        self.assertLess(d.index(sentence), d.index(first_reading), d)
+
+    def test_active(self):
+        b, take, out = self.salt("active", True)
+        d = self.desc(out)
+        self.before_readings(d, "NWS at issue, CURRENT: Gale Warning.")
+        self.assertNotIn("not available", d)
+
+    def test_clear(self):
+        b, take, out = self.salt("clear", True)
+        d = self.desc(out)
+        self.before_readings(d, "No NWS marine advisories at issue.")
+        self.assertNotIn("not available", d)
+        self.assertNotIn("CURRENT", d)
+        b, take, out = self.fresh("clear", True)
+        self.before_readings(self.desc(out), "No NWS alerts at issue.", "Lake level")
+
+    def test_unavailable(self):
+        b, take, out = self.salt("unknown", True)
+        d = self.desc(out)
+        self.before_readings(d, "NWS advisories: not available at issue time; check NWS.")
+        self.assertNotIn("No NWS", d)
+        b, take, out = self.fresh("unknown", True)
+        d = self.desc(out)
+        self.before_readings(d, "NWS alerts: not available at issue time; check NWS.", "Lake level")
+        self.assertNotIn("No NWS", d)
+
+    def test_multiple_active_warning_first_each_once(self):
+        T = self.T
+        z = "S of Cape Lookout NC to Surf City NC out to 20 NM"
+        self.ROWS = [{"event": "Small Craft Advisory", "onset": "2026-12-01T09:00:00+00:00", "ends": "2026-12-01T20:00:00+00:00", "areas": z},
+                     {"event": "Gale Warning", "onset": "2026-12-01T09:00:00+00:00", "ends": "2026-12-01T20:00:00+00:00", "areas": z},
+                     {"event": "Gale Warning", "onset": "2026-12-01T09:30:00+00:00", "ends": "2026-12-01T21:00:00+00:00", "areas": "Pamlico Sound"},
+                     {"event": "Gale Watch", "onset": "2026-12-02T03:00:00+00:00", "ends": "2026-12-02T15:00:00+00:00", "areas": z}]
+        b, take, out = self.salt("multi", True)
+        d = self.desc(out)
+        self.before_readings(d, "NWS at issue, CURRENT: Gale Warning, Small Craft Advisory; UPCOMING: Gale Watch.")
+        self.assertEqual(d.count("Gale Warning"), 1)
+
+    def test_questionable_wind_keeps_its_designation_after_the_advisory(self):
+        b, take, out = self.salt("active", True)
+        b["items"] = [[k, (v + " Questionable, uncorroborated reading.") if k == "Wind" else v] for k, v in b["items"]]
+        d = self.desc(self.h.unescape(brief.page(b, view_now=self.T)))
+        self.assertIn("Questionable reading", d)
+        self.assertLess(d.index("NWS at issue, CURRENT: Gale Warning."), d.index("Questionable reading"))
+
+    def test_paused_says_so_then_the_advisory_as_issued(self):
+        b, take, out = self.salt("active", True)
+        b2 = dict(b, current=False, staleNotice="Automatic Morning Brief publication is paused (the authorized period ended Nov 30, 2026). "
+                  "This is the last published brief, from Tue Dec 1, 5:15 AM ET.")
+        d = self.desc(self.h.unescape(brief.page(b2, view_now=self.T)))
+        self.before_readings(d, "Publication paused; this is the last published brief.")
+        self.assertLess(d.index("Publication paused"), d.index("NWS at issue, CURRENT: Gale Warning."))
+
+    def test_long_text_truncation_never_drops_the_advisory(self):
+        b, take, out = self.salt("active", True)
+        b["items"] = [[k, (v + " " + "very long station description " * 20) if k in ("Wind", "Seas") else v] for k, v in b["items"]]
+        b["regionName"] = b.get("regionName") or "Morehead City · Beaufort"
+        d = self.desc(self.h.unescape(brief.page(b, view_now=self.T)))
+        self.assertIn("NWS at issue, CURRENT: Gale Warning.", d)
+        self.assertTrue(d.endswith("."))
+
+    def test_legacy_record_active_uses_its_stored_line(self):
+        b, take, out = self.salt("active", True)
+        b.pop("hazards")
+        d = self.desc(self.h.unescape(brief.page(b, view_now=self.T)))
+        self.assertIn("NWS at issue: CURRENT: Gale Warning", d)
+        self.assertLess(d.index("NWS at issue"), d.index("Wind "))
+
+
 if __name__ == "__main__":
     unittest.main()
