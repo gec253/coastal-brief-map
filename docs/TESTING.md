@@ -73,3 +73,24 @@ Jordan Lake photo-rotation, later authorized as a correction on `ops/c`).
 `ops/c`. Step 1 also saw `test_no_cookie_section_absent_and_body_matches_pipeline`
 (a known `test_featured_home` flake that did not recur in steps 2 or 3).
 Logs: `/workspace/ramps-1129/maint-g6-logs/`.
+
+## Catch Wall photograph-credit audit (item 43)
+
+The preservation audit used to require the exact homepage caption
+"Community photo · Catch Wall". That is one valid stored-credit form, but
+the featured photograph can also be a licensed "Photo: …" credit or
+"Community photo · Coastal Life" depending on the day's rotation or a
+Catch Wall store timeout. Treating those as failures was a false flag; a
+rerun on a different rotation could pass without any product change.
+
+The audit rule (in the external helper `/workspace/ramps-1129/p31-audit/audit.py`,
+not in this repository) now accepts only the stored-credit forms:
+
+- `Community photo · Catch Wall`
+- `Community photo · Coastal Life`
+- `Photo:` followed by a name (licensed or attributed editorial credit)
+
+Missing credits, empty credits, or invented wording still fail. This does
+not manufacture metadata and does not waive the requirement that every
+shown photograph have a real stored credit. A live audit of production
+pages was not re-run as part of this note.
