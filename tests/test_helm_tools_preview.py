@@ -274,7 +274,7 @@ class Routes(unittest.TestCase):
         with mock.patch.dict(os.environ, {"PUBLIC_RAMPS": "1"}):
             st, hdrs, body = self._get("/?region=crystal-coast")
         self.assertEqual(st, 200)
-        self.assertIn('class="mwt"', body)
+        self.assertRegex(body, r'class="mwt[ "]')   # Release B: "mwt hp3-quay sh3-quay"
         self.assertIn('id="mwt-css"', body)
         self.assertIn("All NC ramps", body)
         self.assertNotIn("Private preview", body)
@@ -283,7 +283,7 @@ class Routes(unittest.TestCase):
         self.assertNotRegex(body, r'content="noindex')
         # buried end-of-menu Find a Ramp is replaced by the early tools entry
         import re
-        nav = re.search(r'<details class="allnav".*?</details>', body, re.S).group(0)
+        nav = re.search(r'<details class="hp1-allnav".*?</details>', body, re.S).group(0)   # Release B: Helm Menu
         self.assertEqual(nav.count("Find a Ramp"), 1)
         self.assertIn("Tide Charts", nav)
         self.assertIn("Forecasts", nav)

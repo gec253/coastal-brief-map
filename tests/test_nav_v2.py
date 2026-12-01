@@ -147,31 +147,35 @@ class Homepage(Server):
         status, body = self._req("/?region=crystal-coast", env=env)
         self.assertEqual(status, 200)
         # Signature Helm masthead and Menu (t534u) replace the Hybrid masthead and the cbn / cbg blocks.
-        self.assertIn(b'<header class="bridge">', body)
+        self.assertIn(b'<header class="hp1-mast" data-helm-phase1-mast>', body)   # Release B: Helm masthead
         self.assertNotIn(b'<nav class="mh-sec"', body)
         self.assertNotIn(b'class="folio-guides"', body)
-        nav = re.search(rb'<nav class="nav" aria-label="Sections">.*?</nav>', body, re.S).group(0)
+        nav = re.search(rb'<nav class="hp1-wide" aria-label="Sections">.*?</nav>', body, re.S).group(0)
         self.assertRegex(nav, rb'<a href="/\?region=crystal-coast" aria-current="page">Saltwater</a>')
-        self.assertIn(b'>Morning Brief</a>', nav)
-        self.assertIn(b'href="/ramps?region=crystal-coast">Find a Ramp</a>', nav)
+        menu = re.search(rb'<details class="hp1-allnav".*?</details>', body, re.S).group(0)   # Helm Menu
+        self.assertIn(b'>Morning Brief</a>', menu)
+        self.assertIn(b'href="/ramps?region=crystal-coast">Find a Ramp</a>', menu)
         self.assertIn(b'id="fishing"', body)
         self.assertIn(b'href="/reports/crystal-coast"', body)
-        tools = re.search(rb'<section class="mwt" id="tools".*?</section>', body, re.S).group(0)
-        self.assertIn(b'href="/ramps?region=crystal-coast"', tools)
+        tools = re.search(rb'<section class="mwt[^"]*" id="tools".*?</section>', body, re.S).group(0)
+        row = re.search(rb'<nav class="sh3-tools".*?</nav>', body, re.S).group(0)   # Find a Ramp chip
+        self.assertIn(b'href="/ramps?region=crystal-coast"', row)
         self.assertIn(b'href="/dashboard?region=crystal-coast"', tools)
         self.assertNotIn(b"not yet listed", tools)
 
     def test_wilmington_and_hatteras_link_to_their_lists(self):
         env = dict(LIVE, NAV_V2="1")
         _, body = self._req("/?region=wilmington", env=env)
-        g = re.search(rb'<section class="mwt" id="tools".*?</section>', body, re.S).group(0)
-        self.assertIn(b'href="/ramps?region=wilmington"', g)
+        g = re.search(rb'<section class="mwt[^"]*" id="tools".*?</section>', body, re.S).group(0)
+        row = re.search(rb'<nav class="sh3-tools".*?</nav>', body, re.S).group(0)   # Release B: chip row
+        self.assertIn(b'href="/ramps?region=wilmington"', row)
         self.assertIn(b"All NC ramps", g)
         self.assertNotIn(b"Ramps are not yet listed for this area", g)
         _, body = self._req("/?region=hatteras", env=env)
-        g = re.search(rb'<section class="mwt" id="tools".*?</section>', body, re.S).group(0)
-        self.assertIn(b'href="/ramps?region=hatteras"', g)
-        self.assertIn(b"Hatteras Island coverage is limited. Only Rodanthe is listed.", g)
+        g = re.search(rb'<section class="mwt[^"]*" id="tools".*?</section>', body, re.S).group(0)
+        row = re.search(rb'<nav class="sh3-tools".*?</nav>', body, re.S).group(0)
+        self.assertIn(b'href="/ramps?region=hatteras"', row)
+        self.assertIn(b"Hatteras Island coverage is limited. Only Rodanthe is listed.", row)
         self.assertIn(b"All NC ramps", g)
         self.assertNotIn(b"Ramps are not yet listed for this area", g)
 
@@ -190,7 +194,7 @@ class WaterChoice(Server):
     def _water(self, rid):
         _, body = self._req("/?region=%s" % rid, env=dict(LIVE, NAV_V2="1"))
         # Signature Helm: Saltwater / Freshwater choice in the section row, area picker in the panel (t534u).
-        row = re.search(rb'<div class="navrow">.*?</div>', body, re.S)
+        row = re.search(rb'<nav class="hp1-wide" aria-label="Sections">.*?</nav>', body, re.S)   # Release B
         m = re.search(rb'<select id="rp" name="region" class="region">.*?</select>', body, re.S)
         self.assertIsNotNone(row, rid)
         self.assertIsNotNone(m, rid)
@@ -201,7 +205,7 @@ class WaterChoice(Server):
         self.assertIn(b'<a href="/?region=crystal-coast" aria-current="page">Saltwater</a>', w)
         self.assertIn(b'<a href="/?region=falls-lake">Freshwater</a>', w)
         self.assertIn(b'<option value="hatteras" selected>', w)
-        self.assertLess(body.find(b'<select id="rp"'), body.find(b'<div class="cluster'))
+        self.assertLess(body.find(b'<select id="rp"'), body.find(b'<div class="hp3-panel'))   # Release B panel
 
     def test_fresh_region_marks_freshwater_and_offers_saltwater(self):
         _, w = self._water("jordan-lake")
@@ -303,6 +307,9 @@ class Budget(unittest.TestCase):
             "tests/test_whats_biting_preview.py", "tests/test_radar_preview_1127.py", "tests/test_wind_phase_a_preview.py",
             # Group D3 (swell precision):
             "tests/test_launch_audit_1119.py", "tests/test_swell_precision.py", "docs/SWELL_PRECISION.md",
+            # Release B guard amendments (A11, pending Ed's review): exactly these named files.
+            "tests/test_helm_tools_preview.py", "tests/test_theme_1125.py", "tests/test_featured_home.py",
+            "docs/RELEASE_B_GUARD_AMENDMENTS.md", "docs/release-b-guard-amendments.patch",
             # Group G5 (release documents):
             "docs/RELEASE_A_OPERATIONAL.md", "docs/RELEASE_B_HELM_ACTIVATION.md",
             "docs/MORNING_BRIEF_AUTOMATION.md",  # Ed t650u (Dec 1, 2026): automation doc corrected to the current publishing mechanism.

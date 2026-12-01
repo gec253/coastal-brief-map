@@ -157,7 +157,8 @@ class Routes(unittest.TestCase):
         # Public homepage is Signature Helm (Ed t534u/t535u); showcase, featured and the shared theme
         # system (theme_toggle.paint) are built in by signature_helm.page.
         sc = showcase.variant(query or {}, rid)
-        return signature_helm.page(rid, public=True, showcase_v=sc, radar_meta=server.handle_radar_meta), sc
+        import helm_phase1   # Release B: public "/" is the Signature Helm in public mode
+        return helm_phase1.home_page(rid, showcase_v=sc, radar_meta=server.handle_radar_meta, public=True), sc
 
     def test_no_cookie_section_absent_and_body_matches_pipeline(self):
         os.environ["HOME_SHOWCASE"] = "1"

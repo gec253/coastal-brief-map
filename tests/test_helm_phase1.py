@@ -83,14 +83,23 @@ class PublicUnchanged(Server):
         for path in PUBLIC_PATHS:
             status, body, robots = self._req(path, env=LIVE)
             self.assertEqual(status, 200, path)
+            # Release B: the homepage is the public Signature Helm (its CSS hooks stay); never preview chrome.
+            home = path == "/" or path.startswith("/?")
             for m in MARKERS:
+                if home and m not in (b"/preview/helm-phase1/chrome.css", b"hp1-flag"):
+                    continue
                 self.assertNotIn(m, body, (path, m))
             self.assertNotIn(b"Signature Helm Phase 1", body, path)
+            if home:
+                self.assertNotIn(b"Private preview", body, path)
+                self.assertNotIn(b"/preview/", body, path)
+                self.assertNotIn(b"noindex", body, path)
+                self.assertIn(b'href="/helm.css"', body, path)
 
     def test_public_homepage_keeps_existing_masthead(self):
         status, body, _ = self._req("/", env=LIVE)
         self.assertEqual(status, 200)
-        self.assertIn(b'<header class="bridge">', body)
+        self.assertIn(b'<header class="hp1-mast" data-helm-phase1-mast>', body)   # Release B: Helm masthead
         self.assertIn(b"Know the Water. Live the Coast.", body)
         self.assertIn(b"The Coastal Brief", body)
 
@@ -376,6 +385,9 @@ class Phase3Homepage(Server):
         for path in PUBLIC_PATHS:
             status, body, _ = self._req(path, env=LIVE)
             self.assertEqual(status, 200, path)
+            if path == "/" or path.startswith("/?"):   # Release B: the homepage carries the Phase 3 panel
+                self.assertIn(b"hp3-panel", body, path)
+                continue
             self.assertNotIn(b"hp3-panel", body, path)
             self.assertNotIn(b"hp3-seas-viz", body, path)
             self.assertNotIn(b"hp3-qcard", body, path)
