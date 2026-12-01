@@ -60,6 +60,10 @@ link, id="fishing", mwt-css, one theme control in the header with its script aft
   docs files (covered by A11).
 - With A1-A11 applied (`scratch/release-b-amend`): only the 2 baseline date-sensitive failures, 0 errors, 2 skips.
 
-## Reversibility
-The activation is a separate commit (c9e64e7) from its fixes (9b1eff3) and tests (ffec2e7). Reverting them returns a
-tree byte-identical to `preview/helm-d1` (rehearsed). In production, rollback is a revert or a redeploy of the prior main.
+## Reversibility (rehearsed on scratch/release-b-revert)
+- Activation unit = c9e64e7 (activation) + ffec2e7 (its tests) + 1f50dc8 (this document). Reverting those three
+  leaves the public homepage as today, and the full suite returns to the baseline (1788 run, only the 2 date-sensitive
+  failures, 2 skips). The fixes in 9b1eff3 stay and only affect the private preview (one theme control; ramp notes).
+- Reverting the activation commit alone leaves its own Release B tests failing, so revert the unit together.
+- Reverting all four commits gives a tree byte-identical to `preview/helm-d1` c412099 (verified).
+- Production rollback: revert the unit or redeploy the previous main; no data migration.
