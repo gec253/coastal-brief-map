@@ -746,7 +746,7 @@ def _inject_cape_fear_picker(data: bytes, rid: str) -> bytes:
     return data[:j] + group + data[j:]
 
 
-def apply_home(data: bytes, rid: str, wind: dict | None = None) -> bytes:
+def apply_home(data: bytes, rid: str, wind: dict | None = None, public: bool = False) -> bytes:
     if not data or MARKER in data:
         return data
     fresh = _is_fresh(rid)
@@ -770,7 +770,8 @@ def apply_home(data: bytes, rid: str, wind: dict | None = None) -> bytes:
     data = _inject_head(data)
     data = _mark_html(data)
     data = _rewrite_home_links(data)
-    data = _inject_cape_fear_picker(data, rid)
+    if not public:
+        data = _inject_cape_fear_picker(data, rid)
     data = _ensure_skip(data, b"#helm")
     data = apply_phase3(data, rid, wind)
     data = p2_home(data, rid)
@@ -854,7 +855,7 @@ def home_page(rid: str | None, showcase_v: str | None = None, radar_meta=None, p
     if radar_meta is not None:
         kw["radar_meta"] = radar_meta
     data = signature_helm.page(rid, public=True, **kw)
-    out = apply_home(data, rid or "", wind)
+    out = apply_home(data, rid or "", wind, public=public)
     return publicize_home(out) if public else out
 
 
