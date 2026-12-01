@@ -425,5 +425,72 @@ class GatingHttp(unittest.TestCase):
             self.assertIn(rid, js)
 
 
+class FreshwaterPhotoSeparation(unittest.TestCase):
+    """Ed t644u: each region's dedicated photo stays with its own region on every day of the rotation,
+    not just today. Statewide editorial photography stays in rotation with its credit. Walks every date
+    (no frozen passing date)."""
+    REGIONS = ("falls-lake", "jordan-lake", "neuse-river")
+    OWN = {"falls-lake": "falls-lake-pier", "jordan-lake": "jordan-lake-ebenezer", "neuse-river": "neuse-river-cliffs"}
+    STATEWIDE = {"fontana-lake-dock", "linville-falls", "cape-fear-southport", "mattamuskeet-sunset"}
+    START = __import__("datetime").date(2026, 1, 1)
+
+    def setUp(self):
+        import photo_rotation
+        if not photo_rotation.active():
+            self.skipTest("photo rotation manifest not present")
+
+    def others(self, rid):
+        return {pid for r, pid in self.OWN.items() if r != rid}
+
+    def test_character_photo_every_day_for_two_years(self):
+        import photo_rotation
+        import sprint_home
+        seen = {rid: set() for rid in self.REGIONS}
+        for i in range(731):
+            day = self.START + timedelta(days=i)
+            with patch.object(photo_rotation, "et_date", return_value=day):
+                for rid in self.REGIONS:
+                    shot = sprint_home._character_photo({"water": "fresh", "region": {"id": rid}}, {})
+                    self.assertIsNotNone(shot, (rid, day))
+                    pid = shot.get("id")
+                    self.assertNotIn(pid, self.others(rid), (rid, day))
+                    if rid == "falls-lake":
+                        self.assertNotEqual(pid, "falls-lake-pier", day)   # already the page hero
+                    self.assertTrue((shot.get("credit") or "").strip(), (rid, day, pid))
+                    seen[rid].add(pid)
+        for rid in self.REGIONS:
+            self.assertLessEqual(self.STATEWIDE, seen[rid], rid)   # statewide editorial photography preserved
+
+    def test_rendered_pages_every_day_for_a_year(self):
+        import re
+        import photo_rotation
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import test_sprint_home_preview as sh
+        own_ids = "|".join(self.OWN.values())
+        for i in range(366):
+            day = self.START + timedelta(days=i)
+            with patch.object(photo_rotation, "et_date", return_value=day):
+                for rid in self.REGIONS:
+                    pl = sh.fresh_jordan()
+                    pl["region"] = {"id": rid, "name": rid.replace("-", " ").title()}
+                    h = sh.render("hybrid", pl, photos=sh.ALL_PHOTOS, fresh=True)
+                    aside = re.search(r'<aside[^>]*cb-life.*?</aside>', h, re.S)
+                    aside = aside.group(0) if aside else ""
+                    if aside:
+                        self.assertIn('class="cb-life-cr"', aside, (rid, day))   # attribution kept
+                    for pid in self.others(rid):
+                        if rid == "neuse-river" and pid == "falls-lake-pier":
+                            # Approved Nov 15 river layout: the Falls Lake frame (Neuse headwaters) in the mosaic
+                            # wide cell, captioned as Falls Lake. Never in the rotation aside or hero.
+                            self.assertNotIn(pid, aside, day)
+                            self.assertNotIn(pid, h[h.index('<section class="hz'):h.index('<section class="mzs"')], day)
+                            continue
+                        self.assertNotIn(pid, h, (rid, day))
+                    if rid == "falls-lake":
+                        self.assertEqual(h.count("Fishing pier, Falls Lake, North Carolina"), 1, day)   # hero only
+                        self.assertNotIn("falls-lake-pier", aside, day)
+                    self.assertEqual(set(re.findall(own_ids, aside)) - {self.OWN[rid]}, set(), (rid, day))
+
+
 if __name__ == "__main__":
     unittest.main()
