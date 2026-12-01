@@ -338,5 +338,92 @@ class PublicUnchanged(Clock):
             self.assertIn("wind_obs", blob, name)
 
 
+class ColdStartConcurrency(unittest.TestCase):
+    """Ed t640u A3: Dec 1, 2:58 AM ET, /before-you-launch/baa-beaufort returned 503 ("byl public error: KeyError").
+    Root cause: byl_page._geo() published its sentinel key "g" before "coords", so a concurrent first render
+    after a cold start skipped loading and read _GEO["coords"] before it existed. Local only; no network."""
+    SITES = ("baa-beaufort", "baa-newport", "baa-west-beaufort", "baa-snows-cut", "baa-rodanthe", "baa-cedar-island")
+
+    def setUp(self):
+        self.saved_warm = B.warm
+        B.warm = lambda *a, **k: None          # no network warm-up in tests
+
+    def tearDown(self):
+        B.warm = self.saved_warm
+
+    def test_concurrent_first_renders_after_cold_start(self):
+        import threading
+        errors, statuses = [], []
+        for _ in range(25):
+            P._GEO.clear(); P._CACHE.clear()
+            bar = threading.Barrier(len(self.SITES))
+
+            def go(sid):
+                bar.wait()
+                try:
+                    statuses.append(P.resolve_request("/before-you-launch/" + sid, public=True)[0])
+                except Exception as e:  # the 2:58 AM failure surfaced here as KeyError('coords')
+                    errors.append(repr(e))
+            ts = [threading.Thread(target=go, args=(s,)) for s in self.SITES]
+            [t.start() for t in ts]; [t.join() for t in ts]
+        self.assertEqual(errors, [])
+        self.assertEqual(set(statuses), {200})
+        self.assertEqual(len(statuses), 25 * len(self.SITES))
+
+    def test_sentinels_are_published_last(self):
+        src = (ROOT / "byl_page.py").read_text()
+        self.assertLess(src.index('_GEO["coords"] = json.loads'), src.index('_GEO["g"] = (water, rivers)'))
+        self.assertLess(src.index('_GEO["areas"] = d["areas"]'), src.index('_GEO["lab"] = d["labels"]'))
+        self.assertLess(src.index('_CACHE["records"] = records'), src.index('_CACHE["sites"] = sites'))
+
+    def test_upstream_failure_gives_unavailable_cards_not_an_error(self):
+        class Down(B.Fetcher):
+            def _fetch(self, source, url, parse, cfg, now):
+                raise B.SourceDown("%s failed: test" % source)
+        sites, recs = B.load_sites(), B.load_records()
+        d = B.assemble("baa-beaufort", f=Down(), sites=sites, records=recs)
+        self.assertTrue(d["cards"])
+        kinds = {k: c.get("kind") for k, c in d["cards"].items() if isinstance(c, dict)}
+        self.assertEqual(kinds.pop("sun"), "comp")            # computed locally, not fetched
+        self.assertTrue(kinds)
+        self.assertEqual(set(kinds.values()), {"unav"}, kinds)   # every fetched card says unavailable
+        self.assertEqual(kinds.get("alerts"), "unav")            # never an empty all-clear
+
+    def test_failure_is_not_cached_and_the_next_request_recovers(self):
+        import os, threading, urllib.request, urllib.error
+        import server, byl_public
+        real = P.resolve_request
+        calls = {"n": 0}
+
+        def flaky(path, public=False):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                raise KeyError("coords")
+            return real(path, public=public)
+        prev = os.environ.get("PUBLIC_BYL")
+        os.environ["PUBLIC_BYL"] = "1"
+        P.resolve_request = flaky
+        byl_public.CACHE.clear(); server.API_LIMITS.reset()
+        httpd = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        url = "http://127.0.0.1:%d/before-you-launch/baa-beaufort" % httpd.server_address[1]
+        try:
+            try:
+                urllib.request.urlopen(url, timeout=30); first = 200
+            except urllib.error.HTTPError as e:
+                first = e.code
+            with urllib.request.urlopen(url, timeout=30) as r:
+                second, body = r.status, r.read()
+        finally:
+            httpd.shutdown(); P.resolve_request = real; byl_public.CACHE.clear()
+            os.environ.pop("PUBLIC_BYL", None)
+            if prev is not None:
+                os.environ["PUBLIC_BYL"] = prev
+        self.assertEqual(first, 503)
+        self.assertEqual(second, 200)
+        self.assertIn(b"Beaufort", body)
+        self.assertEqual(calls["n"], 2)
+
+
 if __name__ == "__main__":
     unittest.main()
