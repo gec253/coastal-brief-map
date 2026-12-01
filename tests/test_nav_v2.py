@@ -324,6 +324,12 @@ class Budget(unittest.TestCase):
             "tests/test_wind_phase_b1.py", "tests/test_wind_phase_b3.py",
             "docs/WIND_VIEWER.md",
             "tests/test_sitemap.py",
+            # Ed t655u (Dec 1, 2026): Cape Fear private-preview corrections only
+            # (Huske /lake datum, eight-launch filter). Public activation remains on HOLD.
+            "lake.js",
+            "folio_entry.py",
+            "ramp_finder.py",
+            "tests/test_cape_fear.py",
         }
         self.assertLessEqual(changed, authorized, changed - authorized)
 

@@ -7,7 +7,10 @@ import hmac
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import threading
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -506,6 +509,166 @@ class HttpGate(unittest.TestCase):
         for path in ("/lake?region=falls-lake", "/lake?region=jordan-lake",
                      "/lake?region=neuse-river", "/brief?region=falls-lake"):
             self.assertEqual(self._get(path)[0], 200, path)
+
+
+HARNESS = ROOT / "tests" / "lake_render_harness.js"
+
+
+def _render_lake_js(payload, rid=RID):
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+        json.dump(payload, f)
+        name = f.name
+    try:
+        out = subprocess.run(
+            ["node", str(HARNESS), str(ROOT / "lake.js"), name, rid],
+            check=True, capture_output=True, text=True, cwd=ROOT,
+        ).stdout
+    finally:
+        Path(name).unlink()
+    return json.loads(out)
+
+
+@unittest.skipUnless(shutil.which("node"), "node not installed")
+class HuskeLakeDatum(unittest.TestCase):
+    """Dedicated /lake.js regression: never mix USGS gage height with AHPS flood stages.
+
+    Old behavior (fails this test): 'Stage 2.24 ft · flood stage 42 ft'.
+    Official conversion: AHPS stage minus 32.09 ft = USGS (2.24 + 32.09 = 34.33 AHPS).
+    """
+
+    def setUp(self):
+        payload = {
+            "cape-fear-river": {
+                "ok": True,
+                "generatedAt": "2026-12-01T17:00:00Z",
+                "region": {
+                    "id": RID,
+                    "name": "Cape Fear River (Lillington to Lock 1)",
+                    "area": "Harnett, Cumberland & Bladen counties",
+                    "instrumentSet": "freshwater-river",
+                    "anchor": {"label": "Cape Fear River at Fayetteville (USGS 02104000)", "usgs": "02104000"},
+                },
+                "lake": None,
+                "waterTemp": {
+                    "kind": "observed", "status": "unavailable", "c": None, "f": None,
+                    "time": None, "stale": None,
+                    "note": "No current USGS water-temperature observation on the Cape Fear main stem.",
+                },
+                "rain": None, "release": None, "inflows": [],
+                "river": [
+                    {
+                        "usgs": "02104000", "label": "Cape Fear River at Fayetteville",
+                        "url": "https://waterdata.usgs.gov/monitoring-location/02104000/",
+                        "stageFt": {"value": 11.12, "time": "2026-12-01T17:00:00Z", "stale": False},
+                        "flowCfs": {"value": 1610, "time": "2026-12-01T17:00:00Z", "stale": False},
+                        "nwps": {"lid": "FAYN7", "status": "ok",
+                                 "url": "https://water.noaa.gov/gauges/FAYN7",
+                                 "floodStages": {"action": 35, "minor": 40, "moderate": 50, "major": 58}},
+                    },
+                    {
+                        "usgs": "02105500", "label": "Cape Fear River at W.O. Huske Lock near Tarheel",
+                        "url": "https://waterdata.usgs.gov/monitoring-location/02105500/",
+                        "stageFt": {"value": 2.24, "time": "2026-12-01T17:00:00Z", "stale": False},
+                        "flowCfs": {"value": 2300, "time": "2026-12-01T17:00:00Z", "stale": False},
+                        "note": HUSKE_NOTE, "nwpsMinusUsgsFt": 32.09,
+                        "nwps": {"lid": "STPN7", "status": "ok",
+                                 "url": "https://water.noaa.gov/gauges/STPN7",
+                                 "floodStages": {"action": 41, "minor": 42, "moderate": 55, "major": 65}},
+                    },
+                ],
+                "forecast": {"status": "ok", "periods": []},
+                "alerts": {"status": "ok", "items": [], "coverage": ["ok"]},
+                "links": [],
+            }
+        }
+        self.out = _render_lake_js(payload)
+        self.html = self.out.get("fw-river", {}).get("html") or ""
+
+    def test_huske_does_not_mix_usgs_stage_with_ahps_flood_stage(self):
+        self.assertIn("Cape Fear River at W.O. Huske Lock near Tarheel", self.html)
+        # Old mixed-datum line (USGS 2.24 ft next to AHPS flood stage 42 ft).
+        self.assertNotIn("Stage 2.24 ft · flood stage 42 ft", self.html)
+        self.assertIn("Stage 2.24 ft USGS", self.html)
+        self.assertIn("34.33 ft AHPS", self.html)  # 2.24 + official 32.09
+        self.assertIn("flood stage 42 ft AHPS", self.html)
+        self.assertIn("subtract 32.09 ft from AHPS levels to match USGS 02105500", self.html)
+        self.assertIn("Flood comparisons use the AHPS scale", self.html)
+
+    def test_fayetteville_same_datum_line_unchanged(self):
+        # No offset at Fayetteville: USGS and NWS flood stages share a datum.
+        self.assertIn("Cape Fear River at Fayetteville", self.html)
+        self.assertIn("Stage 11.12 ft · flood stage 40 ft", self.html)
+
+    def test_water_temperature_is_not_shown(self):
+        # River pages do not render a water-temp value; none is invented.
+        temp = (self.out.get("fw-temp") or {}).get("html") or ""
+        self.assertNotRegex(temp, r"\d+\s*°F")
+
+
+class FayettevilleHero(unittest.TestCase):
+    def test_fayetteville_is_the_primary_river_stage_instrument(self):
+        import signature_helm
+        r = freshwater.regions()[RID]
+        self.assertIn("02104000", (r.get("anchor") or {}).get("label") or "")
+        self.assertEqual(r["river"][1]["usgs"], "02104000")
+        self.assertEqual(r["river"][1]["nwps"], "FAYN7")
+        self.assertIn('"cape-fear-river": "02104000"', (ROOT / "signature_helm.py").read_text())
+
+
+class CapeFearRampFilter(unittest.TestCase):
+    """Eight in-scope launches only; other regions' lists are unchanged."""
+
+    EIGHT = [
+        "baa-lillington", "baa-fayetteville", "baa-william-o-huske-lock-and-dam",
+        "baa-tar-heel", "baa-tory-hole", "baa-lock-and-dam-2",
+        "baa-elwells-ferry", "baa-lock-and-dam-1",
+    ]
+    OUT = ("baa-avents-ferry-bridge", "baa-dram-tree-park", "baa-lake-rim",
+           "baa-hunts-bluff", "baa-chinquapin")
+
+    def setUp(self):
+        import folio_entry
+        import ramp_finder
+        import ramp_statewide as sw
+        self.folio = folio_entry
+        self.rf = ramp_finder
+        self.sw = sw
+        ramp_finder.ensure_cape_fear_ramp_filter()
+        self.data = sw.load()
+
+    def test_folio_links_the_cape_fear_filter(self):
+        href, label, note = self.folio.ramps_entry(RID)
+        self.assertEqual(label, "Find a Ramp")
+        self.assertEqual(href, "/ramps?region=cape-fear-river")
+        self.assertIn(RID, self.folio.RAMP_REGIONS)
+
+    def test_filter_returns_exactly_the_eight_in_scope_launches(self):
+        ids = [r["id"] for r in self.data["records"] if self.sw.region_match(r, RID)]
+        self.assertEqual(sorted(ids), sorted(self.EIGHT))
+        for oid in self.OUT:
+            self.assertNotIn(oid, ids)
+        html = self.sw.render_list(self.data, {"region": [RID]}, public=True)
+        self.assertNotIn("unknown-region", html)
+        self.assertIn("Cape Fear River (Lillington to Lock 1)", html)
+        for i in self.EIGHT:
+            self.assertIn(i, html)
+        for oid in self.OUT:
+            self.assertNotIn(oid, html)
+
+    def test_other_region_lists_are_unchanged(self):
+        coastal = [r["id"] for r in self.data["records"] if self.sw.region_match(r, "other-coastal")]
+        for i in self.EIGHT:
+            self.assertIn(i, coastal)
+        wilm = [r["id"] for r in self.data["records"] if self.sw.region_match(r, "wilmington")]
+        self.assertIn("baa-dram-tree-park", wilm)
+        self.assertNotIn("baa-fayetteville", wilm)
+        self.assertEqual(len(wilm), 8)
+        neuse = [r["id"] for r in self.data["records"] if self.sw.region_match(r, "neuse-river")]
+        self.assertEqual(len(neuse), 25)
+        choices = [k for k, _ in self.sw.REGION_CHOICES]
+        self.assertNotIn(RID, choices)
+        all_html = self.sw.render_list(self.data, {}, public=True)
+        self.assertNotIn('value="cape-fear-river"', all_html)
 
 
 if __name__ == "__main__":
