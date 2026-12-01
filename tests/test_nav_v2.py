@@ -307,6 +307,9 @@ class Budget(unittest.TestCase):
             "docs/RELEASE_A_OPERATIONAL.md", "docs/RELEASE_B_HELM_ACTIVATION.md",
             "tests/test_sprint_home_preview.py",  # Ed t646u (Dec 1, 2026): Falls Lake county check scoped to the lake hero (hz).
             "brief.css",  # Ed t644u (Dec 1, 2026): own style for advisories not available (.mb-adv.is-unknown split from is-clear).
+            # Ed t643u §1: Morning Brief design tests use committed fixtures (11-skip fix).
+            "tests/test_brief_design.py",
+            "tests/fixtures/brief-falls-lake-sample.json",
         }
         self.assertLessEqual(changed, authorized, changed - authorized)
 
