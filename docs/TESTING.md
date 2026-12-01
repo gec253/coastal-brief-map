@@ -34,6 +34,30 @@ documented 2 skips. Those tests now load committed fixtures
 and fail loudly if a fixture is missing. They never skip. Ed t643u §1 authorized adding
 those two paths, exactly and with no wildcards, to the `test_nav_v2` allowlist.
 
+Confirmed on 1 Dec 2026 in three fresh worktrees of `maint/d1` at `bb0b9e1` (no
+`cache/briefs`), with test order default, reversed, and shuffled (`seed=20261201`):
+each run was 1794 tests, 0 errors, and exactly those two skips. The two
+date/photo failures that remain on isolated `maint/d1` (`test_contradicted_calm`,
+`test_falls_lake_is_the_lake_hero`) are independent of skip count.
+
+Remaining nondeterminism, not skip-related:
+
+- Shuffled order (`seed=20261201`) also failed
+  `test_sitemap.RobotsAndSitemap.test_sitemap_content_type_and_default_public_urls`
+  and `test_both_kill_switches_leave_only_always_public_pages` because `/ramps`
+  and `/ramps/map` appeared in the sitemap. `RobotsAndSitemap.setUp` pops
+  `MORNING_BRIEF_ENABLED`, `FRESHWATER_ENABLED`, `PREVIEW_KEY` and `PUBLIC_BYL`,
+  but not `PUBLIC_RAMPS` or `PUBLIC_RAMP_MAP`. A earlier test that turns those
+  flags on can leak. Default and reverse order did not hit this. A fix would be
+  to pop those two flags in that class's `setUp`/`setUpClass`; that amends
+  `tests/test_sitemap.py`, which still matches production `b9dec48` and would
+  need an allowlist addition.
+- `test_freshwater_first_paint.NegativeCache.test_complete_failure_does_not_drop_or_restamp_valid_cache`
+  failed once in a full suite (order-dependent cache) and passed in isolation;
+  it did not recur in these three runs.
+- `test_featured_home.Routes.test_no_cookie_section_absent_and_body_matches_pipeline`
+  failed once during the G6 docs-revert suite and did not recur in later steps.
+
 ## Fixed clocks
 
 Many fixtures are dated (for example Nov 14 to Nov 27, 2026) while the application
