@@ -43,7 +43,7 @@ Each surface shows a compact text chip, "Questionable reading", built from exist
 | Signature Helm homepage instrument (preview) | `helm_phase1._build_panel` → `wi_quality_chip` next to the classification tag. The pinned Concept B block is unchanged. |
 | Homepage first-paint glance strip / its async refresh | `homepage_boot.render_glance_html` / `dashboard.js renderGlance`: wind sub-line starts "questionable reading · " |
 | Regional dashboards | `dashboard.js qualityChip(r)` beside `statusChip(r)` (freshness) and `kindTag` (source type), plus the note in the source details |
-| Wind Viewer station panel | `wind-viewer.js obsBody`: one extra line "Questionable reading · shown as reported". This adds 150 bytes; own assets are 81,831 of the 81,920-byte budget, so **no budget change**. The animation engine (`wind-lab.js`) is untouched. |
+| Wind Viewer station panel | `wind-viewer.js obsBody`: one extra line "Questionable reading · shown as reported". This adds 150 bytes; at D1, own assets were 81,831 of the 81,920-byte budget, so **no budget change**. The animation engine (`wind-lab.js`) was untouched at D1. Ed t643u §5 later restored headroom with a lossless comment/whitespace shrink of `wind-lab.js`, `wind-coast.js` and `wind.css` (see `docs/WIND_VIEWER.md`); the D1 `wind-viewer.js` hunk and both caps stayed unchanged. |
 | Before You Launch | public card tag (`byl_page.card_html`) and preview instrument chip (`helm_phase1.wi_byl_wind_fragment`) |
 | New Morning Briefs | the note in the wind line (`brief.build_salt`). Issued briefs are stored and never recomputed. |
 

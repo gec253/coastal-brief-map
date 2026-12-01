@@ -74,3 +74,21 @@ The page carries a short version of this in its About (i) note.
 ## Tests
 
 `tests/test_wind_viewer.py`: real GFS fixture decode, bounds and units, `ahead` URL selection and caching, knots and meteorological direction, bilinear interpolation against raw nodes, browser engine vs Python (Node), ET labels across EST/EDT, copy (MODEL FORECAST present; "observed"/"live" absent), controls and 44 px+ sizes, location prompt only after a tap, fps/reduced-motion/pausing hooks, route gating (public 404, cookie, flag), payload budget (no `styles.css`, no fonts, own assets < 50 KB). `tests/test_wind_theme.py`: shared key with app.js/brief.py, pre-paint script in `<head>` before CSS, live-sync hooks, toggle markup/aria/44 px/placement, in-place repaint, Esri-free. `tests/test_wind_coastline.py`: coastline data integrity (source, bounds, closed rings, bbox, no self-crossing on the Outer Banks, size budget), land/water at 17 known points in both LODs (Python and the browser module in Node), projection parity with Leaflet EPSG:3857, legend ≥ 3:1 on land and water in both themes, no Esri/third-party tiles on /wind, one-tile-per-frame drawing, maxZoom 9.5, gated coast routes.
+
+## Asset budget and pin amendments (Ed t643u §5, 1 Dec 2026)
+
+The official ceilings are unchanged: **80 KiB** own-asset (`wind.html` + `wind.css` + `wind-viewer.js` + `wind-lab.js` + `wind-coast.js`) and **18 KiB** CSS. Before this optimization the five-file total was 81,831 / 81,920 bytes (89 bytes of headroom) and `wind.css` was 18,376 / 18,432 (56 bytes).
+
+The authorized change is a lossless comment and trailing/blank-whitespace strip of three named files. No identifiers, strings, tokens, or behavior were changed. `wind.html` and `wind-viewer.js` were left alone (`wind-viewer.js` already carries the approved D1 quality hunks). `preview/wind/wind.css` remains a byte-for-byte copy of `wind.css`. `preview/wind/engine.js` is a separate Phase A preview engine and was not modified.
+
+| File | Previous pin | Previous SHA-256 | New SHA-256 | Before | After | Saved |
+|---|---|---|---|---:|---:|---:|
+| `wind-lab.js` | `8f17de6` (Ed t497u; same bytes at `b9dec48` and later frozen baselines) | `aca358bd4ee33fdef19da2fd6aa907f690c2b080803b11d6cb86dac99c371558` | `9b3d67481a278fc4088121d38f6383edc1caa2e7d8ca346b776e80dd7452a5f0` | 15,007 | 13,277 | 1,730 |
+| `wind-coast.js` | `b9dec48` (same bytes at `8f17de6` and later frozen baselines) | `730ec70a00667dc987a4317a3be13046493223a7493003139f06ef026bed66d6` | `680d05d4719627f7b4effa09fed947df1e74db624af01166624a113d9634e067` | 7,708 | 6,168 | 1,540 |
+| `wind.css` | `b9dec48` (same bytes at `21824b4` and `d0b0953`) | `e00ebe8c84521c950e4d0b29a04a5b18f70fc4f03c5c987f862b59757a6f5462` | `908b1f19d03ac1edfdcfed65c3ba95d2b1e66e1bae09b786e7ff106a016ce605` | 18,376 | 18,221 | 155 |
+
+Own-asset total after the strip: **78,406 / 81,920** (headroom **3,514** bytes, up from 89). CSS: **18,221 / 18,432** (headroom **211** bytes, up from 56).
+
+Equivalent replacement protection lives in `tests/_t643u_asset_pins.py`: each current file must be exactly the recorded lossless strip of the previously pinned bytes, and must match the new SHA-256. `tests/test_wind_phase_b4.AssetOptimizationPins` enforces that, plus the unchanged caps. Existing frozen-file guards (`test_signature_helm_preview`, `test_radar_preview_1127`, `test_alert_display_1126`, `test_whats_biting_preview`, and the B1/B3/B4 engine SHA checks) now route these three files through that helper instead of raw byte equality to the old pin.
+
+Visual before/after screenshots of `/wind` (phone 390×844 and desktop 1440×900, light and dark, same GFS fixture, motion paused) are at `/workspace/ramps-1129/maint-d1-assets/` and were pixel-identical (0 changed pixels) in all eight captures, including the static wind-direction arrows (arrows point where the air goes; labels keep the meteorological FROM direction).
