@@ -741,6 +741,7 @@ class P32RegionalReference(unittest.TestCase):
 
 # Signature Helm D1 refinement (Ed t640u Track B): preview-only CSS, scoped to the preview homepage.
 D1_MARK = "Signature Helm D1 refinement (Ed t640u Track B)"
+S_MARK = "Signature Helm S1-S4 (Summer review items approved by Ed t647u)"
 
 
 class HelmD1Css(unittest.TestCase):
@@ -748,7 +749,9 @@ class HelmD1Css(unittest.TestCase):
         css = helm_phase1.css_bytes().decode()
         self.assertIn(D1_MARK, css)
         self.css = css
-        self.d1 = css[css.rindex("/*", 0, css.index(D1_MARK)):]
+        end = css.index(S_MARK) if S_MARK in css else len(css)
+        end = css.rindex("/*", 0, end)
+        self.d1 = css[css.rindex("/*", 0, css.index(D1_MARK)):end]
         self.code = re.sub(r"/\*.*?\*/", "", self.d1, flags=re.S)
 
     def _rules(self):
@@ -792,6 +795,14 @@ class HelmD1Css(unittest.TestCase):
     def test_salt_ledger_fills_the_row(self):
         self.assertIn('.sh3-panel-salt>.ledger{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))', self.d1)
 
+
+class HelmPolish(unittest.TestCase):
+    """t646u/t647u polish P1-P3: one label scale, one chip, one reading scale."""
+
+    def test_polish_one_reading_scale(self):
+        css = helm_phase1.css_bytes().decode()
+        self.assertIn('.hp3-zone :is(.num,.num.sm,.tnum){font:600 40px/1 "Barlow Condensed"', css)
+        self.assertIn('.hp3-zone-h .kicker{font-size:13px', css)
 
 
 if __name__ == "__main__":

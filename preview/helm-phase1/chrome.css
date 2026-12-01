@@ -800,3 +800,33 @@ html[data-helm-p3="home"] .sh3-quay .hp2-next{margin-top:4px}
   html[data-helm-p3="home"] .ctas .cta2{display:inline-flex;align-items:center;min-height:44px}
   html[data-helm-p3="home"] .chapter .lic a{display:inline-flex;align-items:center;min-height:44px}
 }
+
+/* P1-P4 Polish pass (Ed t646u/t647u): one composition, one type scale. */
+/* P1 One label scale: every instrument heading matches the Wind heading (13 px condensed caps), so the
+   panel reads as one instrument cluster rather than a large wind card and small sub-cards. */
+html[data-helm-p3="home"] .hp3-zone-h .kicker{font-size:13px;line-height:1.2}
+html[data-helm-p3="home"] .hp3-zone-h{min-height:22px}
+/* P2 One status chip: the section chips take the Wind chip's size and type, so "Observed" is the same
+   pill everywhere on the page. */
+html[data-helm-p3="home"] .hp3-tag,html[data-helm-p3="home"] .hp3-panel .k{font:600 12px/1 "Source Sans 3",sans-serif;
+  letter-spacing:0;text-transform:none;padding:4px 8px;vertical-align:baseline}
+html[data-helm-p3="home"] .hp3-tag::before,html[data-helm-p3="home"] .hp3-panel .k::before{width:7px!important;height:7px!important;margin-right:5px!important;vertical-align:0!important}
+/* P3 One reading scale: tide, lake level and water temperature use the instrument numerals of the wind
+   reading (condensed, tabular) one step below the wind speed, instead of a smaller serif. */
+html[data-helm-p3="home"] .hp3-zone :is(.num,.num.sm,.tnum){font:600 40px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+html[data-helm-p3="home"] .hp3-zone :is(.num,.tnum) small{font-size:16px;margin-left:3px}
+/* P2 cont. The ledger's chips carry upper-case words in markup; show them in the same sentence case. */
+html[data-helm-p3="home"] .hp3-panel .k{text-transform:lowercase}
+html[data-helm-p3="home"] .hp3-panel .k::first-letter{text-transform:uppercase}
+/* P3 cont. Ledger readings (air, barometer, moon) use the instrument numerals too, as the supporting tier. */
+html[data-helm-p3="home"] .hp3-panel .led b{font:600 22px/1.1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+/* The ledger chip's dot is drawn as a background so the first letter can take the capital. */
+html[data-helm-p3="home"] .hp3-panel .k::before{content:none!important}
+html[data-helm-p3="home"] .hp3-panel .k.obs{padding-left:20px;background:radial-gradient(circle at 11.5px 50%,currentColor 3.5px,transparent 4px)}
+html[data-helm-p3="home"] .hp3-panel .k:is(.pred,.fcst){padding-left:20px;background:radial-gradient(circle at 11.5px 50%,transparent 2px,currentColor 2.5px,currentColor 3.5px,transparent 4px)}
+/* P1 cont. Ledger labels join the supporting label tier (12 px, as the Tide & light ribbon), not 10 px. */
+html[data-helm-p3="home"] .hp3-panel .led .lk{font-size:12px;letter-spacing:.12em}
+@media (min-width:1200px){
+  /* Falls Lake desktop third column is narrow: one step smaller so "Waning Crescent · 45%" stays one line where it can. */
+  html[data-helm-p3="home"] .sh3-panel-fresh>.ledger .led b{font-size:19px}
+}
