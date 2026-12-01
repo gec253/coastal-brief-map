@@ -88,3 +88,20 @@ Authorized 29 Nov 2026. Public on exactly two ramps: Emerald Isle (`baa-emerald-
 - **Label.** The distant reading is titled “Regional Wind Reference.” It must say that local wind is unavailable and that the reading was not measured at the ramp, and it must show the station name, distance and compass direction from the ramp, the observation time, KNJM’s last observation time, and a link to the official NOAA CO-OPS station page. Markup and CSS are the same as the approved preview.
 - **Cache.** The secondary fetch uses the same CO-OPS datagetter URL as `conditions.coops_url` (`application=CoastalBrief`) so it can share a cache key with Crystal Coast harborWind when that entry is already present. The two cache stores are not merged.
 - **Eastern ramps.** Existing nearest-station primaries are unchanged. KMRH as a tertiary is deferred.
+
+## Cold-start race fix (Dec 1, 2026; Ed t640u A3)
+- **Incident:** Tue Dec 1, 2:58:23 AM ET. `GET /before-you-launch/baa-beaufort` returned 503, and the log read `byl public error: KeyError`.
+  - The instance had cold-started at 2:40:01 AM ET (free plan).
+  - The index had already been served at 2:57:31 AM ET, so the sites/records cache was warm.
+  - Beaufort was the first ramp page rendered after the restart, while Newport was rendering at the same moment (200 at 2:58:23.7).
+- **Root cause:** `byl_page._geo()` published its "already loaded" key `_GEO["g"]` before `_GEO["coords"]`. A second request rendering at the same time saw `"g"`, skipped loading, and read `_GEO["coords"]` before it existed: `KeyError('coords')`, then 503.
+  - It is not specific to Beaufort or to crawlers. Any two first renders after a cold start can collide.
+  - Reproduced locally with 4–6 concurrent first renders: about half of the trials raised `KeyError('coords')`.
+- **Fix:** the sentinel key is written last: `coords` before `g`, `areas` before `lab`, and `records` before `sites` in `resolve_request`.
+  - No locking or behaviour change; pages are byte-identical.
+  - A 503 was never cached and the next request recovered (Beaufort is 200 since).
+- **Tests:** `tests/test_byl_wind_backup.py::ColdStartConcurrency`:
+  - 25 cold starts × 6 concurrent first renders, all 200.
+  - Sentinel ordering.
+  - All upstreams down gives "unavailable" cards, never an all-clear.
+  - An injected failure is a 503 that is not cached, and the next request returns 200.
