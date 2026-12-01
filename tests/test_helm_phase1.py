@@ -739,6 +739,53 @@ class P32RegionalReference(unittest.TestCase):
         import byl_page
         self.assertIn("Regional Wind Reference", _p32_text(byl_page.card_html(self.ref)))
 
+# Signature Helm D1 refinement (Ed t640u Track B): preview-only CSS, scoped to the preview homepage.
+D1_MARK = "Signature Helm D1 refinement (Ed t640u Track B)"
+
+
+class HelmD1Css(unittest.TestCase):
+    def setUp(self):
+        css = helm_phase1.css_bytes().decode()
+        self.assertIn(D1_MARK, css)
+        self.css = css
+        self.d1 = css[css.rindex("/*", 0, css.index(D1_MARK)):]
+        self.code = re.sub(r"/\*.*?\*/", "", self.d1, flags=re.S)
+
+    def _rules(self):
+        body = re.sub(r"@media[^{]*\{", "", self.code)
+        return [s.strip() for s in re.findall(r"([^{}]+)\{[^{}]*\}", body) if s.strip()]
+
+    def test_comes_after_phase3_and_never_targets_the_instrument(self):
+        self.assertGreater(self.css.index(D1_MARK), self.css.index("Signature Helm Phase 3 (Ed t626u)"))
+        self.assertNotRegex(self.d1, r"\.wi[-\s{.]")
+
+    def test_every_rule_scoped_to_preview_home(self):
+        rules = self._rules()
+        self.assertGreaterEqual(len(rules), 10)
+        for sel in rules:
+            for part in re.split(r",(?![^()]*\))", sel):
+                self.assertTrue(part.strip().startswith('html[data-helm-p3="home"]'), part)
+
+    def test_never_hides_tools_warnings_or_readings(self):
+        for m in re.finditer(r"([^{}]+)\{([^{}]*display:none[^{}]*)\}", self.code):
+            self.assertEqual(m.group(1).strip(), 'html[data-helm-p3="home"] .sh3-quay>.kicker')
+        for bad in ("visibility:hidden", "opacity:0", "#hazards", ".haz", ".sh3-tools-in{display:none", "font-size:9px"):
+            self.assertNotIn(bad, self.d1)
+
+    def test_tool_targets_and_kind_words_kept(self):
+        # Chips keep their 44 px minimum (no height override), and kind chips keep their word (no text hiding).
+        self.assertNotRegex(self.d1, r"\.hp3-qcard\{[^}]*(min-height|height):")
+        self.assertNotRegex(self.d1, r"\.(k|hp3-tag)[^{]*\{[^}]*(font-size:0|text-indent|color:transparent)")
+        self.assertRegex(self.d1, r"\.k\.obs::before\{[^}]*background:currentColor")
+        self.assertRegex(self.d1, r"\.k:is\(\.pred,\.fcst\)::before\{[^}]*box-shadow:inset 0 0 0 1\.5px currentColor")
+
+    def test_phone_strip_shares_the_panel_gutter(self):
+        self.assertIn('html[data-helm-p3="home"][data-helm-phase3] main>figure.strip.hp3-strip{margin:12px 12px 0!important}', self.d1)
+
+    def test_salt_ledger_fills_the_row(self):
+        self.assertIn('.sh3-panel-salt>.ledger{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))', self.d1)
+
+
 
 if __name__ == "__main__":
     unittest.main()
