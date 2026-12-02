@@ -62,3 +62,11 @@ Rollback: revert the clear-clamp commits (code, tests, docs, and any later
 approved guard amendment) so `git diff 322e5b6 HEAD` is empty, run the full
 suite, and fast-forward push. Never force-push. Fallback: Render manual deploy
 of 322e5b6.
+
+## Clear-clamp guard amendment (Ed t680u)
+
+Guard amendment commit follows the three clamp commits. Rollback reverts all of
+them (`git revert --no-edit 322e5b6..HEAD`), confirm `git diff 322e5b6 HEAD` is empty,
+suite, fast-forward. The intermittent wind particle test
+(`test_spawn_places_particles_only_in_valid_uv_cells`, ~1 invalid particle of 4000
+on rare runs) is documented for future maintenance and was not modified.
