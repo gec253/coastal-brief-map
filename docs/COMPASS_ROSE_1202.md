@@ -163,3 +163,38 @@ On `/preview/helm-phase1/before-you-launch/…`:
 
 No new files were added. The allowlisted files touched are `compass_rose.py`,
 `helm_phase1.py`, `server.py`, this document and `tests/test_compass_rose_1202.py`.
+
+## BYL integration follow-up (Ed t677u)
+
+This branch was rebased onto production `322e5b6` (the public all-clear wording
+release). The wording change is untouched: Wave 1 still only edits
+`compass_rose.py`, `helm_phase1.py`, `server.py`, this document and
+`tests/test_compass_rose_1202.py`.
+
+Related-station labeling is now pinned next to the frozen B dial. After rewrite,
+a typical BYL related-station card (for example Cedar Point using Bogue Field)
+still shows the **Related station** tag, the station name, the distance, and
+“Measured at the station, not at the ramp,” in the same `wind_obs` card as the
+dial (visible text, not only SVG aria). When local wind is unavailable and a
+distant station is used instead, the rewrite keeps the **Regional Wind
+Reference** title, the distance, and “This reading was not measured at the
+ramp,” and does not fall back to a “Wind now” title. Wind calculations are
+unchanged.
+
+The Helm preview BYL trip bar is `position: sticky; bottom: 0` (not fixed).
+`main` already has `padding-bottom: calc(var(--barh, 76px) + env(safe-area-inset-bottom, 0px) + 16px)`,
+and `byl.js` sets `--barh` from the bar’s height. Phase 3 chrome does not zero
+that padding. A 390×844 iPhone-viewport check on Cedar Point (2 Dec 2026)
+measured the bar at 61 px and `--barh: 61px`. At rest the hourly strip sat
+below the fold, not under the bar; after scrolling, the strip sat fully above
+the bar with about 8 px of gap. No preview CSS change was required. (Playwright
+WebKit could not launch on this box because of missing host libraries; the
+measurement used Chromium at the same 390×844 viewport.)
+
+Wave 2 (regional `/dashboard` full B dial and the compact Wind Viewer inset,
+via the already-authorized `preview/compass-rose/compass-b.js`, preview-cookie
+only) was not started. It is a medium piece of work: a faithful JS port of the
+frozen B geometry, cookie-gated hooks that leave public `/dashboard` and
+`/wind` byte-identical to `322e5b6`, named allowlist additions, and isolation
+plus geometry-parity tests. Estimate a half-day to a day; it can follow once
+usage and approval allow.
