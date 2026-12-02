@@ -32,6 +32,14 @@ Changing them would change public bytes, so they are left for a later, separatel
 `signature_helm.py` `hazards_html` (public Clear), `brief.py` / `brief_format.py` (issued-brief strings), the public BYL card, and public
 `/api/*` payloads. The preview rewrites the Helm bar, the BYL card, and the preview brief page only.
 
+## Incomplete coverage and source links (Ed t674u)
+
+A known active product is never hidden because another required feed failed, in either direction (county feed down with a marine
+warning, or marine feed down with a county or river product). The product is shown and coverage is labelled **incomplete**, naming the
+missing feed ("Coverage incomplete: could not read marine and coastal zones. Other products may be in effect; check weather.gov."). A
+failed feed with nothing active is Unavailable, never Clear. Every product carries its own NWS link (the alert's `@id`, an
+`https://api.weather.gov/alerts/...` URL; anything else falls back to alerts.weather.gov) labelled "NWS alert text".
+
 ## Geography
 
 Counties per region are explicit in `REGION_SCOPE`. Wilmington and Carolina/Kure use New Hanover only; Topsail uses Pender and Onslow; Falls Lake
