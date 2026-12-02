@@ -254,7 +254,7 @@ _SW_RED = ('<svg class="cr-sw cr-sw-r" viewBox="0 0 10 4" width="10" height="4" 
 _SW_WHITE = ('<svg class="cr-sw cr-sw-w" viewBox="0 0 10 4" width="10" height="4" aria-hidden="true" focusable="false">'
              '<path d="M5 0 L10 2 L5 4 L0 2 Z"/></svg>')
 KEY_HTML = ('<p class="cr-key" aria-hidden="true">%s<span>From</span>'
-            '<span class="cr-key-dot">·</span>%s<span>Blowing to</span></p>') % (_SW_RED, _SW_WHITE)
+            '%s<span>Blowing to</span></p>') % (_SW_RED, _SW_WHITE)
 
 
 def _aria(old: str, frm: float | None) -> str:
@@ -338,8 +338,9 @@ html[data-theme="dark"] .cr-spine,html.dark .cr-spine{display:none}
 .cr-ring30{fill:none;stroke:var(--brass);stroke-width:1}
 .cr-b-pl{fill:color-mix(in srgb,var(--brass) 16%%,var(--wi-face1))}
 .cr-b-ps{fill:color-mix(in srgb,#7A5C24 30%%,var(--wi-face1))}
-html[data-theme="dark"] .cr-b-ps,html.dark .cr-b-ps{fill:color-mix(in srgb,#E0C48A 22%%,var(--wi-face1))}
+html[data-theme="dark"] .cr-b-ps,html.dark .cr-b-ps{fill:color-mix(in srgb,#E0C48A 16%%,var(--wi-face1))}
 .cr-b-out{fill:none;stroke:var(--brass-ink);stroke-width:1.5;stroke-linejoin:miter}
+html[data-theme="dark"] .cr-b-out,html.dark .cr-b-out{stroke-width:1.25;opacity:.8}
 .cr-star{fill:none;stroke:var(--brass-ink);stroke-width:1.5;stroke-linejoin:miter}
 .cr-deg text{font:600 9px/1 "Barlow Condensed",sans-serif;fill:var(--ink2);text-anchor:middle;dominant-baseline:central;letter-spacing:.04em}
 @container (max-width:199px){.cr-deg{display:none}}
@@ -364,8 +365,8 @@ html[data-theme="dark"] .cr-b-ps,html.dark .cr-b-ps{fill:color-mix(in srgb,#E0C4
 .cr-k-unavailable .wi-tk,.cr-k-unavailable .wi-cd{opacity:.45}
 .wi-hb-dial .cr-dial{width:52px;max-width:none}
 .cr-key{display:flex;justify-content:center;align-items:center;height:20px;margin:6px 0 0;padding:0;font:600 13px/1 "Source Sans 3",sans-serif;color:var(--ink2)}
-.cr-sw{flex:none;width:10px;height:4px;margin-right:6px;overflow:visible}
-.cr-key-dot{margin:0 14px 0 0;color:var(--ink2)}
+.cr-sw{flex:none;width:10px;height:4px;margin:0 6px 0 0;overflow:visible}
+.cr-key > span:first-of-type{margin-right:14px}
 .cr-sw-r path{fill:var(--wi-red,#A3202B);stroke:var(--ink);stroke-width:1;stroke-linejoin:round}
 .cr-sw-w path{fill:#FFFFFF;stroke:var(--ink);stroke-width:1;stroke-linejoin:round}
 html[data-theme="dark"] .cr-sw-r path,html.dark .cr-sw-r path{fill:var(--wi-red,#E5524A);stroke:var(--brass)}
