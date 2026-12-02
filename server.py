@@ -3830,6 +3830,17 @@ PREVIEW_HUB = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><met
 .pv .grp a.card{margin:8px 0}</style></head>
 <body><main class="pv"><span class="badge">Private preview · this browser only</span><h1>Previews</h1>
 <p>These pages are unlocked for this browser for %d days. The wind and tile labs still return “not found” to the public. The Morning Brief, the public freshwater pages and the public saltwater dashboards (Crystal Coast, Hatteras, Wilmington, Nags Head, Emerald Isle and Topsail) are public. Carolina Beach / Kure Beach, Corolla / Duck and the Cape Fear River stay on this preview hub.</p>
+<div class="grp"><h2>Dec 2 approved previews</h2>
+<p class="gnote">Cookie-gated. Public pages are unchanged. The three Helm links already include Seas option A and the refined headings and footer Feedback; no extra query is needed.</p>
+<a class="card" href="/preview/helm-phase1?region=crystal-coast"><b>Signature Helm</b><span>Crystal Coast homepage with the approved refinements. Cookie-gated.</span></a>
+<a class="card" href="/preview/helm-phase1?region=crystal-coast&amp;compass=a"><b>Concept A — Classic Nautical Rose</b><span>Nautical compass rose concept A on the Crystal Coast Helm preview.</span></a>
+<a class="card" href="/preview/helm-phase1?region=crystal-coast&amp;compass=b"><b>Concept B — Mariner’s Card</b><span>Nautical compass rose concept B on the Crystal Coast Helm preview.</span></a>
+<a class="card" href="/preview/helm-phase1?region=crystal-coast"><b>Current Wind Instrument — for comparison</b><span>The same Helm preview with the current wind instrument (no compass parameter).</span></a>
+<a class="card" href="/preview/brief-consistency?region=crystal-coast"><b>Morning Brief · consistency preview</b><span>Site footer, theme-control styling, selected-region label and related chrome. Public /brief is unchanged. Cookie-gated.</span></a>
+<a class="card" href="/lake?region=cape-fear-river"><b>Cape Fear River /lake</b><span>Private /lake preview: Lillington to Lock 1, spacing correction and Huske datum. Cookie-gated, not public.</span></a>
+<p class="gnote">Auto theme: after this hub is unlocked, public pages in this browser follow the phone’s Light/Dark setting when Auto is selected. There is no separate Auto-theme URL. Try the public homepage, Before You Launch, the ramp map or the Morning Brief, then change the phone’s appearance. Without the cookie, public pages keep the production theme boot.</p>
+<a class="card" href="/"><b>Auto theme — try it on the public homepage</b><span>Unlock is already done for this browser. Set the theme control to Auto, then change the device appearance.</span></a>
+</div>
 <a class="card" href="/lake"><b>Falls Lake</b><span>Freshwater dashboard: lake level vs guide curve, dam release, inflows, rain, river gauges</span></a>
 <a class="card" href="/lake?region=jordan-lake"><b>Jordan Lake</b><span>Pool vs 216.0 ft guide curve, release plus local runoff, Haw inflow</span></a>
 <a class="card" href="/lake?region=neuse-river"><b>Neuse River</b><span>Falls Dam to Goldsboro: stage, flow and NWS flood stages (Smithfield is stage only)</span></a>
