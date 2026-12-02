@@ -4701,6 +4701,9 @@ class Handler(SimpleHTTPRequestHandler):
             rid = (q.get("region") or [""])[0].strip()[:40] or None
             try:
                 data = helm_phase1.home_page(rid, showcase_v=showcase.variant(q, rid), radar_meta=handle_radar_meta)  # Phase 2: same showcase as "/"
+                ro = helm_phase1.rf_opts(q)   # Ed t661u: private refinement candidates, only when asked for in the query
+                if ro["seas"] or ro["refine"]:
+                    data = helm_phase1.rf_apply(data, rid or "", ro)
             except Exception as e:
                 sys.stderr.write("helm phase1 home failed: %s\n" % e)
                 return self.send_error(500, "preview failed")

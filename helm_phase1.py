@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import html
 import json
+import math
 import re
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -2640,3 +2641,243 @@ def sh3_home(data: bytes, rid: str) -> bytes:
     out = out.replace(_P2_FLAG_HOME, _SH3_FLAG_HOME, 1)
     return _sh3_mark(out, "home").encode("utf-8")
 # ===== END Phase 3 block =====
+
+
+# ===== Ed t661u (Dec 2, 2026): Signature Helm refinement candidates. PRIVATE PREVIEW ONLY. =====
+# server.py applies rf_apply() to the cookie-gated /preview/helm-phase1 route only, and only when the
+# query string asks for it. Public "/" never calls it; without the parameters the preview is unchanged.
+#   ?seas=a|b|c   Seas & Swell alternatives (A numerals + fixed 0-10 ft gauge, B numerals only, C line icon)
+#   ?refine=1     one heading per section, Feedback in the footer beside the motto
+# Every reading, source, station and timestamp comes from the page's own Seas & Swell markup
+# (seas_lanes_html); nothing is fetched, computed or invented here. Missing readings read
+# "Not reporting" and draw no bar (never a zero bar). Seas and swell are never merged.
+
+RF_SEAS_VARIANTS = ("a", "b", "c")
+RF_SCALE_TOP_FT = 10   # Summer: one fixed scale, 0-10 ft offshore (every Helm seas reading is an ocean buoy)
+RF_TICK_FT = 2
+
+
+def rf_opts(q: dict) -> dict:
+    def one(k):
+        return ((q.get(k) or [""])[0] or "").strip().lower()[:8]
+    s = one("seas")
+    return {"seas": s if s in RF_SEAS_VARIANTS else "", "refine": one("refine") in ("1", "yes", "on")}
+
+
+# ------------------------------------------------------------------ parsing (existing markup only)
+
+_RF_ART = re.compile(r'<article class="hp3-zone hp3-seas"[\s\S]*?</article>')
+
+
+def _rf_plain(s: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", s or "")).strip()
+
+
+def rf_parse_seas(article: str) -> dict:
+    kind_m = re.search(r'<span class="hp3-tag (t-\w+)">([^<]*)</span>', article)
+    aria_m = re.search(r'<svg class="hp3-seas-viz"[^>]*aria-label="([^"]*)"', article)
+    aria = html.unescape(aria_m.group(1)) if aria_m else ""
+
+    def ft(name):
+        m = re.search(r"\b%s ([0-9]+(?:\.[0-9]+)?) feet" % name, aria)
+        return float(m.group(1)) if m else None
+
+    seas_kv, swell_kv = "", ""
+    for m in re.finditer(r'<div class="hp3-kv[^"]*"( id="swell-in-seas")?><span>([\s\S]*?)</span></div>', article):
+        if m.group(1):
+            swell_kv = m.group(2)
+        elif not seas_kv:
+            seas_kv = m.group(2)
+    note_m = re.search(r'<p class="note">([\s\S]*?)</p>', article)
+    src_m = re.search(r'<p class="src">([\s\S]*?)</p>', article)
+    seas_read = re.sub(r"^\s*seas\s+", "", seas_kv, flags=re.I)
+    swell_read = re.sub(r"^\s*swell\s+", "", swell_kv, flags=re.I)
+    swell_note = ""
+    k = swell_read.find(" Split from the wave spectrum")
+    if k >= 0:
+        swell_read, swell_note = swell_read[:k], swell_read[k + 1:]
+    return {
+        "tag": kind_m.group(1) if kind_m else "t-obs", "kind": kind_m.group(2) if kind_m else "Observed",
+        "seas_ft": ft("seas"), "swell_ft": ft("swell"),
+        "seas_read": seas_read.strip(), "swell_read": swell_read.strip(), "swell_note": swell_note.strip(),
+        "note": note_m.group(1) if note_m else "", "src": src_m.group(1) if src_m else "",
+    }
+
+
+def _rf_split_num(read: str, val):
+    """'4.3 ft · 5 s dominant · from ENE' -> ('4.3', '5 s dominant · from ENE'). The numeral is the
+    page's own text, never reformatted; if it does not start with the parsed value, nothing is split."""
+    m = re.match(r"\s*([0-9]+(?:\.[0-9]+)?)\s*ft\b\s*(?:·\s*)?([\s\S]*)$", read or "")
+    if val is None or not m:
+        return None, read
+    return m.group(1), m.group(2).strip()
+
+
+def _rf_fmt(v: float) -> str:
+    return ("%.1f" % v).rstrip("0").rstrip(".")
+
+
+# ------------------------------------------------------------------ renderers
+
+def _rf_line(cls: str, label: str, val, read: str, icon: str = "") -> str:
+    num, rest = _rf_split_num(read, val)
+    if num is None:
+        extra = ""
+        if read and not re.search(r"unavailable", read, re.I):
+            extra = '<span class="rf-d">%s</span>' % read
+        return ('<p class="rf-line %s rf-off"><span class="rf-k">%s%s</span><span class="rf-n rf-nr">Not reporting</span>%s</p>'
+                % (cls, icon, label, extra))
+    return ('<p class="rf-line %s"><span class="rf-k">%s%s</span><span class="rf-n">%s<small>ft</small></span>'
+            '<span class="rf-d">%s</span></p>' % (cls, icon, label, num, rest))
+
+
+def rf_scale_top(vals) -> int:
+    """Fixed 0-10 ft. A reading above 10 ft extends the scale to the next 2 ft step (never clipped,
+    never zoomed in)."""
+    m = max([v for v in vals if v is not None] or [0])
+    return RF_SCALE_TOP_FT if m <= RF_SCALE_TOP_FT else int(math.ceil(m / RF_TICK_FT) * RF_TICK_FT)
+
+
+def rf_gauge_svg(p: dict) -> str:
+    top = rf_scale_top([p["seas_ft"], p["swell_ft"]])
+    y0, y1, H = 150.0, 12.0, 194
+    Y = lambda v: y0 - (v / top) * (y0 - y1)  # noqa: E731
+    fc = p["tag"] == "t-fcst"
+    ticks = "".join(
+        '<line x1="30" x2="118" y1="%.1f" y2="%.1f" class="rf-tick"/><text x="24" y="%.1f" class="rf-tl" text-anchor="end">%d</text>'
+        % (Y(v), Y(v), Y(v) + 3.5, v) for v in range(0, top + 1, RF_TICK_FT))
+    cols = []
+    for x, lab, v, cls in ((46, "Seas", p["seas_ft"], "rf-b-seas"), (86, "Swell", p["swell_ft"], "rf-b-swell")):
+        if v is None:
+            cols.append('<text x="%d" y="%.1f" class="rf-nrv" text-anchor="middle">Not</text>'
+                        '<text x="%d" y="%.1f" class="rf-nrv" text-anchor="middle">reporting</text>' % (x + 8, y0 - 22, x + 8, y0 - 10))
+        else:
+            y = Y(max(v, 0))
+            h = max(y0 - y, 1.5)   # a real reading of 0.1 ft is still drawn, never hidden
+            cols.append('<rect x="%d" y="%.1f" width="16" height="%.1f" rx="2" class="rf-bar %s%s"/>'
+                        '<text x="%d" y="%.1f" class="rf-bv" text-anchor="middle">%s</text>'
+                        % (x, y0 - h, h, cls, " rf-fc" if fc else "", x + 8, y0 - h - 5, _rf_fmt(v)))
+        cols.append('<text x="%d" y="%d" class="rf-bl" text-anchor="middle">%s</text>' % (x + 8, y0 + 16, lab))
+    def says(n, v):
+        return "%s %s feet" % (n, _rf_fmt(v)) if v is not None else "%s not reporting" % n
+    aria = "%s. %s and %s, two separate measurements, on one fixed 0 to %d foot scale." % (
+        p["kind"], says("Seas", p["seas_ft"]), says("swell", p["swell_ft"]), top)
+    return ('<svg class="rf-gauge" viewBox="0 -12 124 %d" width="124" height="%d" role="img" aria-label="%s">'
+            '<text x="24" y="-2" class="rf-tl" text-anchor="end">ft</text>%s'
+            '<line x1="30" x2="118" y1="%.0f" y2="%.0f" class="rf-base"/>%s</svg>') % (
+        H, H, html.escape(aria), ticks, y0, y0, "".join(cols))
+
+
+RF_ICON = ('<svg class="rf-ico" viewBox="0 0 28 10" width="28" height="10" aria-hidden="true" focusable="false">'
+        '<path d="M1 6 C5 1.5 9 1.5 13 6 S21 10.5 27 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>')
+
+
+def rf_seas_variant(p: dict, v: str) -> str:
+    icon = RF_ICON if v == "c" else ""
+    lines = (_rf_line("rf-seas", "Seas", p["seas_ft"], p["seas_read"], icon)
+             + _rf_line("rf-swell", "Swell", p["swell_ft"], p["swell_read"], icon).replace('<p class="rf-line rf-swell', '<p id="swell-in-seas" class="rf-line rf-swell', 1))
+    body = '<div class="rf-read">%s</div>' % lines
+    if v == "a":
+        body = '<div class="rf-a">%s%s</div>' % (body, rf_gauge_svg(p))
+    foot = []
+    if p["note"]:
+        foot.append(p["note"])
+    if p["swell_note"]:
+        foot.append("Swell: " + p["swell_note"])
+    if v == "c":
+        foot.append("The wave line is a symbol, not drawn to scale.")
+    ft_html = "".join('<p class="note">%s</p>' % f for f in foot) + ('<p class="src">%s</p>' % p["src"] if p["src"] else "")
+    return ('<article class="hp3-zone hp3-seas rf-seas-%s" role="group" aria-label="Seas and swell">'
+            '<div class="hp3-zone-h"><p class="kicker">Seas and swell</p><span class="hp3-tag %s">%s</span></div>%s%s</article>'
+            % (v, p["tag"], html.escape(p["kind"], False), body, ft_html))
+
+
+RF_SEAS_CSS = """
+.rf-read{display:flex;flex-direction:column;gap:8px;min-width:0}
+.rf-line{margin:0;display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:10px}
+.rf-k{grid-column:1/-1;display:flex;align-items:center;gap:6px;font:600 13px/1.2 "Source Sans 3",sans-serif;color:var(--ink2)}
+.rf-n{font:600 44px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)}
+.rf-n small{font-size:18px;margin-left:3px;color:var(--ink2);letter-spacing:.04em}
+.rf-d{font-size:14.5px;line-height:1.3;color:var(--ink)}
+.rf-swell .rf-n{font-size:30px;color:var(--carolina)}.rf-swell .rf-n small{font-size:14px}
+.rf-nr{font:italic 500 16px/1.2 "Source Sans 3",sans-serif!important;color:var(--ink2)!important}
+.rf-off .rf-d{grid-column:1/-1;font-size:13px;color:var(--ink2)}
+.rf-seas-a .rf-a{display:grid;grid-template-columns:minmax(0,1fr) 124px;gap:16px;align-items:center}
+.rf-gauge{display:block;overflow:visible}
+.rf-tick{stroke:var(--brass);stroke-width:1;opacity:.7}.rf-base{stroke:var(--brass);stroke-width:1.5}
+.rf-tl{font:600 11px "Barlow Condensed",sans-serif;fill:var(--brass-ink)}
+.rf-bl{font:600 12px "Source Sans 3",sans-serif;fill:var(--ink2)}
+.rf-bv{font:600 12px "Barlow Condensed",sans-serif;fill:var(--ink);font-variant-numeric:tabular-nums}
+.rf-nrv{font:italic 10.5px "Source Sans 3",sans-serif;fill:var(--ink2)}
+.rf-bar.rf-b-seas{fill:var(--ink)}.rf-bar.rf-b-swell{fill:var(--carolina)}
+.rf-bar.rf-fc{fill:none;stroke-width:1.5;stroke-dasharray:4 3}.rf-bar.rf-fc.rf-b-seas{stroke:var(--ink)}.rf-bar.rf-fc.rf-b-swell{stroke:var(--carolina)}
+.rf-seas-b .rf-n{font-size:52px}.rf-seas-b .rf-swell .rf-n{font-size:36px}
+.rf-ico{color:var(--carolina);flex:0 0 auto}
+.rf-seas-a .note,.rf-seas-b .note,.rf-seas-c .note{margin-top:8px}
+.hp3-seas .src{font-size:12.5px}
+@media (min-width:768px){.rf-n{font-size:56px}.rf-seas-b .rf-n{font-size:60px}.rf-swell .rf-n,.rf-seas-b .rf-swell .rf-n{font-size:36px}}
+"""
+
+
+# ------------------------------------------------------------------ headings, feedback, spacing
+
+RF_REFINE_CSS = """
+/* one heading per section: display serif, a single brass hairline is the only divider */
+.chapter.water,.chapter.coast{padding-top:48px}
+html[data-helm-phase3] .chapter .chap{font:600 30px/1.15 "Fraunces","Source Serif 4",Georgia,serif;margin:0 0 16px;padding-top:16px;border-top:1px solid var(--brass);border-bottom:0}
+@media (min-width:768px){.chapter.water,.chapter.coast{padding-top:72px}html[data-helm-phase3] .chapter .chap{font-size:36px}}
+/* Feedback: a quiet footer text link beside the motto (also in the menu) */
+.ft-fb{margin:8px 0 0}
+.ft-fb .fb-quiet{all:unset;cursor:pointer;display:inline-flex;align-items:center;min-height:44px;font:600 14px "Source Sans 3",sans-serif;color:inherit;text-decoration:underline;text-decoration-color:var(--brass);text-underline-offset:4px}
+.ft-fb .fb-quiet:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+"""
+
+
+def _rf_drop(text: str, pattern: str) -> str:
+    return re.sub(pattern, "", text, flags=re.S)
+
+
+def rf_refine_html(text: str) -> str:
+    # Section introductions: the NEXT jump links, the "Live the Coast" lane and the phrase over The Coast,
+    # and the Roman numerals. The headings themselves (ids ow-h / cl-h, the aria-labelledby targets) stay.
+    text = _rf_drop(text, r'<p class="hp2-next"><a href="#(?:ow-h|cl-h|showcase)">.*?</a></p>')
+    text = _rf_drop(text, r'<p class="hp2-lane hp2-lane-coast">.*?</p>')
+    text = _rf_drop(text, r'\s*<p class="phrase">[^<]*</p>')
+    text = re.sub(r'(<h2 [^>]*class="chap"[^>]*>|<h2 class="chap"[^>]*>)<span>I{1,3}\.</span>\s*', r"\1", text)
+    # Feedback: off the seam between Know the Water and On the Water, into the footer beside the motto.
+    if 'id="fb-dlg"' in text:
+        text = _rf_drop(text, r'\s*<p class="fbrow"><button[^>]*class="fb-open fb-chip"[^>]*>Feedback</button></p>')
+        fi = text.find('<footer class="ft foot">')
+        if fi >= 0:
+            foot = text[fi:]
+            foot = re.sub(r'<button type="button" class="fb-open" data-feedback-open aria-haspopup="dialog" aria-controls="fb-dlg">Feedback</button>',
+                          "", foot, count=1)
+            motto = "<em>Know the Water. Live the Coast.</em></p>"
+            foot = foot.replace(motto, motto + '<p class="ft-fb"><button type="button" class="fb-open fb-quiet" data-feedback-open '
+                                'aria-haspopup="dialog" aria-controls="fb-dlg">Send feedback</button></p>', 1)
+            text = text[:fi] + foot
+    return text
+
+
+def rf_apply(data: bytes, rid: str, o: dict) -> bytes:
+    if not o or not (o.get("seas") or o.get("refine")):
+        return data
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        return data
+    css = ""
+    if o.get("seas"):
+        m = _RF_ART.search(text)
+        if m:
+            text = text[:m.start()] + rf_seas_variant(rf_parse_seas(m.group(0)), o["seas"]) + text[m.end():]
+            css += RF_SEAS_CSS
+    if o.get("refine"):
+        text = rf_refine_html(text)
+        css += RF_REFINE_CSS
+    if css:
+        text = text.replace("</head>", '<style id="hp-refine">%s</style>\n</head>' % css, 1)
+    tag = "Refinement candidate (Ed t661u)%s%s" % (" · Seas option " + o["seas"].upper() if o.get("seas") else "",
+                                                   " · headings, feedback, spacing" if o.get("refine") else "")
+    text = re.sub(r'(<p class="hp1-flag[^"]*">)', r'\1<b>%s</b> · ' % html.escape(tag), text, count=1)
+    return text.encode("utf-8")
