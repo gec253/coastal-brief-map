@@ -320,3 +320,14 @@ swell are never merged; the gauge never zooms in, and a reading above 10 ft exte
 Making any of these the default needs Ed's named approval: the current defaults are pinned by existing assertions
 (`tests/test_helm_phase1.py` Phase 2 order test for `#ow-h` / `#cl-h` / `hp2-lane-coast`, the Feedback chip position tests,
 and `tests/test_signature_helm_preview.py` for the phrase and chip).
+
+
+### Summer review (Ed t661u, applied locally)
+
+Option A is the chosen Seas & Swell treatment. Option B stays as the numerals-only alternative and is also the automatic fallback when the seas card is narrower than 300 px (the 88 px gauge is hidden). Option C remains behind `?seas=c` and is not recommended.
+
+On option A, the period and direction sit on their own line under the numeral, and the gauge column is fixed at 88 px so the detail line does not wrap at 390 px. At 1024 px and up the gauge grows with the card height; the 0–10 ft scale is unchanged (a 0.3 ft swell bar is not inflated). The seas label is "Seas · Combined wave height". The spectrum line is one sans footnote, "Swell. Split from the wave spectrum · &lt;time ET&gt;", with the real timestamp. Source, buoy and distance stay on their own line.
+
+In the light theme, gauge ticks and the base line use the darker brass (`--brass-ink`) so the lines meet 3:1 and the tick numerals meet 4.5:1. Dark theme keeps the current brass. Source and time text is 12.5 px, muted, 4.5:1, only on this query-gated preview path.
+
+The Coast heading has 20 px of space before the photograph. The footer "Send feedback" link is a 44 px tap target with 24 px of space beneath it.
