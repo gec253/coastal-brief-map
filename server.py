@@ -4833,14 +4833,48 @@ class Handler(SimpleHTTPRequestHandler):
                 data = compass_rose.apply(data, compass_rose.opt(q))
             return self._send_private(None, "text/html; charset=utf-8", data, extra=extra)
         if path == helm_phase1.BYL_PREFIX or path.startswith(helm_phase1.BYL_PREFIX + "/"):
+            q = parse_qs(parsed.query or "")
+            # byl.js fetches pathname.json without the page query. Private pages also send
+            # Referrer-Policy: no-referrer, so honor the same-page Referer if a client
+            # still sends one, and a path-scoped cb_compass cookie set on the HTML shell.
+            if "compass" not in q and path.endswith(".json"):
+                ref = urlparse(self.headers.get("Referer") or "")
+                html_path = path[:-5]
+                if ref.path.rstrip("/") == html_path.rstrip("/") and "compass" in parse_qs(ref.query or ""):
+                    q = parse_qs(ref.query or "")
+                if "compass" not in q:
+                    for part in (self.headers.get("Cookie") or "").split(";"):
+                        name, _, val = part.strip().partition("=")
+                        if name == "cb_compass" and val in ("a", "b"):
+                            q = {"compass": [val]}
+                            break
+            rewrite_wind = None
+            variant = ""
+            if "compass" in q:   # Ed t676u Wave 1: same ?compass=a|b hook as the homepage, BYL JSON + shell
+                import compass_rose
+                variant = compass_rose.opt(q)
+                if variant:
+                    rewrite_wind = lambda html, v=variant: compass_rose.rewrite(html, v)
             sub = path[len(helm_phase1.BYL_PREFIX):].strip("/")
             try:
-                status, ctype, data = helm_phase1.byl_response(sub)
+                status, ctype, data = helm_phase1.byl_response(sub, rewrite_wind=rewrite_wind)
             except Exception as e:
                 sys.stderr.write("helm phase1 byl failed: %s\n" % e)
                 return self.send_error(503, "unavailable")
             if status != 200:
                 return self.send_error(status, "not found")
+            if str(ctype).startswith("text/html"):
+                if variant:
+                    data = compass_rose.apply(data, variant)
+                    extra = list(extra) + [(
+                        "Set-Cookie",
+                        "cb_compass=%s; Path=%s; SameSite=Lax" % (variant, helm_phase1.BYL_PREFIX),
+                    )]
+                else:
+                    extra = list(extra) + [(
+                        "Set-Cookie",
+                        "cb_compass=; Max-Age=0; Path=%s; SameSite=Lax" % helm_phase1.BYL_PREFIX,
+                    )]
             return self._send_private(None, ctype, data, status, extra=extra)
         return self.send_error(404, "not found")
 

@@ -1,10 +1,12 @@
 """Nautical compass rose concepts for the Signature Wind Instrument (Ed t667u item 4, 2 Dec 2026;
 B finishing touches Ed t671u). CONCEPT + PRIVATE PREVIEW ONLY.
 
-server.py calls apply() on the cookie-gated /preview/helm-phase1 route only, and only when the query
-string asks for it (?compass=a or ?compass=b). Public "/" and every other route never import or call
-this module, and render_wind_instrument() / wi_dial_svg() in helm_phase1 are not edited, so public HTML
-is byte-identical. Without the parameter the preview itself is unchanged.
+server.py calls apply() on the cookie-gated /preview/helm-phase1 homepage and Before You Launch
+shell, and only when the query string asks for it (?compass=a or ?compass=b). The same query rewrites
+the BYL wind_obs fragment in upgrade_byl_json() before json.dumps. Public "/" and /before-you-launch
+never import or call this module, and render_wind_instrument() / wi_dial_svg() in helm_phase1 are not
+edited, so public HTML is byte-identical. Without the parameter the preview itself is unchanged.
+On the BYL shell, which has no dial until the JSON arrives, apply() still injects the cr-compass style.
 
   ?compass=a   A, Classic Rose: 16-point rose star under the needle
   ?compass=b   B, Mariner's Card (refined): 8-point brass rose, cardinal facets, degree numerals (desktop only)
@@ -375,18 +377,28 @@ html[data-theme="dark"] .cr-sw-w path,html.dark .cr-sw-w path{fill:#F6F1E7;strok
 
 
 def apply(data: bytes, variant: str) -> bytes:
+    """Rewrite any wi-dial already in the page, and inject the preview CSS into <head>
+    even when the shell has no dial yet (Helm Before You Launch loads the card from JSON)."""
     if variant not in VARIANTS:
         return data
     try:
         text = data.decode("utf-8")
     except UnicodeDecodeError:
         return data
-    if 'class="wi-dial"' not in text:
+    changed = False
+    if 'class="wi-dial"' in text:
+        new = rewrite(text, variant)
+        if new != text:
+            text = new
+        changed = True
+    if "</head>" in text and 'id="cr-compass"' not in text:
+        text = text.replace("</head>", '<style id="cr-compass">%s</style>\n</head>' % CSS, 1)
+        changed = True
+    if not changed:
         return data
-    text = rewrite(text, variant)
-    text = text.replace("</head>", '<style id="cr-compass">%s</style>\n</head>' % CSS, 1)
     tag = "Compass rose concept %s (Ed t667u%s)" % (
         "A, Classic Rose" if variant == "a" else "B, Mariner's Card",
         "" if variant == "a" else ", refined t671u")
-    text = re.sub(r'(<p class="hp1-flag[^"]*">)', lambda m: m.group(1) + "<b>%s</b> · " % html.escape(tag), text, count=1)
+    if "Compass rose concept" not in text:
+        text = re.sub(r'(<p class="hp1-flag[^"]*">)', lambda m: m.group(1) + "<b>%s</b> · " % html.escape(tag), text, count=1)
     return text.encode("utf-8")

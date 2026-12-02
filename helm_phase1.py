@@ -681,7 +681,7 @@ def wi_byl_wind_fragment(card, hourly=None) -> str:
     return '<section class="card slot s-wind wi-card wi-card-ref" data-card="wind_obs">%s</section>' % inner
 
 
-def upgrade_byl_json(data: bytes) -> bytes:
+def upgrade_byl_json(data: bytes, rewrite_wind=None) -> bytes:
     """Rewrite forecast-bar HTML inside preview BYL JSON fragments only. Card values are unchanged."""
     try:
         d = json.loads(data)
@@ -703,6 +703,13 @@ def upgrade_byl_json(data: bytes) -> bytes:
     if isinstance(cards, dict) and isinstance(fr.get("wind_obs"), str) and isinstance(cards.get("wind_obs"), dict):
         fr["wind_obs"] = wi_byl_wind_fragment(cards["wind_obs"], hourly)
         changed = True
+    # Optional preview-only rewrite of the wind card (compass rose), applied to the HTML
+    # fragment before json.dumps so quoted JSON never has to be regex-matched.
+    if rewrite_wind and isinstance(fr.get("wind_obs"), str):
+        new_w = rewrite_wind(fr["wind_obs"])
+        if new_w != fr["wind_obs"]:
+            fr["wind_obs"] = new_w
+            changed = True
     if isinstance(cards, dict) and isinstance(fr.get("alerts"), str):
         new_al = wi_byl_alerts(fr["alerts"], cards.get("alerts"))
         if new_al != fr["alerts"]:
@@ -889,8 +896,12 @@ def wi_home_states(rid: str | None) -> tuple[dict, dict | None]:
         return {}, None
 
 
-def byl_response(sub: str) -> tuple[int, str, bytes]:
-    """Public Before You Launch page or asset, with Phase 1 chrome on HTML only."""
+def byl_response(sub: str, rewrite_wind=None) -> tuple[int, str, bytes]:
+    """Public Before You Launch page or asset, with Phase 1 chrome on HTML only.
+
+    rewrite_wind, if set, is applied to the wind_obs HTML fragment inside upgrade_byl_json
+    before json.dumps (preview compass rose). It is unused on the HTML shell.
+    """
     import byl_page
     public_path = PUBLIC_BYL + (("/%s" % sub) if sub else "")
     # Trailing slash on the index.
@@ -903,7 +914,7 @@ def byl_response(sub: str) -> tuple[int, str, bytes]:
     if str(ctype).startswith("text/html"):
         data = apply_byl(data, public_path)
     elif str(ctype).startswith("application/json"):
-        data = upgrade_byl_json(data)
+        data = upgrade_byl_json(data, rewrite_wind=rewrite_wind)
     return status, ctype, data
 
 
