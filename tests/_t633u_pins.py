@@ -236,3 +236,28 @@ def assert_pinned(tc, root, rel, pin):
     cur = (root / rel).read_text()
     base = subprocess.check_output(["git", "show", "%s:%s" % (pin, rel)], cwd=root).decode()
     tc.assertEqual(restore(rel, cur), base, rel)
+
+
+# Ed t674u (public all-clear wording): exact approved hunks, appended after the earlier groups. Undoing them
+# (newest first) gives back the previously pinned bytes, so any other change still fails.
+APPROVED.setdefault('homepage_boot.py', []).append(("t674u-allclear",
+    '\n# All-clear wording (public). A Clear names what was checked; it never speaks for river or inland county products.\nALLCLEAR_COASTAL_EV = "No NWS marine or coastal alerts"\nALLCLEAR_COASTAL_SCOPE = "River and inland county products are not checked here."\nALLCLEAR_POINT_EV = "No NWS alerts at this point"\nALLCLEAR_POINT_SCOPE = "River gauges and counties elsewhere, including upstream, are not checked here."\n\n\ndef render_alerts_html(a: dict | None) -> tuple[str, str]:\n',
+    '\ndef render_alerts_html(a: dict | None) -> tuple[str, str]:\n'))
+APPROVED.setdefault('homepage_boot.py', []).append(("t674u-allclear",
+    '                \'<div class="al-item"><span class="al-dot"></span>\'\n                \'<span class="al-ev">\' + ALLCLEAR_COASTAL_EV + \'</span>\'\n                \'<span class="al-meta">None right now for \'\n                + _esc(zones)\n',
+    '                \'<div class="al-item"><span class="al-dot"></span>\'\n                \'<span class="al-ev">No NWS alerts right now</span>\'\n                \'<span class="al-meta">No watches, warnings, or advisories for \'\n                + _esc(zones)\n'))
+APPROVED.setdefault('homepage_boot.py', []).append(("t674u-allclear",
+    '                + _esc(zones)\n                + ". " + ALLCLEAR_COASTAL_SCOPE + "</span></div>"\n            )\n',
+    '                + _esc(zones)\n                + ".</span></div>"\n            )\n'))
+APPROVED.setdefault('dashboard.js', []).append(("t674u-allclear",
+    '      box.innerHTML = (a && a.status === "ok"\n        ? \'<div class="al-item"><span class="al-dot"></span><span class="al-ev">No NWS marine or coastal alerts</span><span class="al-meta">None right now for \' + esc((a.zones || []).join(", ")) + ". River and inland county products are not checked here.</span></div>"\n        : \'<div class="al-item"><span class="al-dot"></span><span class="al-ev">Alerts unavailable</span><span class="al-meta">Could not check NWS alerts. See weather.gov before heading out.</span></div>\') +\n',
+    '      box.innerHTML = (a && a.status === "ok"\n        ? \'<div class="al-item"><span class="al-dot"></span><span class="al-ev">No NWS alerts right now</span><span class="al-meta">No watches, warnings, or advisories for \' + esc((a.zones || []).join(", ")) + ".</span></div>"\n        : \'<div class="al-item"><span class="al-dot"></span><span class="al-ev">Alerts unavailable</span><span class="al-meta">Could not check NWS alerts. See weather.gov before heading out.</span></div>\') +\n'))
+APPROVED.setdefault('sprint_home.py', []).append(("t674u-allclear",
+    '\ndef _alerts(a, fresh: bool = False) -> dict:\n    a = a or {}\n',
+    '\ndef _alerts(a) -> dict:\n    a = a or {}\n'))
+APPROVED.setdefault('sprint_home.py', []).append(("t674u-allclear",
+    '    if a.get("status") == "ok":\n        ev, scope = ((homepage_boot.ALLCLEAR_POINT_EV, homepage_boot.ALLCLEAR_POINT_SCOPE) if fresh\n                     else (homepage_boot.ALLCLEAR_COASTAL_EV, homepage_boot.ALLCLEAR_COASTAL_SCOPE))\n        return {"state": "clear", "items": [{"event": ev, "meta": scope}]}\n    return {"state": "unknown", "items": [{"event": ALERTS_OFF[0], "meta": ALERTS_OFF[1]}]}\n',
+    '    if a.get("status") == "ok":\n        return {"state": "clear", "items": [{"event": "No NWS alerts right now", "meta": ""}]}\n    return {"state": "unknown", "items": [{"event": ALERTS_OFF[0], "meta": ALERTS_OFF[1]}]}\n'))
+APPROVED.setdefault('sprint_home.py', []).append(("t674u-allclear",
+    '        "water": "fresh", "region": reg, "tiles": tiles, "more": more,\n        "alerts": _alerts(payload.get("alerts"), fresh=True), "alerts_raw": payload.get("alerts"), "forecast": forecast,\n        "updated": et_time(payload.get("generatedAt")), "ok": True,\n',
+    '        "water": "fresh", "region": reg, "tiles": tiles, "more": more,\n        "alerts": _alerts(payload.get("alerts")), "alerts_raw": payload.get("alerts"), "forecast": forecast,\n        "updated": et_time(payload.get("generatedAt")), "ok": True,\n'))

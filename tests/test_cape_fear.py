@@ -532,6 +532,12 @@ class HttpGate(unittest.TestCase):
         self.assertIn("function stageFloodMeta(s)", js)
         self.assertIn("noindex", h.get("x-robots-tag", ""))
         prod = subprocess.run(["git", "show", "426e3e2:lake.js"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+        # Ed t674u (public all-clear wording): production lake.js plus exactly this one string change.
+        old_clear = ('<span class="al-ev">No NWS alerts right now</span><span class="al-meta">No watches, warnings, or advisories at \' + esc(loc) + ".</span></div>"')
+        new_clear = ('<span class="al-ev">No NWS alerts at this point</span><span class="al-meta">None right now at \' + esc(loc) + ". '
+                     'River gauges and counties elsewhere, including upstream, are not checked here.</span></div>"')
+        self.assertEqual(prod.count(old_clear), 1)
+        prod = prod.replace(old_clear, new_clear)
         st, pub, _ = self._get("/lake.js")
         self.assertEqual((st, pub), (200, prod))
         self.assertEqual((ROOT / "lake.js").read_text(), prod)

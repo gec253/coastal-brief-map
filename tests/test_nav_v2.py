@@ -348,6 +348,11 @@ class Budget(unittest.TestCase):
             "compass_rose.py",
             "tests/test_compass_rose_1202.py",
             "docs/COMPASS_ROSE_1202.md",
+            # Ed t674u (Dec 2, 2026): exactly these two new files, plus brief_format.py (the one edited file not yet named), for the separate
+            # public all-clear wording release (the other files it edits are already named above). Public activation needs Ed's separate approval.
+            "tests/test_public_allclear_wording.py",
+            "docs/PUBLIC_ALLCLEAR_WORDING.md",
+            "brief_format.py",   # only the Falls Lake clear line ("No NWS alerts at the dam point. ...")
         }
         self.assertLessEqual(changed, authorized, changed - authorized)
 

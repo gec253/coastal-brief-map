@@ -394,7 +394,7 @@ class CaptainsTakeMissingInformation(unittest.TestCase):
 
     def test_feed_clear_with_trends_keeps_the_existing_sentence(self):
         b, take, out = self.salt("clear", True)
-        self.assertEqual(take, ["No advisories and no big overnight changes in the readings."])
+        self.assertEqual(take, ["No NWS marine advisories and no big overnight changes in the readings."])   # Ed t674u
 
     def test_feed_clear_without_trends_says_trends_missing(self):
         b, take, out = self.salt("clear", False)
@@ -477,7 +477,7 @@ class AdvisoryStructuredStates(unittest.TestCase):
         b, take, out, cls, body, desc = self.check("salt", "clear")
         self.assertEqual(cls, "mb-adv is-clear")
         self.assertIn("No NWS marine advisories for this area.", body)
-        self.assertEqual(take, ["No advisories and no big overnight changes in the readings."])
+        self.assertEqual(take, ["No NWS marine advisories and no big overnight changes in the readings."])   # Ed t674u: names what was checked
         self.assertNotIn("not available", desc)
         self.assertNotIn("Warning", desc)
 
@@ -504,7 +504,7 @@ class AdvisoryStructuredStates(unittest.TestCase):
     def test_fresh_clear(self):
         b, take, out, cls, body, desc = self.check("fresh", "clear")
         self.assertEqual(cls, "mb-adv is-clear")
-        self.assertIn("No NWS alerts at the dam.", body)
+        self.assertIn("No NWS alerts at the dam point. River gauges and counties elsewhere are not checked.", body)   # Ed t674u
         self.assertEqual(take, ["Lake and river readings are close to normal for the date."])
         self.assertNotIn("not available", desc)
 
@@ -587,7 +587,7 @@ class ShareDescriptionAdvisoryFirst(unittest.TestCase):
         self.assertNotIn("not available", d)
         self.assertNotIn("CURRENT", d)
         b, take, out = self.fresh("clear", True)
-        self.before_readings(self.desc(out), "No NWS alerts at issue.", "Lake level")
+        self.before_readings(self.desc(out), "No NWS alerts at this point at issue. River gauges elsewhere not checked.", "Lake level")   # Ed t674u
 
     def test_unavailable(self):
         b, take, out = self.salt("unknown", True)

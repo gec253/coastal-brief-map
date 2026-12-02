@@ -265,9 +265,27 @@ class ApplyHelpers(unittest.TestCase):
         self.assertEqual(before, after)
 
 
+T674U_BRIEF_HUNKS = (
+    ('TAKE_CLEAR_STEADY = "No advisories and no big overnight changes in the readings."\n',
+     'TAKE_CLEAR_STEADY = "No NWS marine advisories and no big overnight changes in the readings."\n'),
+    ('        return "No NWS marine advisories at issue." if what == "advisories" else "No NWS alerts at issue."\n',
+     '        if what == "advisories":\n            return "No NWS marine advisories at issue."\n        # Only briefs generated with the scoped line get the scoped sentence; a stored older brief keeps its old\n        # share text, so archived pages stay byte-identical.\n        if (adv.get("text") or "").startswith("No NWS alerts at the dam point."):\n            return "No NWS alerts at this point at issue. River gauges elsewhere not checked."\n        return "No NWS alerts at issue."\n'),
+    ('        body = \'<p class="mb-now-clear">No NWS watches, warnings or advisories for this area right now.</p>\'\n',
+     '        if (b.get("waterType") or "") == "freshwater":\n            body = (\'<p class="mb-now-clear">No NWS alerts at this point right now. \'\n                    \'River gauges and counties elsewhere, including upstream, are not checked here.</p>\')\n        else:\n            body = (\'<p class="mb-now-clear">No NWS marine or coastal alerts for this area right now. \'\n                    \'River and inland county products are not checked here.</p>\')\n'),
+)
+
+
 class ProtectedSources(unittest.TestCase):
     def test_protected_sources_match_production_baseline(self):
         for rel in PROTECTED:
+            # Ed t674u (public all-clear wording): production brief.py plus exactly these approved hunks, nothing else.
+            if rel == "brief.py":
+                expect = subprocess.run(["git", "show", "%s:%s" % (BASE, rel)], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+                for before, after in T674U_BRIEF_HUNKS:
+                    self.assertEqual(expect.count(before), 1, before[:60])
+                    expect = expect.replace(before, after, 1)
+                self.assertEqual((ROOT / rel).read_text(), expect, rel)
+                continue
             out = subprocess.run(
                 ["git", "diff", "--name-only", BASE, "--", rel],
                 cwd=ROOT, capture_output=True, text=True, check=True,

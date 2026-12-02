@@ -697,7 +697,13 @@ class ServerFetchAndGuards(unittest.TestCase):
             payload = strip_offset(fixture[rid])
             a, b = render(pinned, rid, payload), render(current, rid, payload)
             for el in a:
-                self.assertEqual(a[el].get("html"), b[el].get("html"), (rid, el))
+                a_html = a[el].get("html")
+                if el == "fw-alert" and a_html:
+                    # Ed t674u (public all-clear wording): the one approved change is the Clear text of fw-alert.
+                    a_html = a_html.replace(
+                        '<span class="al-ev">No NWS alerts right now</span><span class="al-meta">No watches, warnings, or advisories at the dam.</span>',
+                        '<span class="al-ev">No NWS alerts at this point</span><span class="al-meta">None right now at the dam. River gauges and counties elsewhere, including upstream, are not checked here.</span>')
+                self.assertEqual(a_html, b[el].get("html"), (rid, el))
 
 
 if __name__ == "__main__":
