@@ -196,7 +196,7 @@ def _items_from_body(body, now: datetime) -> tuple[bool, list]:
         p = extra.get(r["id"]) or {}
         fam = family_of(r["event"], r["ugc"], r.get("vtec") or [])
         it = {
-            "id": r["id"], "event": r["event"], "family": fam, "kind": brief_format.hazard_kind(r["event"]),
+            "id": r["id"], "link": item_link(p.get("@id") or r["id"]), "event": r["event"], "family": fam, "kind": brief_format.hazard_kind(r["event"]),
             "office": r.get("sender") or "NWS", "where": where_line(p.get("description"), r.get("areaDesc")),
             "area": r.get("areaDesc") or "", "ugc": r["ugc"],
             "issued": et_stamp(r.get("sent")), "expires": et_stamp(r.get("ends") or r.get("expires")),
@@ -310,6 +310,17 @@ def item_meta(it: dict) -> str:
     return " · ".join([lead] + bits)
 
 
+def item_link(ident) -> str:
+    """The product's own NWS link: its @id (https://api.weather.gov/alerts/<id>) when that is what NWS sent, else built
+    from the alert id. Anything that is not an api.weather.gov alert URL falls back to the NWS alerts map."""
+    v = str(ident or "")
+    if v.startswith("https://api.weather.gov/alerts/"):
+        return v
+    if re.fullmatch(r"urn:oid:[0-9.]+", v):
+        return "https://api.weather.gov/alerts/" + v
+    return "https://alerts.weather.gov/"
+
+
 def item_area(it: dict) -> str:
     area = re.sub(r"\s*;\s*", ", ", it.get("area") or "")
     return "%s · %s%s" % (it["office"], it["where"], (" · NWS area: %s" % area) if area else "")
@@ -318,7 +329,7 @@ def item_area(it: dict) -> str:
 def partial_note(res: dict) -> str:
     if not res.get("failed"):
         return ""
-    return "Could not check: %s. Check weather.gov for anything not shown." % "; ".join(res["failed"])
+    return ("Coverage incomplete: could not read %s. Other products may be in effect; check weather.gov." % "; ".join(res["failed"]))
 
 
 # ---------------------------------------------------------------- Signature Helm (preview only)
@@ -342,13 +353,17 @@ def helm_block(res: dict | None) -> str:
     out = signature_helm.hazards_html(a, None)
     note = partial_note(res)
     scope = "Scope: %s" % ("; ".join(res["checked"]) or "none")
-    extra = '<p class="rv-scope" style="font-size:12px;opacity:.9">%s%s</p>' % (_e(scope), (" · " + _e(note)) if note else "")
-    out = out.replace('<a class="haz-link"', extra + '<a class="haz-link"', 1) if False else out
-    # keep the flex row intact: add the scope line inside .haz-rows, before it closes
+    srcs = "".join('<a class="rv-src" href="%s" rel="noopener" target="_blank">NWS alert text: %s (%s)</a> ' % (
+        _e(i["link"]), _e(i["event"]), _e(FAMILY_LABEL[i["family"]])) for i in res["items"])
+    extra = ('<p class="rv-src-row">%s</p>' % srcs
+             + ('<p class="rv-incomplete" role="alert"><b>%s</b></p>' % _e(note) if note else "")
+             + '<p class="rv-scope">%s</p>' % _e(scope))
+    # keep the flex row intact: add the lines inside .haz-rows, before it closes
     i = out.rfind('</div><a class="haz-link"')
     if i > 0:
         out = out[:i] + extra + out[i:]
-    return out.replace('id="hazards"', 'id="hazards" data-river-scope="active"', 1)
+    cov = "incomplete" if res["failed"] else "full"
+    return out.replace('id="hazards"', 'id="hazards" data-river-scope="active" data-coverage="%s"' % cov, 1)
 
 
 def apply_helm(data: bytes, rid: str | None, fetch=None) -> bytes:
@@ -445,12 +460,12 @@ def brief_section(res: dict | None) -> str:
     for i in res["items"]:
         lis.append('<li class="mb-now-row k-%s p-%s"><span class="mb-now-l1"><span class="mb-now-tag">%s</span> '
                    '<span class="mb-hz-kind">%s</span> <span class="mb-now-ev">%s</span></span><span class="mb-now-when">%s</span>'
-                   '<span class="mb-now-area">%s</span><span class="mb-now-upd">%s · issued %s</span></li>'
+                   '<span class="mb-now-area">%s</span><span class="mb-now-upd">%s · issued %s · <a href="%s" target="_blank" rel="noopener">NWS alert text</a></span></li>'
                    % (_e(i["kind"]), _e(i["phase"].replace("_", "-")), _e(FAMILY_LABEL[i["family"]].upper()),
-                      _e(i["kind"].capitalize()), _e(i["event"]), _e(item_meta(i)), _e(i["where"]), _e(i["office"]), _e(i["issued"])))
+                      _e(i["kind"].capitalize()), _e(i["event"]), _e(item_meta(i)), _e(i["where"]), _e(i["office"]), _e(i["issued"]), _e(i["link"])))
     warn = ('<p class="mb-now-warn">%s</p>' % _e(partial_note(res))) if res["failed"] else ""
-    return ('<section class="mb-now" id="mb-river" aria-labelledby="mb-river-h">%s<ul class="mb-now-list">%s</ul>%s%s</section>'
-            % (head, "".join(lis), warn, src))
+    return ('<section class="mb-now" id="mb-river" aria-labelledby="mb-river-h" data-coverage="%s">%s%s<ul class="mb-now-list">%s</ul>%s</section>'
+            % ("incomplete" if res["failed"] else "full", head, warn, "".join(lis), src))
 
 
 def share_prefix(res: dict | None) -> str:
@@ -462,7 +477,7 @@ def share_prefix(res: dict | None) -> str:
         n = "%s (%s)" % (i["event"], FAMILY_LABEL[i["family"]])
         if n not in names:
             names.append(n)
-    return "NWS now: %s." % "; ".join(names)
+    return "NWS now: %s.%s" % ("; ".join(names), " Coverage incomplete." if res.get("failed") else "")
 
 
 _META = re.compile(r'(<meta (?:name="description"|property="og:description"|name="twitter:description") content=")([^"]*)(")')

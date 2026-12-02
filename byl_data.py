@@ -250,7 +250,7 @@ def nws_alerts_river(site, rec, f=FETCH):
         return _unav("alerts", "Weather alerts", river_alerts.unavailable_detail(res), "NWS")
     out = [{"event": i["event"], "headline": i["where"], "severity": None, "ends": i["ends_iso"], "sender": i["office"], "id": i["id"],
             "family": river_alerts.FAMILY_LABEL[i["family"]], "office": i["office"], "issued": i["issued"], "expires": i["expires"],
-            "where": i["where"], "phase": i["phase"]} for i in res["items"]]
+            "where": i["where"], "phase": i["phase"], "link": i["link"]} for i in res["items"]]
     t = river_alerts.byl_scope_texts(res)
     note = t.get("note") or river_alerts.partial_note(res)
     return _card("alerts", "Weather alerts", "fcst" if out else "obs", "NWS active alerts for this point and county", "checked " + res["checkedAt"],

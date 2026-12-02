@@ -283,6 +283,7 @@ def card_html(c):
     head = f'<div class="top"><span class="lbl">{E(c["label"])}</span>{tag(k)}{wq}</div>'
     if key == "alerts":
         river_note = f'<p class="note">{E(c["note"])}</p>' if c.get("river") and c.get("note") else ""
+        river_vis = f'<p class="note" role="alert"><b>{E(c["note"])}</b></p>' if c.get("river") and c.get("note") and c["alerts"] else ""
         if not c["alerts"]:
             if not c.get("river"):
                 # Public wording (Ed t674u, preserved byte-for-byte): names what was and was not checked.
@@ -295,10 +296,11 @@ def card_html(c):
                     f'<a class="lk2" href="{E(c.get("link") or "https://www.weather.gov/")}" rel="noopener">NWS forecast and hazards for this spot{ic("ext")}</a></div></section>')
         names = ", ".join(dict.fromkeys((f'{a["event"]} ({a["family"]})' if a.get("family") else a["event"]) for a in c["alerts"]))
         items = "".join((f'<li><b>{E(a["event"])}</b> ({E(a["family"])}) · {E(a["office"])} · {E(a["where"])}'
-                         f'{" · Issued " + E(a["issued"]) if a.get("issued") else ""}{" · Expires " + E(a["expires"]) if a.get("expires") else ""}</li>')
+                         f'{" · Issued " + E(a["issued"]) if a.get("issued") else ""}{" · Expires " + E(a["expires"]) if a.get("expires") else ""}'
+                         f'{" · <a href=" + chr(34) + E(a["link"]) + chr(34) + " rel=noopener>NWS alert text</a>" if a.get("link") else ""}</li>')
                         if a.get("family") else f'<li><b>{E(a["event"])}</b>: {E(a["headline"])}</li>' for a in c["alerts"])
         return (f'<section class="card adv {_slot(key)}" data-card="alerts" role="alert"><div class="ico">{ic("alert")}</div><div class="advb"><div class="eyebrow">Official notice · NWS · {E(c["when"])}</div>'
-                f'<h3 class="clamp2">{E(names)}</h3><div class="advrow"><details><summary>Details</summary><ul>{items}</ul>{river_note}{src(c["source"], c["when"])}</details>'
+                f'<h3 class="clamp2">{E(names)}</h3>{river_vis}<div class="advrow"><details><summary>Details</summary><ul>{items}</ul>{river_note if not river_vis else ""}{src(c["source"], c["when"])}</details>'
                 f'<a class="lk2" href="{E(c.get("link") or "https://www.weather.gov/")}" rel="noopener">Full NWS text{ic("ext")}</a></div></div></section>')
     body = ""
     if key == "forecast":
