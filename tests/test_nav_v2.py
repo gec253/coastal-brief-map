@@ -330,6 +330,13 @@ class Budget(unittest.TestCase):
             "folio_entry.py",
             "ramp_finder.py",
             "tests/test_cape_fear.py",
+            # Ed t667u (Dec 2, 2026) Decision E: exactly these five Auto-theme files, named one by one
+            # (byl_page.py is already listed above). Preview-only until Ed authorizes public behaviour.
+            "theme_toggle.py",
+            "ramp_map.py",
+            "preview/ramp-finder/map/map.js",
+            "tests/test_auto_theme_1202.py",
+            "docs/AUTO_THEME_1202.md",
         }
         self.assertLessEqual(changed, authorized, changed - authorized)
 
