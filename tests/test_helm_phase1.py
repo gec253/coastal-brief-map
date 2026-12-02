@@ -1533,7 +1533,7 @@ class RefineT661uSeasVariants(unittest.TestCase):
         for v in helm_phase1.RF_SEAS_VARIANTS:
             h = helm_phase1.rf_seas_variant(p, v)
             for s in ("4.3", "0.3", "5 s dominant · from ENE", "10.5 s · from ESE", "41159", "4:56 AM ET",
-                      "Split from the wave spectrum", "Combined wave height", "Observed"):
+                      "split from the wave spectrum", "combined wave height", "Observed"):
                 self.assertIn(s, h, (v, s))
             self.assertEqual(h.count('id="swell-in-seas"'), 1, v)
 
@@ -1593,8 +1593,8 @@ class RefineT661uSummerReview(unittest.TestCase):
 
     def test_option_a_folds_the_wave_height_label_and_a_sans_footnote(self):
         h = helm_phase1.rf_seas_variant(helm_phase1.rf_parse_seas(_rf_article(4.3, 0.3)), "a")
-        self.assertIn("Seas · Combined wave height", h)
-        self.assertIn("Swell. Split from the wave spectrum · 4:56 AM ET", h)
+        self.assertIn("Seas · combined wave height", h)
+        self.assertIn("Swell split from the wave spectrum · 4:56 AM ET", h)
         self.assertIn('class="rf-fn"', h)
         self.assertNotIn('class="note"', h)   # no italic serif data note
         self.assertIn("Onslow Bay Outer (CDIP 217) · 41159 · 37 mi SSW · 4:56 AM ET", h)
@@ -1608,10 +1608,11 @@ class RefineT661uSummerReview(unittest.TestCase):
         self.assertIn("stroke:var(--brass)", css)
         self.assertIn("@container (max-width:300px)", css)   # B is the narrow-container fallback
         self.assertIn("font:400 12.5px", css)
+        self.assertIn("paint-order:stroke", css)
 
     def test_refine_css_heading_photo_gap_and_footer_tap_target(self):
         css = helm_phase1.RF_REFINE_CSS
         self.assertIn(".chapter.coast .chap{margin-bottom:20px}", css)
-        self.assertIn("footer.ft p.ft-fb{margin:0 0 24px}", css)
+        self.assertIn("footer.ft p.ft-fb{margin:0 0 12px}", css)
         self.assertIn("min-height:44px", css)
         self.assertIn("font-size:12.5px", css)
