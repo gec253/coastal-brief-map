@@ -326,7 +326,7 @@ and `tests/test_signature_helm_preview.py` for the phrase and chip).
 
 Option A is the chosen Seas & Swell treatment. Option B stays as the numerals-only alternative and is also the automatic fallback when the seas card is narrower than 300 px (the 88 px gauge is hidden). Option C remains behind `?seas=c` and is not recommended.
 
-On option A, the period and direction sit on their own line under the numeral, and the gauge column is fixed at 88 px so the detail line does not wrap at 390 px. At 1024 px and up the gauge grows with the card height; the 0–10 ft scale is unchanged (a 0.3 ft swell bar is not inflated). The seas label is "Seas · Combined wave height". The spectrum line is one sans footnote, "Swell. Split from the wave spectrum · &lt;time ET&gt;", with the real timestamp. Source, buoy and distance stay on their own line.
+On option A, the period and direction sit on their own line under the numeral, and the gauge column is fixed at 88 px so the detail line does not wrap at 390 px. At 1024 px and up the seas card uses align-self:start so it no longer stretches to the row and leaves a large empty lower area. The 0–10 ft scale is unchanged (a 0.3 ft swell bar is not inflated). The seas label is "Seas · Combined wave height". The spectrum line is one sans footnote, "Swell. Split from the wave spectrum · &lt;time ET&gt;", with the real timestamp. Source, buoy and distance stay on their own line.
 
 In the light theme, gauge ticks and the base line use the darker brass (`--brass-ink`) so the lines meet 3:1 and the tick numerals meet 4.5:1. Dark theme keeps the current brass. Source and time text is 12.5 px, muted, 4.5:1, only on this query-gated preview path.
 
