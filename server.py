@@ -3369,6 +3369,47 @@ _LAKE_ALERT_JS = """<script>
 
 _LAKE_REGIONS = {b"falls-lake", b"jordan-lake", b"neuse-river", b"cape-fear-river"}
 
+# ---- Ed t667u (Dec 2, 2026): Cape Fear River /lake preview, isolated from the public freshwater pages ----
+# Public /lake.js and /styles.css stay byte-identical to production (426e3e2). The gated Cape Fear page
+# (region=cape-fear-river, preview cookie required) loads /lake.js?region=cape-fear-river, which the server
+# builds from the production lake.js plus the Ed t655u Huske datum split (two exact substitutions below; the
+# public Falls/Jordan/Neuse output is identical either way, see tests/test_alert_display_1126.py), and carries
+# the Ed t661u/t667u gap fix as an inline style scoped to html[data-region="cape-fear-river"].
+_CAPE_FEAR_LAKE_JS_SUBS = (
+    ('  function gaugeCard(s) {\n    const fl = floodOf(s);\n',
+     '  // When nwpsMinusUsgsFt is set (Huske Lock, official 32.09 ft), USGS gage height\n  // and NWS/AHPS flood stages are different datums. AHPS stage minus the offset\n  // equals USGS; flood comparisons always use the AHPS equivalent vs AHPS stages.\n  function stageFloodMeta(s) {\n    const fl = floodOf(s);\n    const off = s.nwpsMinusUsgsFt;\n    const split = isNum(off) && off !== 0 && s.stageFt && isNum(s.stageFt.value);\n    const whenTxt = s.stageFt ? " · " + esc(when(s.stageFt.time)) : "";\n    if (split) {\n      const usgs = s.stageFt.value;\n      const ahps = usgs + off;\n      const flood = isNum(fl.minor) ? " · flood stage " + fl.minor + " ft AHPS" : "";\n      return \'<p class="fw-meta">Stage \' + usgs.toFixed(2) + " ft USGS · " + ahps.toFixed(2) + " ft AHPS" + flood + whenTxt + "</p>" +\n        \'<p class="fw-note">USGS gage height and NWS/AHPS flood stages use different datums. Official conversion: subtract \' + off.toFixed(2) + " ft from AHPS levels to match USGS" + (s.usgs ? " " + esc(s.usgs) : "") + ". Flood comparisons use the AHPS scale.</p>";\n    }\n    if (!(s.stageOnly || (!s.flowCfs && s.stageFt))) {\n      return \'<p class="fw-meta">Stage \' + (s.stageFt ? s.stageFt.value.toFixed(2) + " ft" : "—") + (isNum(fl.minor) ? " · flood stage " + fl.minor + " ft" : "") + whenTxt + "</p>";\n    }\n    return \'<p class="fw-meta">\' + (isNum(fl.minor) ? "Flood stage " + fl.minor + " ft" : "Stage only") + whenTxt + "</p>";\n  }\n  function gaugeCard(s) {\n'),
+    ('    if (!(s.stageOnly || (!s.flowCfs && s.stageFt))) {\n      h += \'<p class="fw-meta">Stage \' + (s.stageFt ? s.stageFt.value.toFixed(2) + " ft" : "—") + (isNum(fl.minor) ? " · flood stage " + fl.minor + " ft" : "") + (s.stageFt ? " · " + esc(when(s.stageFt.time)) : "") + "</p>";\n    } else {\n      h += \'<p class="fw-meta">\' + (isNum(fl.minor) ? "Flood stage " + fl.minor + " ft" : "Stage only") + (s.stageFt ? " · " + esc(when(s.stageFt.time)) : "") + "</p>";\n    }\n',
+     '    h += stageFloodMeta(s);\n'),
+)
+
+
+def _cape_fear_lake_js() -> bytes:
+    src = (ROOT / "lake.js").read_text(encoding="utf-8")
+    for old, new in _CAPE_FEAR_LAKE_JS_SUBS:
+        if src.count(old) != 1:
+            raise RuntimeError("Cape Fear lake.js patch anchor not found")
+        src = src.replace(old, new, 1)
+    return src.encode("utf-8")
+
+
+# The reserved first-paint heights exist only so arriving readings do not push the page. Once a Cape Fear gauge
+# card has its readings (lake.js removes .is-loading) the reservation is released, so the shorter Cape Fear card
+# set never leaves dead air before the NWS forecast. 32 px before the forecast heading on mobile; USGS/NWPS card
+# links navy (light) / Carolina blue (dark), underline kept. Cape Fear only: Falls, Jordan and Neuse are untouched.
+_CAPE_FEAR_LAKE_CSS = (
+    b'<style id="cf-lake-preview">\n'
+    b'html[data-page="lake"][data-region="cape-fear-river"] #fw-river-sec:has(.fw-g:not(.is-loading)),\n'
+    b'html[data-page="lake"][data-region="cape-fear-river"] #fw-inflows-sec:has(.fw-g:not(.is-loading)) { min-height: 0; }\n'
+    b'html[data-page="lake"][data-region="cape-fear-river"] #fw-river .fw-g:not(.is-loading),\n'
+    b'html[data-page="lake"][data-region="cape-fear-river"] #fw-inflows .fw-g:not(.is-loading) { min-height: 0; }\n'
+    b'@media (max-width: 767px) {\n'
+    b'  html[data-page="lake"][data-region="cape-fear-river"] #fw-fc-h { margin-top: 32px; }\n'
+    b'}\n'
+    b'html[data-page="lake"][data-region="cape-fear-river"] .fw-g .fw-meta a { color: #0B2A3D; text-decoration: underline; }\n'
+    b'html[data-theme="dark"][data-page="lake"][data-region="cape-fear-river"] .fw-g .fw-meta a { color: #8CC9EA; text-decoration: underline; }\n'
+    b'</style>\n'
+)
+
 
 def _brief_nav_for(data: bytes, rid: str | None) -> bytes:
     """Server-render the header Morning Brief href for the page's region (brief-link.js keeps it in
@@ -3412,6 +3453,10 @@ def _paint_public_lake(data: bytes, region: str = "falls-lake") -> bytes:
             b'<a href="/lake?region=neuse-river">Neuse River</a>\n            ' + chip,
             1,
         )
+        # Ed t667u: preview-only script and gap-fix style (public lake.js and styles.css unchanged).
+        data = data.replace(b'<script src="/lake.js" defer></script>',
+                            b'<script src="/lake.js?region=cape-fear-river" defer></script>', 1)
+        data = data.replace(b"</head>", _CAPE_FEAR_LAKE_CSS + b"</head>", 1)
         badge = (
             b'<p class="fw-meta" style="margin:8px 0 0"><span class="badge">Private preview</span> '
             b'Cookie-gated. Not on the public site, sitemap, or Morning Brief schedule.</p>\n        '
@@ -4276,6 +4321,9 @@ class Handler(SimpleHTTPRequestHandler):
                     )
                 return self._send_private(ROOT / "lake.html", "text/html; charset=utf-8", data, robots=robots)
             if parsed.path == "/lake.js":
+                if preview_fw:   # gated above: Cape Fear preview script only (Ed t667u)
+                    return self._send_private(None, "text/javascript; charset=utf-8", _cape_fear_lake_js(), robots=robots,
+                                              extra=[("Vary", "Cookie")])
                 return self._send_private(ROOT / "lake.js", "text/javascript; charset=utf-8", robots=robots)
             if parsed.path == "/fresh-home.js":
                 return self._send_private(ROOT / "fresh-home.js", "text/javascript; charset=utf-8", robots=robots)
