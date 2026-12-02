@@ -21,6 +21,7 @@ the saved choice. paint() now runs once, server-side, on every public HTML respo
 """
 from __future__ import annotations
 
+import contextvars
 import re
 
 STORE = "coastalBrief.theme"
@@ -114,10 +115,38 @@ def rewrite_css(css: str) -> str:
 
 
 PREF_ATTR = "data-theme-pref"
+# Ed t667u: True only while serving a request that holds the valid preview cookie (set by server.py per request).
+LIVE: contextvars.ContextVar = contextvars.ContextVar("cb_theme_live", default=False)
 MARK = b"data-cb-theme"
 
-# Head boot: runs before <body> exists. Kept dependency-free and small (about 2.5 KB).
+# Public boot: byte-identical to production 426e3e2 (Ed t667u Decision E: public behaviour unchanged until Ed
+# authorizes it). Only a request with the valid preview cookie gets BOOT_LIVE below.
+# Head boot: runs before <body> exists. Kept dependency-free and small (about 1.6 KB).
 BOOT = ("<script data-cb-theme>(function(){var d=document.documentElement,K=%r,p='auto',L=[],"
+        "q=/[?&]theme=(light|dark)\\b/.exec(location.search);q=q&&q[1];"
+        "function rd(){var s=null;try{s=localStorage.getItem(K);if(s!==null&&s!=='light'&&s!=='dark'){localStorage.removeItem(K);s=null}}catch(e){}return s||'auto'}"
+        "p=rd();var mm=window.matchMedia&&window.matchMedia.bind(window),sys=mm?mm('(prefers-color-scheme: dark)'):null;"
+        "function want(){return q||(p==='auto'?(sys&&sys.matches?'dark':'light'):p)}"
+        "function dark(){return d.getAttribute('data-theme')==='dark'}"
+        "function set(){d.setAttribute('data-theme',want());d.setAttribute(%r,p)}set();"
+        "var mq={get matches(){return dark()},media:'(prefers-color-scheme: dark)',onchange:null,"
+        "addEventListener:function(t,f){if(t==='change')L.push(f)},removeEventListener:function(t,f){L=L.filter(function(x){return x!==f})},"
+        "addListener:function(f){L.push(f)},removeListener:function(f){L=L.filter(function(x){return x!==f})},dispatchEvent:function(){return true}};"
+        "function fire(ch){var e={matches:dark(),media:mq.media};if(ch){L.slice().forEach(function(f){try{f(e)}catch(x){}});if(mq.onchange)try{mq.onchange(e)}catch(x){}}"
+        "try{window.dispatchEvent(new CustomEvent('cb:theme',{detail:{theme:d.getAttribute('data-theme'),pref:p}}))}catch(x){}}"
+        "function go(np,save){if(save){q=null;try{if(np==='auto')localStorage.removeItem(K);else localStorage.setItem(K,np)}catch(e){}}"
+        "p=np==='light'||np==='dark'?np:'auto';var was=d.getAttribute('data-theme');set();fire(d.getAttribute('data-theme')!==was)}"
+        "if(sys){var h=function(){if(p==='auto')go('auto',false)};if(sys.addEventListener)sys.addEventListener('change',h);else if(sys.addListener)sys.addListener(h)}"
+        "window.addEventListener('storage',function(e){if(e.key===K||e.key===null)go(rd(),false)});"
+        "window.addEventListener('pageshow',function(e){if(e.persisted)go(rd(),false)});"
+        "if(mm)window.matchMedia=function(s){return /prefers-color-scheme:\\s*dark/.test(String(s))?mq:mm(s)};"
+        "window.__cbTheme={key:K,dark:dark,fire:function(){fire(true)},pref:function(){return p},set:function(v){go(v,true)}};})();</script>"
+        ) % (STORE, PREF_ATTR)
+
+# Ed t667u: the live-follow boot is PREVIEW ONLY. It is served only when the request carries the valid
+# preview cookie (server.py sets LIVE per request). No 2 s poll: the media-query change event, plus a re-check on
+# pageshow, visibilitychange (tab visible), focus and resize, covers every case measured (docs/AUTO_THEME_1202.md).
+BOOT_LIVE = ("<script data-cb-theme>(function(){var d=document.documentElement,K=%r,p='auto',L=[],"
         "q=/[?&]theme=(light|dark)\\b/.exec(location.search);q=q&&q[1];"
         "function rd(){var s=null;try{s=localStorage.getItem(K);if(s!==null&&s!=='light'&&s!=='dark'){localStorage.removeItem(K);s=null}}catch(e){}return s||'auto'}"
         "p=rd();var mm=window.matchMedia&&window.matchMedia.bind(window),sys=mm?mm('(prefers-color-scheme: dark)'):null;"
@@ -135,15 +164,15 @@ BOOT = ("<script data-cb-theme>(function(){var d=document.documentElement,K=%r,p
         "if(sys){var h=function(){if(p==='auto')go('auto',false)};if(sys.addEventListener)sys.addEventListener('change',h);else if(sys.addListener)sys.addListener(h)}"
         "window.addEventListener('storage',function(e){if(e.key===K||e.key===null)go(rd(),false)});"
         "window.addEventListener('pageshow',function(e){if(e.persisted)go(rd(),false);else chk()});"
-        # Safety net: Auto re-reads the device when the page wakes, regains focus or is resized, and every 2 s
-        # while it is open, in case a change event was missed (Safari suspends background tabs). Light and Dark never poll.
+        # Safety net: Auto re-reads the device when the page wakes, regains focus or is resized, in case a change
+        # event was missed while Safari had the tab suspended. Light and Dark never re-check. No timer.
         "function chk(){if(p==='auto'&&!q&&want()!==d.getAttribute('data-theme'))go('auto',false)}"
         "if(document.addEventListener)document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});"
         "window.addEventListener('focus',chk);window.addEventListener('resize',chk);"
-        "window.addEventListener('load',function(){if(window.setInterval)window.setInterval(chk,2000)});"
         "if(mm)window.matchMedia=function(s){return /prefers-color-scheme:\\s*dark/.test(String(s))?mq:mm(s)};"
-        "window.__cbTheme={key:K,dark:dark,fire:function(){fire(true)},pref:function(){return pf()},check:chk,set:function(v){go(v,true)}};})();</script>"
+        "window.__cbTheme={key:K,dark:dark,fire:function(){fire(true)},pref:function(){return pf()},check:chk,set:function(v){go(v,true)}};})();/*cb-theme-live*/</script>"
         ) % (STORE, PREF_ATTR)
+LIVE_MARK = "/*cb-theme-live*/"   # in the preview boot only; never in a public response
 
 _OPTS = (("light", "Light", '<circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.7M8 12.8v1.7M1.5 8h1.7M12.8 8h1.7M3.4 3.4l1.2 1.2M11.4 11.4l1.2 1.2M3.4 12.6l1.2-1.2M11.4 4.6l1.2-1.2"/>'),
          ("dark", "Dark", '<path d="M13.2 10.1A5.6 5.6 0 0 1 5.9 2.8a5.6 5.6 0 1 0 7.3 7.3z"/>'),
@@ -307,6 +336,11 @@ def _place_control(data: bytes) -> bytes:
     raise RuntimeError("theme: no place for the control")
 
 
+def boot() -> str:
+    """The head boot for this request: production BOOT, or BOOT_LIVE for a preview-cookie browser."""
+    return BOOT_LIVE if LIVE.get() else BOOT
+
+
 def paint(data: bytes) -> bytes:
     """Add the shared theme system to one HTML page. Idempotent. Raises if the page has no head,
     body or masthead to hold the control (callers serve the page unchanged)."""
@@ -318,7 +352,7 @@ def paint(data: bytes) -> bytes:
     data = _rewrite_styles(data)
     data = _place_control(data)
     m = _HEAD.search(data)
-    data = data[:m.end()] + b"\n" + BOOT.encode("utf-8") + CSS.encode("utf-8") + data[m.end():]
+    data = data[:m.end()] + b"\n" + boot().encode("utf-8") + CSS.encode("utf-8") + data[m.end():]
     k = data.rindex(b"</body>")
     return data[:k] + SCRIPT.encode("utf-8") + data[k:]
 

@@ -23,6 +23,40 @@ PRIVATE_BASE = "/preview/ramps-statewide/map"
 PUBLIC_BASE = "/ramps/map"
 SUFFIXES = ("", ".css", ".js", ".json", "/geo-lo.json", "/geo-hi.json")
 
+# Ed t667u Decision E: the Auto-theme repair is PREVIEW ONLY until Ed authorizes it. Public /ramps/map keeps the
+# production (426e3e2) head script and map.js byte for byte. The private map, or any request holding the valid
+# preview cookie (theme_toggle.LIVE, set per request by server.py), gets the live variant below.
+THEME_BOOT_PUBLIC = '<script>try{var q=/[?&]theme=(light|dark)\\b/.exec(location.search),t=q?q[1]:localStorage.getItem("coastalBrief.theme");if(t==="dark"||((!t||t==="auto")&&matchMedia("(prefers-color-scheme:dark)").matches))document.documentElement.classList.add("dark")}catch(e){}</script>'
+THEME_BOOT_LIVE = '<script>try{var q=/[?&]theme=(light|dark)\\b/.exec(location.search),t=q?q[1]:localStorage.getItem("coastalBrief.theme");if(t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme:dark)").matches))document.documentElement.classList.add("dark")}catch(e){}</script>'
+# map.js on disk is the production file. The live variant is two exact substitutions; each must match once.
+_MAP_LIVE_SUBS = (
+    ('try { var qt = /[?&]theme=(light|dark)\\b/.exec(location.search); PREF = qt ? qt[1] : (localStorage.getItem("coastalBrief.theme") || "auto"); } catch (e) {}\n',
+     'try { var qt = /[?&]theme=(light|dark)\\b/.exec(location.search), sv = localStorage.getItem("coastalBrief.theme"); PREF = qt ? qt[1] : (sv === "light" || sv === "dark" ? sv : "auto"); } catch (e) {}\n'),
+    ('(MQ.addEventListener ? MQ.addEventListener.bind(MQ, "change") : MQ.addListener.bind(MQ))(function () { if (PREF === "auto") applyTheme(); });\napplyTheme();\n',
+     '(MQ.addEventListener ? MQ.addEventListener.bind(MQ, "change") : MQ.addListener.bind(MQ))(function () { if (PREF === "auto") applyTheme(); });\napplyTheme();\n'
+     '/* Safety net (preview): a phone that changed appearance while the page slept, or whose change event was missed, is\n'
+     '   caught when the page is shown again, becomes visible or regains focus. Light and Dark never re-check. No timer. */\n'
+     'function resync() { if (PREF === "auto" && MQ.matches !== document.documentElement.classList.contains("dark")) applyTheme(); }\n'
+     'addEventListener("pageshow", resync); addEventListener("focus", resync);\n'
+     'document.addEventListener("visibilitychange", function () { if (!document.hidden) resync(); });\n'),
+)
+
+
+def _live(public: bool) -> bool:
+    import theme_toggle
+    return (not public) or bool(theme_toggle.LIVE.get())
+
+
+def map_js(live: bool) -> bytes:
+    src = JS_PATH.read_text(encoding="utf-8")
+    if not live:
+        return src.encode("utf-8")
+    for a, b in _MAP_LIVE_SUBS:
+        if src.count(a) != 1:
+            raise RuntimeError("ramp map: live theme patch anchor not found")
+        src = src.replace(a, b, 1)
+    return src.encode("utf-8")
+
 
 def render_html(*, public: bool = False) -> str:
     base = PUBLIC_BASE if public else PRIVATE_BASE
@@ -30,6 +64,7 @@ def render_html(*, public: bool = False) -> str:
     robots = ('<meta name="robots" content="index, follow">\n<meta name="description" content="Interactive map of 285 public boating access sites across North Carolina, from official sources only. Search, filter, and get directions. Not a live open/closed board.">\n') if public else '<meta name="robots" content="noindex, nofollow">\n'
     tag = "" if public else '<span class="tag">Private preview</span>'
     b = html.escape(base, quote=True)
+    theme_boot = THEME_BOOT_LIVE if _live(public) else THEME_BOOT_PUBLIC
     d = html.escape(directory, quote=True)
     search_js = ramp_search.JS.replace("</", "<\\/")
     return f"""<!doctype html>
@@ -41,7 +76,7 @@ def render_html(*, public: bool = False) -> str:
 <link rel="preload" href="/fonts/fraunces-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/vendor/leaflet/leaflet.css"><link rel="stylesheet" href="{b}.css">
-<script>try{{var q=/[?&]theme=(light|dark)\\b/.exec(location.search),t=q?q[1]:localStorage.getItem("coastalBrief.theme");if(t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme:dark)").matches))document.documentElement.classList.add("dark")}}catch(e){{}}</script>
+{theme_boot}
 </head><body data-base="{b}" data-directory="{d}">
 <a class="skip" href="#list">Skip to the ramp list</a>
 <header class="bar">
@@ -108,7 +143,7 @@ def resolve(suffix: str, *, public: bool = False):
     if suffix == ".css":
         return 200, "text/css; charset=utf-8", CSS_PATH.read_bytes()
     if suffix == ".js":
-        return 200, "text/javascript; charset=utf-8", JS_PATH.read_bytes()
+        return 200, "text/javascript; charset=utf-8", map_js(_live(public))
     if suffix in ("/geo-lo.json", "/geo-hi.json"):
         return 200, "application/json; charset=utf-8", (ASSET_DIR / suffix[1:]).read_bytes()
     if suffix == ".json":

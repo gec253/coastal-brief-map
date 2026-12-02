@@ -469,10 +469,14 @@ def directions(rec):
     return "https://www.google.com/maps/dir/?api=1&destination=" + quote(rec.get("ad") or rec.get("n")), "official address"
 
 
-# Head script: sets html.dark before first paint, then keeps Auto in step with the device. A saved Light/Dark
-# wins; anything else (nothing saved, a stale value) is Auto. Auto re-reads the device on the media-query change
-# event (addListener on older iOS Safari), when the tab wakes or regains focus, and every 2 s as a safety net.
-THEME_JS = ("(function(){var d=document.documentElement,K='coastalBrief.theme',m=null;"
+# Public Before You Launch keeps the production head script byte for byte (Ed t667u Decision E). The public
+# route is cache-backed and never reads the preview cookie, so it never serves THEME_JS_LIVE.
+THEME_JS = "try{var t=localStorage.getItem('coastalBrief.theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}"
+# Ed t667u: PREVIEW ONLY (the cookie-gated /preview/before-you-launch pages). Sets html.dark before first paint,
+# then keeps Auto in step with the device. A saved Light/Dark wins; anything else (nothing saved, a stale value)
+# is Auto. Auto re-reads the device on the media-query change event (addListener on older iOS Safari), on
+# pageshow, when the tab becomes visible or regains focus, and when another tab changes the choice. No timer.
+THEME_JS_LIVE = ("(function(){var d=document.documentElement,K='coastalBrief.theme',m=null;"
             "try{m=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)')}catch(e){}"
             "function pref(){try{var t=localStorage.getItem(K);return t==='light'||t==='dark'?t:'auto'}catch(e){return 'auto'}}"
             "function apply(){var p=pref(),k=p==='dark'||(p==='auto'&&!!(m&&m.matches));"
@@ -481,7 +485,7 @@ THEME_JS = ("(function(){var d=document.documentElement,K='coastalBrief.theme',m
             "try{if(m){if(m.addEventListener)m.addEventListener('change',apply);else if(m.addListener)m.addListener(apply)}"
             "window.addEventListener('pageshow',apply);window.addEventListener('focus',apply);window.addEventListener('storage',apply);"
             "document.addEventListener('visibilitychange',function(){if(!document.hidden)apply()});"
-            "window.addEventListener('load',function(){window.setInterval(apply,2000)})}catch(e){}})();")
+            "}catch(e){}})();")
 PRELOAD = ('<link rel="preload" href="/fonts/source-sans-3-var.woff2" as="font" type="font/woff2" crossorigin>'
            '<link rel="preload" href="/fonts/fraunces-var.woff2" as="font" type="font/woff2" crossorigin>')
 
@@ -541,7 +545,7 @@ def render(site_id, sites=None, records=None, now=None, cz=None, public=False):
     meta = public_head(title, page_description(site, rec), f"{PUBLIC_BASE}/{site_id}") if public else '<meta name="robots" content="noindex, nofollow">'
     back = "All Before You Launch ramps" if public else "All pilot ramps"
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
-            f'{meta}<title>{E(title)}</title><script>{THEME_JS}</script>{PRELOAD}'
+            f'{meta}<title>{E(title)}</title><script>{THEME_JS if public else THEME_JS_LIVE}</script>{PRELOAD}'
             f'<link rel="stylesheet" href="{base}/byl.css"></head><body>'
             f'<header class="mast"><a class="back" href="{base}" aria-label="{back}">{ic("back")}</a><b>The Coastal Brief<br><small>Before you launch</small></b>'
             f'<span class="th" role="group" aria-label="Theme"><button type="button" data-t="auto">Auto</button><button type="button" data-t="light">Light</button><button type="button" data-t="dark">Dark</button></span></header>'
@@ -554,7 +558,7 @@ def index(sites, records, public=False):
                    for i, s in sorted(sites.items(), key=lambda kv: (kv[1].get("area", ""), records[kv[0]]["n"])))
     if not public:
         return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex, nofollow">'
-                f'<title>Before you launch · pilot ramps</title><script>{THEME_JS}</script><link rel="stylesheet" href="{BASE}/byl.css"></head><body><main><div class="head"><h1>Before you launch: 79 pilot ramps (private)</h1></div><ul style="list-style:none;padding:0">{rows}</ul></main></body></html>')
+                f'<title>Before you launch · pilot ramps</title><script>{THEME_JS_LIVE}</script><link rel="stylesheet" href="{BASE}/byl.css"></head><body><main><div class="head"><h1>Before you launch: 79 pilot ramps (private)</h1></div><ul style="list-style:none;padding:0">{rows}</ul></main></body></html>')
     n = len(sites)
     title = f"Before You Launch · {n} North Carolina ramps · The Coastal Brief"
     desc = (f"Official water readings, NWS forecasts, wind and weather warnings for {n} North Carolina boat ramps, each with its source and time. "

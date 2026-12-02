@@ -3850,6 +3850,16 @@ def _freshwater_fetch(url, timeout=None, tries=None):
 freshwater.install_fetch(_freshwater_fetch)
 
 
+def _theme_live(handler) -> None:
+    """Ed t667u Decision E: the Auto-theme repair is preview-only. Each request decides, from its own cookie, whether
+    theme_toggle.paint serves the production head boot (no cookie: byte-identical to 426e3e2) or the live-follow boot
+    (valid preview cookie). Set at the top of every request so a keep-alive connection never carries it over."""
+    try:
+        theme_toggle.LIVE.set(bool(handler._preview_ok()))
+    except Exception:
+        theme_toggle.LIVE.set(False)
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
@@ -3883,6 +3893,7 @@ class Handler(SimpleHTTPRequestHandler):
         super().end_headers()
 
     def do_HEAD(self):
+        _theme_live(self)
         parsed = urlparse(self.path)
         if self._send_brand_icon(parsed):
             return
@@ -4005,6 +4016,7 @@ class Handler(SimpleHTTPRequestHandler):
         return self._send_private(None, "text/html; charset=utf-8", PREVIEW_HUB.encode())
 
     def do_GET(self):
+        _theme_live(self)
         parsed = urlparse(self.path)
         if self._send_brand_icon(parsed):
             return
@@ -5009,6 +5021,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_POST(self):
+        _theme_live(self)
         parsed = urlparse(self.path)
         routes = ("/api/photos/submit", "/api/admin/login", "/api/admin/logout", "/api/admin/action",
                   "/api/feedback", "/feedback")
