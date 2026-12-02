@@ -44,3 +44,21 @@ uses Math.random and failed once during this release's runs, then passed on
 three consecutive reruns. wind-lab.js is not touched by this release. The test
 is left exactly as written; if it fails on a release candidate, rerun the suite
 rather than editing it.
+
+## Clear-state clamp amendment (Dec 2, Ed t678u)
+
+The all-clear coverage sentence was clipped at 320px on `/dashboard` and `/lake`
+by the existing three-line clamp on `.dash-alert .al-meta` (styles.css, Phase 3
+layout-stability rule). 322e5b6 stays live; this is a narrowly scoped public
+styles.css amendment on top of it.
+
+What changed: one added rule, `.dash-alert.is-clear .al-meta`, sets
+`display: block`, `-webkit-line-clamp: none`, `line-clamp: none`, and
+`overflow: visible`. The shared `.dash-alert .al-meta` 3-line clamp is left
+byte-identical, so Active warnings/advisories and Unavailable states keep the
+same presentation as 322e5b6. No JavaScript change.
+
+Rollback: revert the clear-clamp commits (code, tests, docs, and any later
+approved guard amendment) so `git diff 322e5b6 HEAD` is empty, run the full
+suite, and fast-forward push. Never force-push. Fallback: Render manual deploy
+of 322e5b6.
