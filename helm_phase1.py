@@ -2857,7 +2857,7 @@ html[data-helm-phase3] .chapter .chap{font:600 30px/1.15 "Fraunces","Source Seri
 html[data-helm-phase3] .chapter.coast .chap{margin-bottom:20px} /* 16–20 px before the photograph */
 @media (min-width:768px){.chapter.water,.chapter.coast{padding-top:72px}html[data-helm-phase3] .chapter .chap{font-size:36px}}
 /* Feedback: quiet footer text link, 44 px tap target, 24 px of space beneath */
-.ft-fb{margin:0 0 24px}
+footer.ft p.ft-fb{margin:0 0 24px}
 .ft-fb .fb-quiet{all:unset;cursor:pointer;display:inline-flex;align-items:center;min-height:44px;font:600 14px "Source Sans 3",sans-serif;color:inherit;text-decoration:underline;text-decoration-color:var(--brass);text-underline-offset:4px}
 .ft-fb .fb-quiet:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
 /* Source and time: 12.5 px (12 px floor), muted, 4.5:1. Preview path only (this block is query-gated). */
