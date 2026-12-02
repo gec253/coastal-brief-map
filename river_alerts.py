@@ -366,6 +366,15 @@ def helm_block(res: dict | None) -> str:
     return out.replace('id="hazards"', 'id="hazards" data-river-scope="active" data-coverage="%s"' % cov, 1)
 
 
+# Narrow-phone rules (Ed t674u): the Helm hazards bar nowraps its time span, which pushed "Expires ..." past a 390 px
+# viewport. Preview only (injected by apply_helm); public CSS is untouched.
+HELM_CSS = ("<style id=\"rv-css\">#hazards,#hazards .haz-rows{min-width:0;max-width:100%}"
+            "#hazards .haz-rows p,#hazards .haz-rows span,#hazards .haz-rows b{white-space:normal!important;overflow-wrap:anywhere;word-break:normal;min-width:0;max-width:100%}"
+            "#hazards .rv-src-row,#hazards .rv-incomplete,#hazards .rv-scope{font-size:12px;line-height:1.35;margin:6px 0 0;opacity:1}"
+            "#hazards .rv-src{display:inline-block;margin:0 12px 4px 0;text-decoration:underline;color:inherit;overflow-wrap:anywhere}"
+            "#hazards .rv-incomplete{font-weight:700}</style>")
+
+
 def apply_helm(data: bytes, rid: str | None, fetch=None) -> bytes:
     """Replace the hazards block of a Signature Helm preview page. Preview routes only (home_page public=False)."""
     try:
@@ -377,7 +386,11 @@ def apply_helm(data: bytes, rid: str | None, fetch=None) -> bytes:
         res = check_region(vr, fetch)
         block = helm_block(res)
         new, n = _HAZ_RE.subn(lambda m: block, text, count=1)
-        return new.encode("utf-8") if n == 1 else data
+        if n != 1:
+            return data
+        if "</head>" in new and 'id="rv-css"' not in new:
+            new = new.replace("</head>", HELM_CSS + "</head>", 1)
+        return new.encode("utf-8")
     except Exception:
         return data
 
