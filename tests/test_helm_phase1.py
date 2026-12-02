@@ -1586,3 +1586,32 @@ class RefineT661uHtml(unittest.TestCase):
         foot = out[out.index("<footer"):]
         self.assertEqual(foot.count("data-feedback-open"), 1)
         self.assertLess(foot.index("Know the Water. Live the Coast."), foot.index("Send feedback"))
+
+
+class RefineT661uSummerReview(unittest.TestCase):
+    """Summer's Dec 2 review of option A (new tests only; earlier assertions stay)."""
+
+    def test_option_a_folds_the_wave_height_label_and_a_sans_footnote(self):
+        h = helm_phase1.rf_seas_variant(helm_phase1.rf_parse_seas(_rf_article(4.3, 0.3)), "a")
+        self.assertIn("Seas · Combined wave height", h)
+        self.assertIn("Swell. Split from the wave spectrum · 4:56 AM ET", h)
+        self.assertIn('class="rf-fn"', h)
+        self.assertNotIn('class="note"', h)   # no italic serif data note
+        self.assertIn("Onslow Bay Outer (CDIP 217) · 41159 · 37 mi SSW · 4:56 AM ET", h)
+
+    def test_option_a_css_fixes_the_gauge_column_and_light_theme_brass(self):
+        css = helm_phase1.RF_SEAS_CSS
+        self.assertIn("grid-template-columns:minmax(0,1fr) 88px", css)
+        self.assertIn("white-space:nowrap", css)
+        self.assertIn(".rf-tick{stroke:var(--brass-ink)", css)
+        self.assertIn("data-theme", css)  # dark theme keeps current brass on ticks
+        self.assertIn("stroke:var(--brass)", css)
+        self.assertIn("@container (max-width:300px)", css)   # B is the narrow-container fallback
+        self.assertIn("font:400 12.5px", css)
+
+    def test_refine_css_heading_photo_gap_and_footer_tap_target(self):
+        css = helm_phase1.RF_REFINE_CSS
+        self.assertIn(".chapter.coast .chap{margin-bottom:20px}", css)
+        self.assertIn(".ft-fb{margin:0 0 24px}", css)
+        self.assertIn("min-height:44px", css)
+        self.assertIn("font-size:12.5px", css)
