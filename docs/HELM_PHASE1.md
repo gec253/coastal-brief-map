@@ -300,3 +300,23 @@ Recorded for the next development cycle; not started:
 - Desktop instrument-layout refinements.
 
 The preview hub lists a Cape Fear River homepage card next to the Falls Lake card.
+
+## Refinement candidates (Ed t661u, Dec 2, 2026) — private preview only
+
+`helm_phase1.rf_apply()` is applied by `server.py` to the cookie-gated `/preview/helm-phase1` route only, and only
+when the query string asks for it. Public `/` never calls it, and without the parameters the preview output is unchanged.
+
+| Query | What it shows |
+|---|---|
+| `?seas=a` | Seas & Swell option A (recommended): seas as the lead numeral line, swell as a quieter second line, and a slim two-column vertical gauge on one fixed 0–10 ft scale with brass ticks every 2 ft. Navy fill = observed; dashed outline = forecast. |
+| `?seas=b` | Option B: larger numerals only, no graphic. |
+| `?seas=c` | Option C: one restrained line-profile symbol beside each label (decorative, labelled "not drawn to scale") plus numerals. |
+| `?refine=1` | One heading per section (On the Water, The Coast) in the display serif with a single brass hairline; Roman numerals, the NEXT jumps, the "Live the Coast" lane and the phrase above The Coast removed; 48 px / 72 px section top spacing; Feedback moved off the seam above On the Water to a quiet "Send feedback" link beside the footer motto (the menu entry stays). |
+
+Rules kept by every option: same readings, station, source and timestamp as the current panel (parsed from the existing
+`seas_lanes_html` markup, nothing fetched or computed); a missing reading reads "Not reporting" and draws no bar; seas and
+swell are never merged; the gauge never zooms in, and a reading above 10 ft extends the scale to the next 2 ft step.
+
+Making any of these the default needs Ed's named approval: the current defaults are pinned by existing assertions
+(`tests/test_helm_phase1.py` Phase 2 order test for `#ow-h` / `#cl-h` / `hp2-lane-coast`, the Feedback chip position tests,
+and `tests/test_signature_helm_preview.py` for the phrase and chip).
