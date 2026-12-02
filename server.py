@@ -3900,9 +3900,11 @@ def _theme_live(handler) -> None:
     theme_toggle.paint serves the production head boot (no cookie: byte-identical to 426e3e2) or the live-follow boot
     (valid preview cookie). Set at the top of every request so a keep-alive connection never carries it over."""
     try:
-        theme_toggle.LIVE.set(bool(handler._preview_ok()))
+        ok = bool(handler._preview_ok())
     except Exception:
-        theme_toggle.LIVE.set(False)
+        ok = False
+    theme_toggle.LIVE.set(ok)
+    ramp_finder.CAPE_FEAR_PREVIEW.set(ok)   # Ed t667u Decision C: Cape Fear ramp filter for preview-cookie requests only
 
 
 class Handler(SimpleHTTPRequestHandler):

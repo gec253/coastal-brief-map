@@ -170,6 +170,9 @@ SITE_ORIGIN = "https://thecoastalbrief.com"
 # Private statewide preview (Ed t547u) renders through these helpers with its own
 # base path. Default None keeps every existing public and preview page unchanged.
 _STATEWIDE_BASE = contextvars.ContextVar("rf_statewide_base", default=None)
+# Ed t667u Decision C: Cape Fear public activation is on hold. The eight-launch filter answers only while serving a
+# request that holds the valid preview cookie (server.py sets this per request); otherwise /ramps behaves as in 426e3e2.
+CAPE_FEAR_PREVIEW: contextvars.ContextVar = contextvars.ContextVar("rf_cape_fear_preview", default=False)
 _cape_fear_filter_installed = False
 
 
@@ -186,14 +189,31 @@ def ensure_cape_fear_ramp_filter() -> None:
     orig = sw.region_match
 
     def region_match(r, region: str) -> bool:
-        if region == "cape-fear-river":
+        if region == "cape-fear-river" and CAPE_FEAR_PREVIEW.get():
             return (r or {}).get("id") in CAPE_FEAR_RIVER_RAMP_IDS
         return orig(r, region)
 
     sw.region_match = region_match
-    # Label only: REGION_CHOICES (the public Area select) is not modified.
-    sw.REGION_LABELS["cape-fear-river"] = CAPE_FEAR_RIVER_RAMP_LABEL
+    # Label only: REGION_CHOICES (the public Area select) is not modified. Ed t667u: the label exists only
+    # for a preview-cookie request, so public /ramps?region=cape-fear-river stays the production unknown-area page.
+    sw.REGION_LABELS = _CapeFearLabels(sw.REGION_LABELS)
     _cape_fear_filter_installed = True
+
+
+class _CapeFearLabels(dict):
+    """REGION_LABELS plus the Cape Fear label, visible only while CAPE_FEAR_PREVIEW is set."""
+
+    def _on(self, k) -> bool:
+        return k == "cape-fear-river" and bool(CAPE_FEAR_PREVIEW.get())
+
+    def __contains__(self, k):
+        return self._on(k) or dict.__contains__(self, k)
+
+    def __getitem__(self, k):
+        return CAPE_FEAR_RIVER_RAMP_LABEL if self._on(k) else dict.__getitem__(self, k)
+
+    def get(self, k, default=None):
+        return CAPE_FEAR_RIVER_RAMP_LABEL if self._on(k) else dict.get(self, k, default)
 
 
 class _StatewideBase:
