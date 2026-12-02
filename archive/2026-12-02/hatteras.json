@@ -1,0 +1,183 @@
+{
+ "astro": {
+  "date": "2026-12-02",
+  "label": "Cape Hatteras",
+  "lat": 35.2515,
+  "lon": -75.5288,
+  "moon": {
+   "calculatedFor": "local noon ET",
+   "fraction": 0.3418,
+   "illuminationPct": 34,
+   "name": "Waning Crescent",
+   "waxing": false
+  },
+  "regionId": "hatteras",
+  "source": "Computed locally from the NOAA Solar Calculator equations and Meeus (Astronomical Algorithms, ch. 48). Not a live USNO fetch.",
+  "status": "ok",
+  "sunrise": "2026-12-02T06:53:17.331055-05:00",
+  "sunriseEt": "6:53 AM",
+  "sunset": "2026-12-02T16:49:42.802033-05:00",
+  "sunsetEt": "4:49 PM",
+  "tz": "America/New_York"
+ },
+ "forecastUpdated": "2026-12-02T08:43:26+00:00",
+ "freshness": [
+  {
+   "label": "Wind (coastal backup)",
+   "stale": false,
+   "station": "8654467",
+   "time": "5:18 AM ET"
+  },
+  {
+   "label": "Seas",
+   "stale": false,
+   "station": "41120",
+   "time": "4:56 AM ET"
+  },
+  {
+   "label": "Swell",
+   "stale": false,
+   "station": "41120",
+   "time": "4:56 AM ET"
+  },
+  {
+   "label": "Barometer",
+   "stale": false,
+   "station": "8654467",
+   "time": "5:18 AM ET"
+  },
+  {
+   "label": "Water level",
+   "stale": false,
+   "station": "8654467",
+   "time": "5:18 AM ET"
+  },
+  {
+   "label": "Water temp",
+   "stale": false,
+   "station": "8654467",
+   "time": "5:18 AM ET"
+  }
+ ],
+ "hazards": {
+  "current": [],
+  "line": "No NWS marine advisories for this area.",
+  "status": "clear",
+  "upcoming": []
+ },
+ "issueDate": "2026-12-02",
+ "issuedAt": "2026-12-02T10:27:03.110930+00:00",
+ "issuedEt": "Wed Dec 2, 5:27 AM ET",
+ "items": [
+  [
+   "Advisories",
+   "No NWS marine advisories for this area."
+  ],
+  [
+   "Wind",
+   "Coastal backup, USCG Station Hatteras (shore station at Hatteras Inlet), observed 5:18 AM ET: 12 kt from the NNE, gusting 15. Offshore buoy 41025 not reporting, not used. Shore wind usually reads lighter than offshore."
+  ],
+  [
+   "Seas",
+   "3.6 ft every 8 s from the ENE at Cape Hatteras East (CDIP 250); little changed from 3.9 ft 10 h earlier. Offshore buoy observation, not a beach surf height."
+  ],
+  [
+   "Swell",
+   "0.3 ft at 10.5 s from the ESE (split from the buoy spectrum). Offshore buoy observation, not a beach surf height."
+  ],
+  [
+   "Pressure",
+   "30.24 inHg, steady."
+  ],
+  [
+   "Marine forecast",
+   "Today: N winds 10 to 15 kt. (NWS AMZ154)"
+  ],
+  [
+   "Outlook",
+   "Tonight: NE winds 5 to 10 kt. Seas 2 to 3 ft. Thu: N winds 5 to 10 kt, becoming E in the afternoon. Seas 2 to 3 ft. (NWS AMZ154, issued Wed 3:35 AM ET)."
+  ],
+  [
+   "Rain",
+   "21% chance through tonight; slight chance rain showers then mostly sunny, high 61°F."
+  ],
+  [
+   "Tides",
+   "high 2:55 AM ET (0.6 ft), low 9:52 AM ET (0.3 ft), high 3:04 PM ET (0.5 ft), low 10:01 PM ET (0.2 ft) at USCG Station Hatteras, MLLW."
+  ],
+  [
+   "Water temp",
+   "58°F inshore (USCG Station Hatteras), 70°F offshore (buoy 41120)."
+  ]
+ ],
+ "marineUpdated": "2026-12-02T03:35:00-05:00",
+ "marineZone": "AMZ154",
+ "missing": [
+  "offshore wind, offshore buoy 41025 (not reporting, not used; coastal backup shown)"
+ ],
+ "ok": true,
+ "outlookPeriods": {
+  "periods": [
+   {
+    "name": "Tonight",
+    "text": "NE winds 5 to 10 kt. Seas 2 to 3 ft."
+   },
+   {
+    "name": "Thu",
+    "text": "N winds 5 to 10 kt, becoming E in the afternoon. Seas 2 to 3 ft."
+   }
+  ],
+  "source": "NWS AMZ154, issued Wed 3:35 AM ET"
+ },
+ "reason": "scheduled",
+ "region": {
+  "anchor": {
+   "label": "Cape Hatteras",
+   "lat": 35.2515,
+   "lon": -75.5288
+  },
+  "area": "Cape Hatteras, Outer Banks",
+  "id": "hatteras",
+  "map": {
+   "center": [
+    35.2,
+    -75.6
+   ],
+   "zoom": 8
+  },
+  "name": "Hatteras Island"
+ },
+ "regionId": "hatteras",
+ "sources": "NOAA NDBC, NOAA CO-OPS, NWS (api.weather.gov)",
+ "take": [
+  "Offshore water is 13°F warmer than inshore."
+ ],
+ "validation": {
+  "checkedAt": "2026-12-02T10:27:03.110930+00:00",
+  "checks": [
+   "region",
+   "location",
+   "issue date",
+   "timestamp",
+   "marine zone",
+   "forecast age",
+   "core readings"
+  ],
+  "missingCore": [],
+  "status": "partial"
+ },
+ "waterType": "saltwater",
+ "windSource": {
+  "name": "USCG Station Hatteras",
+  "observed": "2026-12-02T10:18:00Z",
+  "primary": {
+   "lastReport": null,
+   "state": "not reporting",
+   "station": "41025"
+  },
+  "role": "backup",
+  "station": "8654467",
+  "type": "coastal"
+ },
+ "words": 199
+}

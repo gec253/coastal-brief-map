@@ -1,22 +1,22 @@
 {
  "astro": {
-  "date": "2026-12-01",
+  "date": "2026-12-02",
   "label": "Falls Lake Dam",
   "lat": 35.9411,
   "lon": -78.5833,
   "moon": {
    "calculatedFor": "local noon ET",
-   "fraction": 0.4454,
-   "illuminationPct": 45,
+   "fraction": 0.3418,
+   "illuminationPct": 34,
    "name": "Waning Crescent",
    "waxing": false
   },
   "regionId": "falls-lake",
   "source": "Computed locally from the NOAA Solar Calculator equations and Meeus (Astronomical Algorithms, ch. 48). Not a live USNO fetch.",
   "status": "ok",
-  "sunrise": "2026-12-01T07:06:19.390379-05:00",
-  "sunriseEt": "7:06 AM",
-  "sunset": "2026-12-01T17:00:20.354987-05:00",
+  "sunrise": "2026-12-02T07:07:13.555424-05:00",
+  "sunriseEt": "7:07 AM",
+  "sunset": "2026-12-02T17:00:12.868486-05:00",
   "sunsetEt": "5:00 PM",
   "tz": "America/New_York"
  },
@@ -25,13 +25,13 @@
    "label": "Lake level",
    "stale": false,
    "station": "02087182",
-   "time": "6:45 AM ET"
+   "time": "4:45 AM ET"
   },
   {
    "label": "Water temp",
    "stale": false,
    "station": "02087182",
-   "time": "6:45 AM ET"
+   "time": "4:45 AM ET"
   }
  ],
  "hazards": {
@@ -40,9 +40,9 @@
   "status": "clear",
   "upcoming": []
  },
- "issueDate": "2026-12-01",
- "issuedAt": "2026-12-01T12:16:23.740462+00:00",
- "issuedEt": "Tue Dec 1, 7:16 AM ET",
+ "issueDate": "2026-12-02",
+ "issuedAt": "2026-12-02T10:15:02.225282+00:00",
+ "issuedEt": "Wed Dec 2, 5:15 AM ET",
  "items": [
   [
    "Alerts",
@@ -50,7 +50,7 @@
   ],
   [
    "Lake level",
-   "245.89 ft (NGVD29), 5.61 ft below the 251.5 ft guide curve; -0.01 ft in 24 h."
+   "245.90 ft (NGVD29), 5.60 ft below the 251.5 ft guide curve; +0.00 ft in 24 h."
   ],
   [
    "Dam release",
@@ -58,7 +58,7 @@
   ],
   [
    "Inflows",
-   "Eno River near Durham 19.9 cfs, below normal; Flat River at Bahama 12.4 cfs, below normal."
+   "Eno River near Durham 17.6 cfs, below normal; Flat River at Bahama 12.4 cfs, below normal."
   ],
   [
    "Water temp",
@@ -70,12 +70,12 @@
   ],
   [
    "Weather",
-   "Mostly Sunny, high 55°F, wind NE 1 to 5 mph."
+   "Sunny, high 60°F, wind S 1 mph."
   ]
  ],
  "missing": [],
  "ok": true,
- "reason": "on-request",
+ "reason": "scheduled",
  "region": {
   "anchor": {
    "label": "Falls Lake Dam (USGS 02087182)",
@@ -95,7 +95,7 @@
   "Flow below the dam is very low for the date."
  ],
  "validation": {
-  "checkedAt": "2026-12-01T12:16:23.740462+00:00",
+  "checkedAt": "2026-12-02T10:15:02.225282+00:00",
   "checks": [
    "region",
    "location",
@@ -107,5 +107,5 @@
   "status": "ok"
  },
  "waterType": "freshwater",
- "words": 114
+ "words": 111
 }
