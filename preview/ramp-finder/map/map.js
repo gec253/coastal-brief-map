@@ -441,7 +441,7 @@ document.addEventListener("keydown", function (e) {
 
 /* ---- theme: Auto follows the device; same preference key as the rest of the site ---- */
 var MQ = matchMedia("(prefers-color-scheme: dark)"), PREF = "auto";
-try { var qt = /[?&]theme=(light|dark)\b/.exec(location.search); PREF = qt ? qt[1] : (localStorage.getItem("coastalBrief.theme") || "auto"); } catch (e) {}
+try { var qt = /[?&]theme=(light|dark)\b/.exec(location.search), sv = localStorage.getItem("coastalBrief.theme"); PREF = qt ? qt[1] : (sv === "light" || sv === "dark" ? sv : "auto"); } catch (e) {}
 function applyTheme() {
   var t = PREF === "auto" ? (MQ.matches ? "dark" : "light") : PREF;
   document.documentElement.classList.toggle("dark", t === "dark");
@@ -455,6 +455,12 @@ document.querySelector(".theme").addEventListener("click", function (e) {
 });
 (MQ.addEventListener ? MQ.addEventListener.bind(MQ, "change") : MQ.addListener.bind(MQ))(function () { if (PREF === "auto") applyTheme(); });
 applyTheme();
+/* Safety net: a phone that changed appearance while the page slept, or whose change event was missed, is caught
+   when the page wakes, regains focus, or on a 2 s check. Light and Dark never re-check. */
+function resync() { if (PREF === "auto" && MQ.matches !== document.documentElement.classList.contains("dark")) applyTheme(); }
+addEventListener("pageshow", resync); addEventListener("focus", resync);
+document.addEventListener("visibilitychange", function () { if (!document.hidden) resync(); });
+setInterval(resync, 2000);
 
 /* ---- data and geography: our own files, fetched after first paint ---- */
 function load() {

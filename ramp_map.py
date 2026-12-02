@@ -41,7 +41,7 @@ def render_html(*, public: bool = False) -> str:
 <link rel="preload" href="/fonts/fraunces-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/vendor/leaflet/leaflet.css"><link rel="stylesheet" href="{b}.css">
-<script>try{{var q=/[?&]theme=(light|dark)\\b/.exec(location.search),t=q?q[1]:localStorage.getItem("coastalBrief.theme");if(t==="dark"||((!t||t==="auto")&&matchMedia("(prefers-color-scheme:dark)").matches))document.documentElement.classList.add("dark")}}catch(e){{}}</script>
+<script>try{{var q=/[?&]theme=(light|dark)\\b/.exec(location.search),t=q?q[1]:localStorage.getItem("coastalBrief.theme");if(t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme:dark)").matches))document.documentElement.classList.add("dark")}}catch(e){{}}</script>
 </head><body data-base="{b}" data-directory="{d}">
 <a class="skip" href="#list">Skip to the ramp list</a>
 <header class="bar">

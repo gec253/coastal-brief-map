@@ -469,7 +469,19 @@ def directions(rec):
     return "https://www.google.com/maps/dir/?api=1&destination=" + quote(rec.get("ad") or rec.get("n")), "official address"
 
 
-THEME_JS = "try{var t=localStorage.getItem('coastalBrief.theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}"
+# Head script: sets html.dark before first paint, then keeps Auto in step with the device. A saved Light/Dark
+# wins; anything else (nothing saved, a stale value) is Auto. Auto re-reads the device on the media-query change
+# event (addListener on older iOS Safari), when the tab wakes or regains focus, and every 2 s as a safety net.
+THEME_JS = ("(function(){var d=document.documentElement,K='coastalBrief.theme',m=null;"
+            "try{m=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)')}catch(e){}"
+            "function pref(){try{var t=localStorage.getItem(K);return t==='light'||t==='dark'?t:'auto'}catch(e){return 'auto'}}"
+            "function apply(){var p=pref(),k=p==='dark'||(p==='auto'&&!!(m&&m.matches));"
+            "if(d.classList.contains('dark')!==k){if(k)d.classList.add('dark');else d.classList.remove('dark')}}"
+            "try{apply()}catch(e){}"
+            "try{if(m){if(m.addEventListener)m.addEventListener('change',apply);else if(m.addListener)m.addListener(apply)}"
+            "window.addEventListener('pageshow',apply);window.addEventListener('focus',apply);window.addEventListener('storage',apply);"
+            "document.addEventListener('visibilitychange',function(){if(!document.hidden)apply()});"
+            "window.addEventListener('load',function(){window.setInterval(apply,2000)})}catch(e){}})();")
 PRELOAD = ('<link rel="preload" href="/fonts/source-sans-3-var.woff2" as="font" type="font/woff2" crossorigin>'
            '<link rel="preload" href="/fonts/fraunces-var.woff2" as="font" type="font/woff2" crossorigin>')
 

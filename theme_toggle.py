@@ -116,14 +116,15 @@ def rewrite_css(css: str) -> str:
 PREF_ATTR = "data-theme-pref"
 MARK = b"data-cb-theme"
 
-# Head boot: runs before <body> exists. Kept dependency-free and small (about 1.6 KB).
+# Head boot: runs before <body> exists. Kept dependency-free and small (about 2.5 KB).
 BOOT = ("<script data-cb-theme>(function(){var d=document.documentElement,K=%r,p='auto',L=[],"
         "q=/[?&]theme=(light|dark)\\b/.exec(location.search);q=q&&q[1];"
         "function rd(){var s=null;try{s=localStorage.getItem(K);if(s!==null&&s!=='light'&&s!=='dark'){localStorage.removeItem(K);s=null}}catch(e){}return s||'auto'}"
         "p=rd();var mm=window.matchMedia&&window.matchMedia.bind(window),sys=mm?mm('(prefers-color-scheme: dark)'):null;"
         "function want(){return q||(p==='auto'?(sys&&sys.matches?'dark':'light'):p)}"
         "function dark(){return d.getAttribute('data-theme')==='dark'}"
-        "function set(){d.setAttribute('data-theme',want());d.setAttribute(%r,p)}set();"
+        "function pf(){return q||p}"
+        "function set(){d.setAttribute('data-theme',want());d.setAttribute(%r,pf())}set();"
         "var mq={get matches(){return dark()},media:'(prefers-color-scheme: dark)',onchange:null,"
         "addEventListener:function(t,f){if(t==='change')L.push(f)},removeEventListener:function(t,f){L=L.filter(function(x){return x!==f})},"
         "addListener:function(f){L.push(f)},removeListener:function(f){L=L.filter(function(x){return x!==f})},dispatchEvent:function(){return true}};"
@@ -133,9 +134,15 @@ BOOT = ("<script data-cb-theme>(function(){var d=document.documentElement,K=%r,p
         "p=np==='light'||np==='dark'?np:'auto';var was=d.getAttribute('data-theme');set();fire(d.getAttribute('data-theme')!==was)}"
         "if(sys){var h=function(){if(p==='auto')go('auto',false)};if(sys.addEventListener)sys.addEventListener('change',h);else if(sys.addListener)sys.addListener(h)}"
         "window.addEventListener('storage',function(e){if(e.key===K||e.key===null)go(rd(),false)});"
-        "window.addEventListener('pageshow',function(e){if(e.persisted)go(rd(),false)});"
+        "window.addEventListener('pageshow',function(e){if(e.persisted)go(rd(),false);else chk()});"
+        # Safety net: Auto re-reads the device when the page wakes, regains focus or is resized, and every 2 s
+        # while it is open, in case a change event was missed (Safari suspends background tabs). Light and Dark never poll.
+        "function chk(){if(p==='auto'&&!q&&want()!==d.getAttribute('data-theme'))go('auto',false)}"
+        "if(document.addEventListener)document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});"
+        "window.addEventListener('focus',chk);window.addEventListener('resize',chk);"
+        "window.addEventListener('load',function(){if(window.setInterval)window.setInterval(chk,2000)});"
         "if(mm)window.matchMedia=function(s){return /prefers-color-scheme:\\s*dark/.test(String(s))?mq:mm(s)};"
-        "window.__cbTheme={key:K,dark:dark,fire:function(){fire(true)},pref:function(){return p},set:function(v){go(v,true)}};})();</script>"
+        "window.__cbTheme={key:K,dark:dark,fire:function(){fire(true)},pref:function(){return pf()},check:chk,set:function(v){go(v,true)}};})();</script>"
         ) % (STORE, PREF_ATTR)
 
 _OPTS = (("light", "Light", '<circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.7M8 12.8v1.7M1.5 8h1.7M12.8 8h1.7M3.4 3.4l1.2 1.2M11.4 11.4l1.2 1.2M3.4 12.6l1.2-1.2M11.4 4.6l1.2-1.2"/>'),
