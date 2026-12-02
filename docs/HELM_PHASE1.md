@@ -331,3 +331,14 @@ On option A, the period and direction sit on their own line under the numeral, a
 In the light theme, gauge ticks and the base line use the darker brass (`--brass-ink`) so the lines meet 3:1 and the tick numerals meet 4.5:1. Dark theme keeps the current brass. Bar value labels have a knockout stroke in the card background color (`paint-order:stroke`) so they stay clear of the gridlines. Source and time text is 12.5 px, muted, 4.5:1, only on this query-gated preview path.
 
 The Coast heading has 20 px of space before the photograph. The footer "Send feedback" link is a 44 px tap target; a 12 px margin under the link leaves a visible gap of about 24 px.
+
+### Ed t667u Decision B (Dec 2, 2026): gated preview default and readings above 10 ft
+
+`/preview/helm-phase1` (preview cookie) now defaults to Seas & Swell option A with the refined headings and footer
+Feedback; `?seas=b` is the narrow-card fallback and `?seas=off&refine=0` shows the earlier Phase 3 lanes. Public pages
+are unchanged (Decision D hold). A reading above 10 ft never clips: the scale extends to the next 2 ft step (12.5 ft ->
+0–14 ft, 18 ft -> 0–18 ft) and a visible note says so ("Gauge scale extended to 0–14 ft for this reading (normally
+0–10 ft)."). Bar labels are the reading to one decimal, matching the numeral. Checked at 390 and 1280 px, both themes
+(`evidence/over10/`).
+
+`?compass=a|b` (Ed t667u item 4, t671u) swaps in the nautical compass rose concepts; see `docs/COMPASS_ROSE_1202.md`.

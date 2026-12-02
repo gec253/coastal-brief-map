@@ -80,3 +80,17 @@ need to be added to `authorized`, with Ed's named approval:
 
 `byl_page.py` is already on the list. The suite is otherwise expected to be 0 failures / 0 errors / 2 skips once
 those names are authorized. Until then the budget test fails, by design.
+
+## Ed t667u Decision E: isolation and the 2 s poll (integration, Dec 2, 2026)
+
+* **Isolation.** The live-follow code is now served only to requests carrying the preview cookie. `theme_toggle.BOOT`,
+  `byl_page.THEME_JS` and the served `/ramp-finder/map/map.js` are byte-identical to `426e3e2` for every public request;
+  the live variants are `theme_toggle.BOOT_LIVE`, `byl_page.THEME_JS_LIVE` and `ramp_map.map_js(True)`, chosen per request
+  through the `theme_toggle.LIVE` context variable set in `server.py` from `_preview_ok()`. Tests
+  `PublicThemeUnchangedT667u` and `PublicThemeServedT667u` pin both sides.
+* **2 s poll: removed.** Measured cost was negligible (about 0.15 µs per check, about 0.3 ms CPU per hour), but it was not
+  needed: in WebKit with the iPhone 13 profile the live variant followed Light -> Dark -> Light on every page through the
+  change event plus `visibilitychange`, `focus` and `pageshow`. Without a timer the page does no periodic work at all.
+  If a physical iPhone still misses a sunset switch while the page is open and foregrounded, the poll can return in the
+  preview only; that is the one case this removal trades away (the next wake, focus or reload still corrects it).
+* **Physical iPhone check still outstanding.** Emulated WebKit only; Ed's phone test on the preview link is the acceptance step.
