@@ -419,9 +419,14 @@ BRIEF_REWORD = (
     ("No NWS alerts at the dam.", "No NWS alerts at the dam point."),
     ("No NWS marine advisories at issue time.", "No NWS marine advisories for the marine and coastal zones at issue time."),
     ("No NWS marine advisories at issue.", "No NWS marine advisories for the marine and coastal zones at issue."),
-    ("No NWS alerts at issue.", "No NWS alerts at the dam point at issue."),
     ("No advisories and no big overnight changes in the readings.", "No marine advisories and no big overnight changes in the readings."),
 )
+
+
+def brief_reword(fresh: bool) -> tuple:
+    """The fixed rewrites plus the one whose scope depends on the region type."""
+    scope = "at the dam point" if fresh else "for the marine and coastal zones"
+    return BRIEF_REWORD + (("No NWS alerts at issue.", "No NWS alerts %s at issue." % scope),)
 
 
 def brief_section(res: dict | None) -> str:
@@ -469,7 +474,8 @@ def apply_brief(out: str, rid: str, fetch=None) -> str:
         res = check_region(rid, fetch)
         if res is None:
             return out
-        for a, b in BRIEF_REWORD:
+        rw = brief_reword(rid in FRESH)
+        for a, b in rw:
             out = out.replace(a, b)
         sec = brief_section(res)
         for anchor in ('<section class="mb-adv', '<details class="mb-details"'):
@@ -480,7 +486,7 @@ def apply_brief(out: str, rid: str, fetch=None) -> str:
 
         def meta(m):
             body = html.unescape(m.group(2))
-            for a, b in BRIEF_REWORD:
+            for a, b in rw:
                 body = body.replace(a, b)
             if pre:
                 body = pre + " " + body
