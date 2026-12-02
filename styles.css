@@ -2084,6 +2084,7 @@ body.no-scroll { overflow: hidden; }
 .badge { min-width: 12.4em; text-align: center; box-sizing: border-box; }
 .dash-alert { min-height: var(--rh-al); align-content: center; }
 .dash-alert .al-meta { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.dash-alert.is-clear .al-meta { display: block; -webkit-line-clamp: none; line-clamp: none; overflow: visible; }
 .console .inst-wind, .console .inst-wind.is-loading { min-height: var(--rh-wind); }
 .console .inst-seas, .console .inst-seas.is-loading { min-height: var(--rh-seas); }
 .console .inst-swell, .console .inst-swell.is-loading { min-height: var(--rh-swell); }
