@@ -2646,7 +2646,8 @@ def sh3_home(data: bytes, rid: str) -> bytes:
 # ===== Ed t661u (Dec 2, 2026): Signature Helm refinement candidates. PRIVATE PREVIEW ONLY. =====
 # server.py applies rf_apply() to the cookie-gated /preview/helm-phase1 route only, and only when the
 # query string asks for it. Public "/" never calls it; without the parameters the preview is unchanged.
-#   ?seas=a|b|c   Seas & Swell alternatives (A numerals + fixed 0-10 ft gauge, B numerals only, C line icon)
+#   ?seas=a|b|c   A (chosen): numerals + fixed 0-10 ft gauge; B: numerals only (also the fallback under 300 px);
+#                  C remains behind ?seas=c and is not recommended.
 #   ?refine=1     one heading per section, Feedback in the footer beside the motto
 # Every reading, source, station and timestamp comes from the page's own Seas & Swell markup
 # (seas_lanes_html); nothing is fetched, computed or invented here. Missing readings read
@@ -2731,6 +2732,17 @@ def _rf_line(cls: str, label: str, val, read: str, icon: str = "") -> str:
             '<span class="rf-d">%s</span></p>' % (cls, icon, label, num, rest))
 
 
+def _rf_swell_fn(note: str) -> str:
+    """One sans footnote: 'Swell. Split from the wave spectrum · <time ET>'. The original wording
+    and the real timestamp are kept; nothing is invented."""
+    plain = _rf_plain(note)
+    if not plain:
+        return ""
+    if re.match(r"swell\b", plain, re.I):
+        return plain
+    return "Swell. " + plain
+
+
 def rf_scale_top(vals) -> int:
     """Fixed 0-10 ft. A reading above 10 ft extends the scale to the next 2 ft step (never clipped,
     never zoomed in)."""
@@ -2762,7 +2774,7 @@ def rf_gauge_svg(p: dict) -> str:
         return "%s %s feet" % (n, _rf_fmt(v)) if v is not None else "%s not reporting" % n
     aria = "%s. %s and %s, two separate measurements, on one fixed 0 to %d foot scale." % (
         p["kind"], says("Seas", p["seas_ft"]), says("swell", p["swell_ft"]), top)
-    return ('<svg class="rf-gauge" viewBox="0 -12 124 %d" width="124" height="%d" role="img" aria-label="%s">'
+    return ('<svg class="rf-gauge" viewBox="0 -12 124 %d" width="88" height="%d" preserveAspectRatio="xMidYMax meet" role="img" aria-label="%s">'
             '<text x="24" y="-2" class="rf-tl" text-anchor="end">ft</text>%s'
             '<line x1="30" x2="118" y1="%.0f" y2="%.0f" class="rf-base"/>%s</svg>') % (
         H, H, html.escape(aria), ticks, y0, y0, "".join(cols))
@@ -2774,48 +2786,63 @@ RF_ICON = ('<svg class="rf-ico" viewBox="0 0 28 10" width="28" height="10" aria-
 
 def rf_seas_variant(p: dict, v: str) -> str:
     icon = RF_ICON if v == "c" else ""
-    lines = (_rf_line("rf-seas", "Seas", p["seas_ft"], p["seas_read"], icon)
+    seas_lab = "Seas"
+    note = _rf_plain(p.get("note") or "")
+    if note:
+        seas_lab = "Seas · " + note   # e.g. "Seas · Combined wave height"; not a second italic note
+    lines = (_rf_line("rf-seas", seas_lab, p["seas_ft"], p["seas_read"], icon)
              + _rf_line("rf-swell", "Swell", p["swell_ft"], p["swell_read"], icon).replace('<p class="rf-line rf-swell', '<p id="swell-in-seas" class="rf-line rf-swell', 1))
     body = '<div class="rf-read">%s</div>' % lines
     if v == "a":
         body = '<div class="rf-a">%s%s</div>' % (body, rf_gauge_svg(p))
     foot = []
-    if p["note"]:
-        foot.append(p["note"])
-    if p["swell_note"]:
-        foot.append("Swell: " + p["swell_note"])
+    if p.get("swell_note"):
+        foot.append(_rf_swell_fn(p["swell_note"]))
+    elif note and not (p.get("note") and seas_lab.endswith(note)):
+        foot.append(note)
     if v == "c":
         foot.append("The wave line is a symbol, not drawn to scale.")
-    ft_html = "".join('<p class="note">%s</p>' % f for f in foot) + ('<p class="src">%s</p>' % p["src"] if p["src"] else "")
+    ft_html = "".join('<p class="rf-fn">%s</p>' % f for f in foot) + ('<p class="src">%s</p>' % p["src"] if p["src"] else "")
     return ('<article class="hp3-zone hp3-seas rf-seas-%s" role="group" aria-label="Seas and swell">'
             '<div class="hp3-zone-h"><p class="kicker">Seas and swell</p><span class="hp3-tag %s">%s</span></div>%s%s</article>'
             % (v, p["tag"], html.escape(p["kind"], False), body, ft_html))
 
 
 RF_SEAS_CSS = """
+.rf-seas-a{container-type:inline-size}
 .rf-read{display:flex;flex-direction:column;gap:8px;min-width:0}
-.rf-line{margin:0;display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:10px}
-.rf-k{grid-column:1/-1;display:flex;align-items:center;gap:6px;font:600 13px/1.2 "Source Sans 3",sans-serif;color:var(--ink2)}
+.rf-line{margin:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.rf-k{display:flex;align-items:center;gap:6px;font:600 13px/1.2 "Source Sans 3",sans-serif;color:var(--ink2)}
 .rf-n{font:600 44px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)}
 .rf-n small{font-size:18px;margin-left:3px;color:var(--ink2);letter-spacing:.04em}
-.rf-d{font-size:14.5px;line-height:1.3;color:var(--ink)}
+.rf-d{font:400 14.5px/1.3 "Source Sans 3",sans-serif;color:var(--ink);white-space:nowrap}
 .rf-swell .rf-n{font-size:30px;color:var(--carolina)}.rf-swell .rf-n small{font-size:14px}
 .rf-nr{font:italic 500 16px/1.2 "Source Sans 3",sans-serif!important;color:var(--ink2)!important}
-.rf-off .rf-d{grid-column:1/-1;font-size:13px;color:var(--ink2)}
-.rf-seas-a .rf-a{display:grid;grid-template-columns:minmax(0,1fr) 124px;gap:16px;align-items:center}
-.rf-gauge{display:block;overflow:visible}
-.rf-tick{stroke:var(--brass);stroke-width:1;opacity:.7}.rf-base{stroke:var(--brass);stroke-width:1.5}
-.rf-tl{font:600 11px "Barlow Condensed",sans-serif;fill:var(--brass-ink)}
+.rf-off .rf-d{font-size:13px;color:var(--ink2);white-space:normal}
+.rf-seas-a .rf-a{display:grid;grid-template-columns:minmax(0,1fr) 88px;gap:12px;align-items:center}
+.rf-gauge{display:block;width:88px;height:auto;overflow:visible}
+.rf-tick{stroke:var(--brass-ink);stroke-width:1.25;opacity:1}.rf-base{stroke:var(--brass-ink);stroke-width:1.5}
+.rf-tl{font:600 12px "Barlow Condensed",sans-serif;fill:var(--brass-ink)}
 .rf-bl{font:600 12px "Source Sans 3",sans-serif;fill:var(--ink2)}
 .rf-bv{font:600 12px "Barlow Condensed",sans-serif;fill:var(--ink);font-variant-numeric:tabular-nums}
 .rf-nrv{font:italic 10.5px "Source Sans 3",sans-serif;fill:var(--ink2)}
 .rf-bar.rf-b-seas{fill:var(--ink)}.rf-bar.rf-b-swell{fill:var(--carolina)}
 .rf-bar.rf-fc{fill:none;stroke-width:1.5;stroke-dasharray:4 3}.rf-bar.rf-fc.rf-b-seas{stroke:var(--ink)}.rf-bar.rf-fc.rf-b-swell{stroke:var(--carolina)}
+html[data-theme="dark"] .rf-tick,html.dark .rf-tick,html[data-theme="dark"] .rf-base,html.dark .rf-base{stroke:var(--brass);opacity:.9}
+html[data-theme="dark"] .rf-tl,html.dark .rf-tl{fill:var(--brass-ink)}
 .rf-seas-b .rf-n{font-size:52px}.rf-seas-b .rf-swell .rf-n{font-size:36px}
 .rf-ico{color:var(--carolina);flex:0 0 auto}
-.rf-seas-a .note,.rf-seas-b .note,.rf-seas-c .note{margin-top:8px}
-.hp3-seas .src{font-size:12.5px}
+.rf-fn{margin:8px 0 0;font:400 12.5px/1.35 "Source Sans 3",sans-serif;color:var(--ink2);font-style:normal}
+.hp3-seas .src,.hp3-zone .src,.wi-src{font:400 12.5px/1.35 "Source Sans 3",sans-serif;color:var(--ink2)}
 @media (min-width:768px){.rf-n{font-size:56px}.rf-seas-b .rf-n{font-size:60px}.rf-swell .rf-n,.rf-seas-b .rf-swell .rf-n{font-size:36px}}
+@media (min-width:1024px){
+  .hp3-zone.hp3-seas.rf-seas-a{align-self:stretch;display:flex;flex-direction:column;height:100%}
+  .rf-seas-a .rf-a{flex:1 1 auto;align-items:stretch;min-height:0}
+  .rf-seas-a .rf-gauge{width:88px;height:100%;min-height:180px;justify-self:end}
+  .rf-seas-a .rf-fn,.rf-seas-a .src{margin-top:auto}
+}
+/* Option B is the fallback when the card is too narrow for the 88 px gauge. */
+@container (max-width:300px){.rf-seas-a .rf-gauge{display:none}.rf-seas-a .rf-a{grid-template-columns:1fr}}
 """
 
 
@@ -2825,11 +2852,14 @@ RF_REFINE_CSS = """
 /* one heading per section: display serif, a single brass hairline is the only divider */
 .chapter.water,.chapter.coast{padding-top:48px}
 html[data-helm-phase3] .chapter .chap{font:600 30px/1.15 "Fraunces","Source Serif 4",Georgia,serif;margin:0 0 16px;padding-top:16px;border-top:1px solid var(--brass);border-bottom:0}
+html[data-helm-phase3] .chapter.coast .chap{margin-bottom:20px} /* 16–20 px before the photograph */
 @media (min-width:768px){.chapter.water,.chapter.coast{padding-top:72px}html[data-helm-phase3] .chapter .chap{font-size:36px}}
-/* Feedback: a quiet footer text link beside the motto (also in the menu) */
-.ft-fb{margin:8px 0 0}
+/* Feedback: quiet footer text link, 44 px tap target, 24 px of space beneath */
+.ft-fb{margin:0 0 24px}
 .ft-fb .fb-quiet{all:unset;cursor:pointer;display:inline-flex;align-items:center;min-height:44px;font:600 14px "Source Sans 3",sans-serif;color:inherit;text-decoration:underline;text-decoration-color:var(--brass);text-underline-offset:4px}
 .ft-fb .fb-quiet:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+/* Source and time: 12.5 px (12 px floor), muted, 4.5:1. Preview path only (this block is query-gated). */
+.hp3-zone .src,.hp3-zone .note,.hp3-kv,.wi-src,.led .ls,.cell .src,.swell em{font-size:12.5px;line-height:1.35;color:var(--ink2);font-style:normal;font-family:"Source Sans 3",sans-serif}
 """
 
 
