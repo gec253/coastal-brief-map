@@ -337,6 +337,12 @@ class Budget(unittest.TestCase):
             "preview/ramp-finder/map/map.js",
             "tests/test_auto_theme_1202.py",
             "docs/AUTO_THEME_1202.md",
+            # Ed t669u (Dec 2, 2026): exactly these four Morning Brief consistency preview files, named one by one.
+            # Cookie-gated preview only; recommendation 7 (menu position) stays on hold.
+            "brief_consistency.py",
+            "preview/brief-consistency/chrome.css",
+            "tests/test_brief_consistency_preview.py",
+            "docs/BRIEF_CONSISTENCY_PREVIEW.md",
         }
         self.assertLessEqual(changed, authorized, changed - authorized)
 
