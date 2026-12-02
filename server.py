@@ -2384,6 +2384,7 @@ import theme_toggle  # noqa: E402  (site-wide Light / Dark / Auto theme system, 
 import nav_v2  # noqa: E402  (t453u masthead + nav v2; NAV_V2 env or preview cookie, default off)
 import signature_helm  # noqa: E402  (Ed t529u preview /preview/helm; Ed t534u public homepage / and /index.html)
 import helm_phase1  # noqa: E402  (Ed t605u preview /preview/helm-phase1; Phase 1 chrome only)
+import brief_consistency  # noqa: E402  (Ed t667u preview /preview/brief-consistency; public /brief unchanged)
 import whats_biting  # noqa: E402  (private /reports preview; cookie-gated, not public)
 import byl_data  # noqa: E402
 import byl_page  # noqa: E402  (private /preview/before-you-launch, Phase 3B; cookie-gated, not public)
@@ -3835,6 +3836,7 @@ PREVIEW_HUB = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><met
 <a class="card" href="/brief?region=crystal-coast"><b>Morning Brief · Crystal Coast</b><span>Today's brief, built from live readings</span></a>
 <a class="card" href="/brief?region=hatteras"><b>Morning Brief · Hatteras</b><span>Today's brief, built from live readings</span></a>
 <a class="card" href="/brief?region=falls-lake"><b>Morning Brief · Falls Lake</b><span>Freshwater version</span></a>
+<a class="card" href="/preview/brief-consistency"><b>Morning Brief · consistency preview</b><span>Private visual preview (Ed t667u): site footer, shared tokens, theme-control styling and a print contrast fix. Public /brief is unchanged. Cookie-gated.</span></a>
 <a class="card" href="/preview/brief/wilmington"><b>Preview brief · Wilmington</b><span>Private Morning Brief preview, built on request. Not published or archived.</span></a>
 <a class="card" href="/preview/brief/nags-head"><b>Preview brief · Nags Head</b><span>Private Morning Brief preview, built on request. Not published or archived.</span></a>
 <a class="card" href="/preview/brief/emerald-isle"><b>Preview brief · Emerald Isle</b><span>Private Morning Brief preview, built on request. Not published or archived.</span></a>
@@ -4130,6 +4132,8 @@ class Handler(SimpleHTTPRequestHandler):
             if not self._preview_ok():
                 return self.send_error(404, "not found")
             return self._json_private(photos.diagnostics())
+        if parsed.path == brief_consistency.ROUTE or parsed.path.startswith(brief_consistency.ROUTE + "/") or parsed.path == brief_consistency.CSS_HREF:
+            return self._brief_consistency_route(parsed)
         if parsed.path.startswith("/preview/brief/"):
             # Private preview Morning Briefs (coastal four, plus Jordan Lake, Neuse River and Cape Fear). Same cookie as
             # /preview; 404 without it. Built in memory, never stored or archived, never on /brief.
@@ -4749,6 +4753,48 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def _brief_consistency_route(self, parsed):
+        """Cookie-gated Morning Brief consistency preview (Ed t667u). 404 without the preview
+        cookie. noindex, no-store, Vary: Cookie. Public /brief is byte-identical: this route
+        copies the public brief pipeline and then applies presentation-only chrome."""
+        if not self._preview_ok():
+            return self.send_error(404, "not found")
+        extra = [("Cache-Control", "no-store"), ("Vary", "Cookie")]
+        path = parsed.path
+        if path == brief_consistency.CSS_HREF or path == brief_consistency.CSS_HREF + "/":
+            return self._send_private(brief_consistency.CSS_FILE, "text/css; charset=utf-8", extra=extra)
+        if path != brief_consistency.ROUTE and path != brief_consistency.ROUTE + "/":
+            return self.send_error(404, "not found")
+        q = parse_qs(parsed.query or "")
+        rid = (q.get("region") or [""])[0] or "crystal-coast"
+        # Cookie already required: same include_fresh rule as public /brief with a preview cookie.
+        include_fresh = freshwater.flag_on() or True
+        status, b = brief.get(rid, include_fresh=include_fresh)
+        if status == 404:
+            return self._send_private(None, "text/html; charset=utf-8", site_chrome.no_brief_page(rid), 404, extra=extra)
+        if status != 200:
+            return self._send_private(None, "text/html; charset=utf-8", site_chrome.page(
+                "Morning Brief unavailable", "Morning Brief unavailable",
+                "<p>%s</p>" % html.escape(b.get("error", "")), current="brief", brief_rid=rid), status, extra=extra)
+        water = b.get("waterType") or ""
+        rid_final = b.get("regionId") or (b.get("region") or {}).get("id") or rid
+        is_fresh = water == "freshwater" or rid_final == "falls-lake"
+        # Match the public brief's body (same public= rule), then mark the preview noindex in apply().
+        public = brief.flag_on() and (freshwater.flag_on() if is_fresh else True)
+        status_now = brief_status.status_now(b, _alert_status_fetch, brief.status_now_for)
+        data = _polish_public_brief(_paint_public_brief(
+            brief.page(b, include_fresh=include_fresh, public=public, ads_on=False, status_now=status_now).encode("utf-8")))
+        try:
+            data = nav_v2.apply(bytes(data), "/brief?region=%s" % (rid_final or "crystal-coast"))
+        except Exception as e:
+            sys.stderr.write("brief consistency nav skipped: %s\n" % e)
+        try:
+            data = theme_toggle.paint(bytes(data))
+        except Exception as e:
+            sys.stderr.write("brief consistency theme skipped: %s\n" % e)
+        data = brief_consistency.apply(data, rid_final or rid)
+        return self._send_private(None, "text/html; charset=utf-8", data, extra=extra)
+
     def _helm_phase1_route(self, parsed):
         """Cookie-gated Signature Helm Phase 1 chrome (Ed t605u). 404 without the preview cookie.
         noindex, no-store, Vary: Cookie. Public "/", /wind, /radar and /before-you-launch are untouched."""
@@ -4992,7 +5038,7 @@ class Handler(SimpleHTTPRequestHandler):
         if not isinstance(data, (bytes, bytearray)) or not str(ctype).startswith("text/html"):
             return data
         path = urlparse(self.path or "/").path
-        if path.rstrip("/") == "/ramps/map" or path.startswith("/preview/before-you-launch") or path.startswith(helm_phase1.ROUTE) or byl_public.is_path(path):
+        if path.rstrip("/") == "/ramps/map" or path.startswith("/preview/before-you-launch") or path.startswith(helm_phase1.ROUTE) or path.startswith(brief_consistency.ROUTE) or byl_public.is_path(path):
             return data  # the map is a full-screen app with its own header and Auto / Light / Dark control
         try:
             if nav_v2.page_key(path) is not None and nav_v2.active(self._preview_ok):

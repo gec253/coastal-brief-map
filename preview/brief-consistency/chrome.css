@@ -1,0 +1,131 @@
+/* Private preview only (Ed t667u). Linked from /preview/brief-consistency, never from public /brief.
+   Newspaper nameplate, kickers and glance numerals are not restyled here. */
+
+html[data-brief-consistency] {
+  --navy: #071C29;
+  --carolina: #1D5381;
+  --brass: #C4A36A;
+  --brass-ink: #7A5C24;
+  --ivory: #F6F1E7;
+  --ink: #0B2A3D;
+  --ink2: #3E5868;
+  --id-navy: var(--navy);
+  --id-brass: var(--brass);
+  --atlantic-deep: var(--navy);
+  --page: #F6F1E7; /* flat ivory — do not import the Helm page gradient */
+}
+
+/* Rec 2: keep the segmented Light / Dark / Auto control; match brass selected state and 44 px targets. */
+html[data-brief-consistency] .cbt {
+  font: 600 11px/1 "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+html[data-brief-consistency] .cbt-b {
+  min-width: 44px;
+  min-height: 44px;
+}
+html[data-brief-consistency][data-theme-pref="light"] .cbt-b[data-v="light"]::before,
+html[data-brief-consistency][data-theme-pref="dark"] .cbt-b[data-v="dark"]::before,
+html[data-brief-consistency][data-theme-pref="auto"] .cbt-b[data-v="auto"]::before,
+html[data-brief-consistency]:not([data-theme-pref]) .cbt-b[data-v="auto"]::before {
+  border-color: var(--brass);
+  background: rgba(196, 163, 106, 0.28);
+}
+html[data-brief-consistency] .cbt-b:focus-visible::before {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+
+/* Rec 1: site footer (motto, credits, safety note, quiet Send feedback). Hidden in print. */
+html[data-brief-consistency] .bc-foot {
+  background: var(--navy);
+  color: #CCDDEA;
+  margin: 32px 0 0;
+  padding: 0;
+}
+html[data-brief-consistency] .bc-foot .ft-in {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 28px 16px 36px;
+  font: 400 12.5px/1.5 "Source Sans 3", "Segoe UI", Helvetica, Arial, sans-serif;
+}
+html[data-brief-consistency] .bc-foot .brand {
+  margin: 0 0 8px;
+  color: var(--ivory);
+  font: 600 12px/1.3 "Source Sans 3", sans-serif;
+  letter-spacing: 0.08em;
+}
+html[data-brief-consistency] .bc-foot .brand em {
+  display: block;
+  margin-top: 4px;
+  font: italic 500 18px/1.3 Fraunces, Georgia, "Times New Roman", serif;
+  letter-spacing: 0;
+  color: var(--brass);
+}
+html[data-brief-consistency] .bc-foot .ft-fb { margin: 8px 0 16px; }
+html[data-brief-consistency] .bc-foot .fb-quiet {
+  all: unset;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font: 600 14px "Source Sans 3", sans-serif;
+  color: var(--ivory);
+  text-decoration: underline;
+  text-decoration-color: var(--brass);
+  text-underline-offset: 4px;
+}
+html[data-brief-consistency] .bc-foot .fb-quiet:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+html[data-brief-consistency] .bc-foot .ft-pub a {
+  color: var(--ivory);
+  text-underline-offset: 2px;
+}
+html[data-brief-consistency] .bc-foot .ft-pub p { margin: 0 0 10px; }
+html[data-brief-consistency] .bc-foot .ft-links {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+html[data-brief-consistency] .bc-foot .ft-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+html[data-brief-consistency] .fb-fab { display: none !important; }
+html[data-brief-consistency] .bc-flag {
+  margin: 0;
+  padding: 8px 16px;
+  background: var(--navy);
+  color: var(--ivory);
+  font: 600 12.5px/1.4 "Source Sans 3", sans-serif;
+  text-align: center;
+  letter-spacing: 0.02em;
+}
+html[data-brief-consistency] .bc-flag a { color: var(--brass); }
+
+/* Rec 5: selected region pill must stay readable in print. Rec 1: hide the site footer. */
+@media print {
+  html[data-brief-consistency] .bc-foot,
+  html[data-brief-consistency] .bc-flag,
+  html[data-brief-consistency] .fb-fab,
+  html[data-brief-consistency] .cbt,
+  html[data-brief-consistency] .cbt-menu,
+  html[data-brief-consistency] dialog.fb {
+    display: none !important;
+  }
+  html[data-brief-consistency] .mb-regions a[aria-current="page"] {
+    background: #111 !important;
+    color: #fff !important;
+    border: 1.5pt solid #111 !important;
+    box-shadow: none !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
