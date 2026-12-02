@@ -421,7 +421,7 @@ class Phase3Homepage(Server):
 
     def test_preview_salt_panel_instruments_and_data(self):
         env = dict(LIVE, PREVIEW_KEY=KEY)
-        st, body, robots = self._req("/preview/helm-phase1?region=crystal-coast",
+        st, body, robots = self._req("/preview/helm-phase1?region=crystal-coast&seas=off&refine=0",  # Ed t667u: Phase 3 lanes behind seas=off (A is the gated default)
                                      env=env, cookie=self._cookie())
         self.assertEqual(st, 200)
         self.assertIn("noindex", robots.lower())
@@ -449,7 +449,7 @@ class Phase3Homepage(Server):
 
     def test_preview_salt_two_lane_seas_uses_page_values(self):
         env = dict(LIVE, PREVIEW_KEY=KEY)
-        st, body, _ = self._req("/preview/helm-phase1?region=crystal-coast",
+        st, body, _ = self._req("/preview/helm-phase1?region=crystal-coast&seas=off&refine=0",  # Ed t667u: Phase 3 lanes behind seas=off (A is the gated default)
                                 env=env, cookie=self._cookie())
         self.assertEqual(st, 200)
         text = body.decode("utf-8", "replace")
@@ -1616,3 +1616,65 @@ class RefineT661uSummerReview(unittest.TestCase):
         self.assertIn("footer.ft p.ft-fb{margin:0 0 12px}", css)
         self.assertIn("min-height:44px", css)
         self.assertIn("font-size:12.5px", css)
+
+# ---- Ed t667u (Dec 2, 2026) Decision B: approved candidate is the gated preview default; >10 ft readings ----
+
+class RefineT667uPreviewDefault(unittest.TestCase):
+    def test_gated_preview_defaults_to_option_a_and_refine(self):
+        self.assertEqual(helm_phase1.rf_preview_opts({}), {"seas": "a", "refine": True})
+        self.assertEqual(helm_phase1.rf_preview_opts({"seas": ["c"]}), {"seas": "c", "refine": True})
+        self.assertEqual(helm_phase1.rf_preview_opts({"seas": ["b"], "refine": ["0"]}), {"seas": "b", "refine": False})
+        self.assertEqual(helm_phase1.rf_preview_opts({"seas": ["off"], "refine": ["off"]}), {"seas": "", "refine": False})
+
+    def test_server_uses_the_preview_default_only_on_the_gated_route(self):
+        src = (ROOT / "server.py").read_text()
+        self.assertEqual(src.count("helm_phase1.rf_preview_opts("), 1)
+        self.assertEqual(src.count("helm_phase1.rf_apply("), 1)
+        i = src.index("helm_phase1.rf_preview_opts(")
+        route = src.rfind("def _helm_phase1_route", 0, i)
+        self.assertGreater(route, src.rfind("\n    def ", 0, i) - 1)
+        self.assertIn("if not self._preview_ok():", src[route:i])
+
+
+class RefineT667uAboveTenFeet(unittest.TestCase):
+    """Readings above the usual 0-10 ft gauge: exact numerals, unclipped bars, an honestly extended scale."""
+    Y0, Y1 = 150.0, 12.0
+
+    def _variant(self, seas, swell, v="a"):
+        return helm_phase1.rf_seas_variant(helm_phase1.rf_parse_seas(_rf_article(seas, swell)), v)
+
+    def test_exact_numerals_unclipped_bars_and_visible_scale_note(self):
+        for ft in (10.0, 12.5, 18.0):
+            for seas, swell in ((ft, 1.0), (2.0, ft), (ft, ft)):
+                h = self._variant(seas, swell)
+                nums = re.findall(r'<span class="rf-n">([0-9.]+)<small>ft</small>', h)
+                self.assertEqual([float(n) for n in nums], [seas, swell], (seas, swell))
+                labels = re.findall(r'class="rf-bv" text-anchor="middle">([0-9.]+)<', h)
+                self.assertEqual([float(x) for x in labels], [seas, swell])
+                top = helm_phase1.rf_scale_top([seas, swell])
+                self.assertGreaterEqual(top, max(seas, swell))
+                ticks = [int(t) for t in re.findall(r'class="rf-tl" text-anchor="end">(\d+)<', h)]
+                self.assertEqual(max(ticks), top)
+                for x, val in ((46, seas), (86, swell)):
+                    bar = re.search(r'<rect x="%d" y="([\d.]+)" width="16" height="([\d.]+)"' % x, h)
+                    y, hgt = float(bar.group(1)), float(bar.group(2))
+                    self.assertGreaterEqual(y, self.Y1 - 0.05)                        # never past the top tick
+                    self.assertAlmostEqual(hgt, (self.Y0 - self.Y1) * val / top, places=0)  # true to the drawn scale
+                if top > helm_phase1.RF_SCALE_TOP_FT:
+                    self.assertIn("Gauge scale extended to 0–%d ft for this reading (normally 0–10 ft)." % top, h)
+                    self.assertIn("Scale extended to 0 to %d feet" % top, h)
+                else:
+                    self.assertNotIn("extended", h)
+                self.assertNotIn("10+", h)
+
+    def test_scale_steps(self):
+        self.assertEqual(helm_phase1.rf_scale_top([10.0, 1.0]), 10)
+        self.assertEqual(helm_phase1.rf_scale_top([12.5, None]), 14)
+        self.assertEqual(helm_phase1.rf_scale_top([None, 18.0]), 18)
+
+    def test_numeral_only_options_keep_exact_values(self):
+        for v in ("b", "c"):
+            for ft in (10.0, 12.5, 18.0):
+                h = self._variant(ft, ft, v)
+                self.assertEqual(re.findall(r'<span class="rf-n">([0-9.]+)<small>', h), ["%.1f" % ft] * 2)
+

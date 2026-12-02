@@ -511,20 +511,62 @@ class HttpGate(unittest.TestCase):
             self.assertEqual(self._get(path)[0], 200, path)
 
 
+    # ---- Ed t667u Decision C: the Cape Fear script and gap-fix style are preview-only ----
+    def test_t667u_cape_fear_page_loads_preview_script_and_scoped_style(self):
+        st, body, _ = self._get("/lake?region=" + RID, self.cookie)
+        self.assertEqual(st, 200)
+        self.assertIn('<script src="/lake.js?region=cape-fear-river" defer></script>', body)
+        self.assertNotIn('<script src="/lake.js" defer></script>', body)
+        css = re.search(r'<style id="cf-lake-preview">([\s\S]*?)</style>', body).group(1)
+        for sel in re.findall(r"(?:^|})\s*([^{}@]+?)\s*\{", css):
+            for part in sel.split(","):
+                self.assertIn('[data-region="cape-fear-river"]', part, part)
+        for rule in ("min-height: 0", "margin-top: 32px", "#0B2A3D", "#8CC9EA"):
+            self.assertIn(rule, css)
+
+    def test_t667u_cape_fear_script_is_gated_and_public_lake_js_is_production(self):
+        st, _, _ = self._get("/lake.js?region=" + RID)
+        self.assertEqual(st, 404)
+        st, js, h = self._get("/lake.js?region=" + RID, self.cookie)
+        self.assertEqual(st, 200)
+        self.assertIn("function stageFloodMeta(s)", js)
+        self.assertIn("noindex", h.get("x-robots-tag", ""))
+        prod = subprocess.run(["git", "show", "426e3e2:lake.js"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+        st, pub, _ = self._get("/lake.js")
+        self.assertEqual((st, pub), (200, prod))
+        self.assertEqual((ROOT / "lake.js").read_text(), prod)
+        css = subprocess.run(["git", "show", "426e3e2:styles.css"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+        self.assertEqual((ROOT / "styles.css").read_text(), css)
+
+    def test_t667u_public_lakes_have_no_preview_style_or_script(self):
+        for rid in ("falls-lake", "jordan-lake", "neuse-river"):
+            st, body, _ = self._get("/lake?region=" + rid)
+            self.assertEqual(st, 200, rid)
+            self.assertNotIn("cf-lake-preview", body, rid)
+            self.assertIn('<script src="/lake.js" defer></script>', body, rid)
+
+
 HARNESS = ROOT / "tests" / "lake_render_harness.js"
 
 
 def _render_lake_js(payload, rid=RID):
+    # Ed t667u: the Huske datum split ships only in the gated Cape Fear script (server._cape_fear_lake_js);
+    # public lake.js is the production file.
+    import server
+    with tempfile.NamedTemporaryFile("wb", suffix=".js", delete=False) as jf:
+        jf.write(server._cape_fear_lake_js())
+        js_name = jf.name
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
         json.dump(payload, f)
         name = f.name
     try:
         out = subprocess.run(
-            ["node", str(HARNESS), str(ROOT / "lake.js"), name, rid],
+            ["node", str(HARNESS), js_name, name, rid],
             check=True, capture_output=True, text=True, cwd=ROOT,
         ).stdout
     finally:
         Path(name).unlink()
+        Path(js_name).unlink()
     return json.loads(out)
 
 

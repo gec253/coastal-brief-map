@@ -1,5 +1,10 @@
 """Ed t661u (Dec 2 2026): Auto theme repair. NEW tests only; no existing assertion was changed.
 
+Ed t667u (Dec 2 2026), Decision E: the repair is PREVIEW ONLY. Public pages keep the production (426e3e2) head boot,
+Before You Launch script and map.js byte for byte; the live-follow variants (theme_toggle.BOOT_LIVE,
+byl_page.THEME_JS_LIVE, ramp_map.map_js(True)) are served only to a browser holding the valid preview cookie
+(and on the cookie-gated preview routes). The 2 s poll was removed (see docs/AUTO_THEME_1202.md).
+
 Root causes found (see docs/AUTO_THEME_1202.md):
 * Before You Launch (the public /before-you-launch pages) read the device once at load and never listened,
   so a page opened in Light stayed Light when the phone went Dark (Auto looked "stuck in Light");
@@ -69,7 +74,7 @@ console.log(JSON.stringify({out, pollSet: !!global.__poll}));
 @unittest.skipUnless(NODE, "node not installed")
 class SharedBootSafetyNet(unittest.TestCase):
     def run_boot(self, plan):
-        r = subprocess.run([NODE, "-e", _BOOT_HARNESS, "--", theme_toggle.BOOT, json.dumps(plan)],
+        r = subprocess.run([NODE, "-e", _BOOT_HARNESS, "--", theme_toggle.BOOT_LIVE, json.dumps(plan)],
                            capture_output=True, text=True, timeout=30)
         self.assertEqual(r.returncode, 0, r.stderr)
         d = json.loads(r.stdout)
@@ -82,8 +87,8 @@ class SharedBootSafetyNet(unittest.TestCase):
             self.assertEqual([o[t]["theme"] for t in ("load", "dark", "light", "dark2")], ["light", "dark", "light", "dark"], legacy)
             self.assertTrue(all(o[t]["stored"] is None for t in o), "Auto never writes a value")
 
-    def test_missed_device_event_is_caught_on_wake_focus_resize_and_poll(self):
-        for how in ("wake", "focus", "resize", "poll", "check"):
+    def test_missed_device_event_is_caught_on_wake_focus_resize_and_check(self):
+        for how in ("wake", "focus", "resize", "check"):
             o, d = self.run_boot({"sysDark": False, "steps": [
                 {"tag": "load2", "load": True},
                 {"tag": "missed", "silentSys": True},                      # no change event delivered
@@ -95,7 +100,7 @@ class SharedBootSafetyNet(unittest.TestCase):
             self.assertEqual(o["caught-back"]["theme"], "light", how)
             self.assertEqual(o["caught"]["pref"], "auto")
             self.assertIsNone(o["caught"]["stored"])
-            self.assertTrue(d["pollSet"])                                  # a slow check is armed on page load
+            self.assertFalse(d["pollSet"])                                 # Ed t667u: no timer is armed
 
     def test_pageshow_always_resyncs_not_only_from_the_back_forward_cache(self):
         o, _ = self.run_boot({"sysDark": False, "steps": [{"tag": "a", "silentSys": True, "pageshow": False}]})
@@ -122,7 +127,7 @@ class SharedBootSafetyNet(unittest.TestCase):
         self.assertEqual((o["auto"]["theme"], o["auto"]["pref"]), ("dark", "auto"))
 
     def test_no_sunset_or_clock_rule_was_added(self):
-        boot = theme_toggle.BOOT.lower()
+        boot = (theme_toggle.BOOT_LIVE + theme_toggle.BOOT).lower()
         for word in ("sunset", "sunrise", "gethours", "night", "astro", "date.now", "new date"):
             self.assertNotIn(word, boot)
 
@@ -160,7 +165,7 @@ console.log(JSON.stringify({out, polling: !!poll}));
 @unittest.skipUnless(NODE, "node not installed")
 class BeforeYouLaunchTheme(unittest.TestCase):
     def run_js(self, plan):
-        r = subprocess.run([NODE, "-e", _BYL_HARNESS, "--", byl_page.THEME_JS, json.dumps(plan)],
+        r = subprocess.run([NODE, "-e", _BYL_HARNESS, "--", byl_page.THEME_JS_LIVE, json.dumps(plan)],
                            capture_output=True, text=True, timeout=30)
         self.assertEqual(r.returncode, 0, r.stderr)
         d = json.loads(r.stdout)
@@ -179,10 +184,10 @@ class BeforeYouLaunchTheme(unittest.TestCase):
 
     def test_saved_choice_overrides_auto_and_stays(self):
         o, _ = self.run_js({"sysDark": True, "stored": {"coastalBrief.theme": "light"}, "steps": [
-            {"tag": "flip", "sys": False}, {"tag": "flip2", "sys": True, "wake": True, "focus": True, "load": True, "poll": True}]})
+            {"tag": "flip", "sys": False}, {"tag": "flip2", "sys": True, "wake": True, "focus": True, "load": True}]})
         self.assertFalse(o["load"]); self.assertFalse(o["flip2"])
         o, _ = self.run_js({"sysDark": False, "stored": {"coastalBrief.theme": "dark"}, "steps": [
-            {"tag": "flip", "silentSys": False, "sys": False, "wake": True, "load": True, "poll": True}]})
+            {"tag": "flip", "silentSys": False, "sys": False, "wake": True, "load": True}]})
         self.assertTrue(o["load"]); self.assertTrue(o["flip"])
 
     def test_stale_saved_value_is_auto_not_light(self):
@@ -191,35 +196,36 @@ class BeforeYouLaunchTheme(unittest.TestCase):
         o, _ = self.run_js({"sysDark": True, "stored": {"coastalBrief.theme": "night"}})
         self.assertTrue(o["load"])
 
-    def test_missed_event_caught_on_wake_focus_pageshow_poll_and_other_tab(self):
-        for how in ("wake", "focus", "pageshow", "poll"):
+    def test_missed_event_caught_on_wake_focus_pageshow_and_other_tab(self):
+        for how in ("wake", "focus", "pageshow"):
             o, d = self.run_js({"sysDark": False, "steps": [
                 {"tag": "arm", "load": True}, {"tag": "quiet", "silentSys": True}, {"tag": "caught", how: True}]})
-            self.assertFalse(o["quiet"], how); self.assertTrue(o["caught"], how); self.assertTrue(d["polling"])
+            self.assertFalse(o["quiet"], how); self.assertTrue(o["caught"], how); self.assertFalse(d["polling"])
         o, _ = self.run_js({"sysDark": False, "steps": [{"tag": "other-tab", "store": "dark"}, {"tag": "cleared", "store": None}]})
         self.assertTrue(o["other-tab"]); self.assertFalse(o["cleared"])
 
     def test_script_survives_a_browser_without_matchmedia_or_storage(self):
         r = subprocess.run([NODE, "-e", "global.document={documentElement:{classList:{contains:()=>false,add(){},remove(){}}},addEventListener(){}};"
-                            "global.window={addEventListener(){}};new Function(process.argv.slice(-1)[0])();console.log('ok')", "--", byl_page.THEME_JS],
+                            "global.window={addEventListener(){}};new Function(process.argv.slice(-1)[0])();console.log('ok')", "--", byl_page.THEME_JS_LIVE],
                            capture_output=True, text=True, timeout=30)
         self.assertEqual((r.returncode, r.stdout.strip()), (0, "ok"), r.stderr)
 
     def test_every_byl_template_runs_it_in_head_before_the_stylesheet(self):
         src = (ROOT / "byl_page.py").read_text()
-        heads = re.findall(r"<script>\{THEME_JS\}</script>(.{0,200})", src)
+        heads = re.findall(r"<script>\{THEME_JS[^}]*\}</script>(.{0,200})", src)
         self.assertGreaterEqual(len(heads), 3)
         for h in heads:
             self.assertRegex(h, r"(PRELOAD|<link rel=\"stylesheet\")")
 
     def test_no_sunset_rule(self):
         for word in ("sunset", "sunrise", "gethours", "night", "astro"):
-            self.assertNotIn(word, byl_page.THEME_JS.lower())
+            self.assertNotIn(word, (byl_page.THEME_JS_LIVE + byl_page.THEME_JS).lower())
 
 
 class RampMapTheme(unittest.TestCase):
-    JS = (ROOT / "preview/ramp-finder/map/map.js").read_text()
-    PY = (ROOT / "ramp_map.py").read_text()
+    import ramp_map as _rm
+    JS = _rm.map_js(True).decode()          # the live (preview) variant
+    PY = _rm.THEME_BOOT_LIVE
 
     def test_stale_stored_value_is_auto_in_both_places(self):
         self.assertIn('PREF = qt ? qt[1] : (sv === "light" || sv === "dark" ? sv : "auto")', self.JS)
@@ -227,8 +233,9 @@ class RampMapTheme(unittest.TestCase):
 
     def test_live_and_wake_resync(self):
         self.assertIn('(MQ.addEventListener ? MQ.addEventListener.bind(MQ, "change") : MQ.addListener.bind(MQ))', self.JS)
-        for hook in ('addEventListener("pageshow", resync)', 'addEventListener("focus", resync)', '"visibilitychange"', "setInterval(resync, 2000)"):
+        for hook in ('addEventListener("pageshow", resync)', 'addEventListener("focus", resync)', '"visibilitychange"'):
             self.assertIn(hook, self.JS)
+        self.assertNotIn("setInterval(resync", self.JS)   # Ed t667u: no poll
         self.assertIn('if (PREF === "auto" && MQ.matches !== document.documentElement.classList.contains("dark")) applyTheme();', self.JS)
 
 
@@ -243,8 +250,10 @@ def _chrome():
     return c
 
 
+# With the preview cookie (Ed t667u: live-follow is preview-only). Before You Launch is tested on its cookie-gated
+# preview route: the public BYL route is cache-backed and never reads the cookie, so it always serves production.
 PAGES = ("/", "/wind", "/radar", "/dashboard", "/brief?region=crystal-coast", "/ramps", "/ramps/map",
-         "/before-you-launch/baa-beaufort", "/lake?region=falls-lake", "/catch-wall", "/reports/crystal-coast")
+         "/preview/before-you-launch/baa-beaufort", "/lake?region=falls-lake", "/catch-wall", "/reports/crystal-coast")
 ENV = {"PUBLIC_WHATS_BITING": "1", "PUBLIC_RAMPS": "1", "PUBLIC_RAMP_MAP": "1", "PUBLIC_BYL": "1",
        "MORNING_BRIEF_ENABLED": "1", "FRESHWATER_ENABLED": "1", "HOME_SHOWCASE": "1",
        "PREVIEW_KEY": "localtest-000000000000000000"}
@@ -284,6 +293,9 @@ class LiveBrowser(unittest.TestCase):
 
     def _page(self, width, scheme):
         ctx = self.browser.new_context(viewport={"width": width, "height": 800}, color_scheme=scheme)
+        import server
+        ctx.add_cookies([{"name": server.PREVIEW_COOKIE, "value": server._preview_cookie_value(ENV["PREVIEW_KEY"]),
+                          "url": self.base}])
         pg = ctx.new_page()
         pg.route("**/*", lambda r: r.continue_() if r.request.url.startswith(self.base) else r.abort())
         return ctx, pg
@@ -326,7 +338,7 @@ class LiveBrowser(unittest.TestCase):
 
     def test_saved_light_or_dark_overrides_auto_and_survives_reload(self):
         bad = []
-        for path in ("/", "/wind", "/ramps", "/before-you-launch/baa-beaufort", "/ramps/map"):
+        for path in ("/", "/wind", "/ramps", "/preview/before-you-launch/baa-beaufort", "/ramps/map"):
             for saved, scheme in (("light", "dark"), ("dark", "light")):
                 ctx, pg = self._page(390, scheme)
                 pg.goto(self.base + path, wait_until="domcontentloaded")
@@ -340,6 +352,118 @@ class LiveBrowser(unittest.TestCase):
                     bad.append((path, saved, a, b))
                 ctx.close()
         self.assertEqual(bad, [])
+
+
+# ---- Ed t667u Decision E: public pages keep production behaviour and bytes until Ed authorizes the fix ----
+PROD_T667U = "426e3e2"
+
+
+def _git_show(rel: str) -> str:
+    return subprocess.run(["git", "show", "%s:%s" % (PROD_T667U, rel)], cwd=ROOT, capture_output=True,
+                          text=True, check=True).stdout
+
+
+class PublicThemeUnchangedT667u(unittest.TestCase):
+    def test_public_boot_is_byte_identical_to_production(self):
+        ns: dict = {}
+        exec(compile(_git_show("theme_toggle.py"), "theme_toggle@426e3e2", "exec"), ns)
+        self.assertEqual(theme_toggle.BOOT, ns["BOOT"])
+        self.assertNotEqual(theme_toggle.BOOT_LIVE, theme_toggle.BOOT)
+        self.assertIn("/*cb-theme-live*/", theme_toggle.BOOT_LIVE)
+        for js in (theme_toggle.BOOT_LIVE, byl_page.THEME_JS_LIVE):
+            self.assertNotIn("setInterval", js)
+
+    def test_public_byl_script_is_byte_identical_to_production(self):
+        import ast
+        line = [x for x in _git_show("byl_page.py").splitlines() if x.startswith("THEME_JS = ")][0]
+        self.assertEqual(byl_page.THEME_JS, ast.literal_eval(line.split("=", 1)[1].strip()))
+
+    def test_public_map_html_and_js_are_byte_identical_to_production(self):
+        import importlib.util
+        import tempfile
+        import ramp_map
+        self.assertEqual((ROOT / "preview/ramp-finder/map/map.js").read_text(), _git_show("preview/ramp-finder/map/map.js"))
+        self.assertEqual(ramp_map.map_js(False).decode(), _git_show("preview/ramp-finder/map/map.js"))
+        with tempfile.TemporaryDirectory() as td:
+            f = Path(td) / "ramp_map_prod.py"
+            f.write_text(_git_show("ramp_map.py"))
+            spec = importlib.util.spec_from_file_location("ramp_map_prod", f)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+        self.assertEqual(ramp_map.render_html(public=True), mod.render_html(public=True))
+        tok = theme_toggle.LIVE.set(True)
+        try:
+            self.assertIn(ramp_map.THEME_BOOT_LIVE, ramp_map.render_html(public=True))
+            self.assertIn(b"function resync()", ramp_map.map_js(ramp_map._live(True)))
+        finally:
+            theme_toggle.LIVE.reset(tok)
+        self.assertIn(ramp_map.THEME_BOOT_LIVE, ramp_map.render_html(public=False))   # private map is cookie-gated
+
+    def test_paint_uses_production_boot_unless_live(self):
+        page = b"<html><head><title>x</title></head><body><header>h</header></body></html>"
+        self.assertIn(theme_toggle.BOOT.encode(), theme_toggle.paint(page))
+        tok = theme_toggle.LIVE.set(True)
+        try:
+            out = theme_toggle.paint(page)
+        finally:
+            theme_toggle.LIVE.reset(tok)
+        self.assertIn(theme_toggle.BOOT_LIVE.encode(), out)
+        self.assertNotIn(theme_toggle.BOOT.encode(), out)
+
+
+class PublicThemeServedT667u(unittest.TestCase):
+    """In-process server: no cookie means the production boot on every page; the cookie means the live boot."""
+
+    @classmethod
+    def setUpClass(cls):
+        import server
+        cls.server = server
+        cls._env = {k: os.environ.get(k) for k in ENV}
+        os.environ.update(ENV)
+        cls._ads = (ROOT / "data" / "ads.json").read_bytes()
+        cls.httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+        threading.Thread(target=cls.httpd.serve_forever, daemon=True).start()
+        cls.port = cls.httpd.server_address[1]
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.httpd.shutdown(); cls.httpd.server_close()
+        for k, v in cls._env.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        ads = ROOT / "data" / "ads.json"
+        if ads.exists() and ads.read_bytes() != cls._ads:
+            ads.write_bytes(cls._ads)
+
+    def _get(self, path, cookie):
+        from http.client import HTTPConnection
+        h = {}
+        if cookie:
+            h["Cookie"] = "%s=%s" % (self.server.PREVIEW_COOKIE, self.server._preview_cookie_value(ENV["PREVIEW_KEY"]))
+        c = HTTPConnection("127.0.0.1", self.port, timeout=60)
+        c.request("GET", path, headers=h)
+        r = c.getresponse(); body = r.read(); c.close()
+        return r.status, body
+
+    def test_cookie_then_public_request_never_leaks_the_live_boot(self):
+        for path in ("/", "/wind", "/radar", "/dashboard", "/ramps", "/ramps/map", "/lake?region=falls-lake",
+                     "/before-you-launch/baa-beaufort", "/catch-wall"):
+            st_c, live = self._get(path, True)
+            st_p, pub = self._get(path, False)
+            self.assertEqual((st_c, st_p), (200, 200), path)
+            self.assertNotIn(b"/*cb-theme-live*/", pub, path)
+            self.assertNotIn(b"function resync()", pub, path)
+            if b"data-cb-theme" in pub:
+                self.assertIn(theme_toggle.BOOT.encode(), pub, path)
+                self.assertIn(b"/*cb-theme-live*/", live, path)
+        st, js = self._get("/ramps/map.js", False)
+        self.assertEqual(js.decode(), _git_show("preview/ramp-finder/map/map.js"))
+        st, live_js = self._get("/ramps/map.js", True)
+        self.assertIn(b"function resync()", live_js)
+        st, byl = self._get("/preview/before-you-launch/baa-beaufort", True)
+        self.assertIn(byl_page.THEME_JS_LIVE.encode(), byl)
 
 
 if __name__ == "__main__":
