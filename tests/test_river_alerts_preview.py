@@ -22,7 +22,7 @@ NOW = datetime(2026, 12, 2, 13, 0, tzinfo=timezone.utc)
 def feat(event, ugc, vtec=None, sender="NWS Wilmington NC", ends="2026-12-06T01:00:00-05:00", area="Pender, NC",
          desc="* WHAT...Minor flooding.\n\n* WHERE...Northeast Cape Fear River near Burgaw.\n\n* WHEN...Until late Saturday night.",
          aid="urn:oid:2.49.0.1.840.0.fixture.1", sent="2026-12-01T20:47:00-05:00", msg="Alert"):
-    p = {"id": aid, "event": event, "status": "Actual", "messageType": msg, "sent": sent, "effective": sent, "onset": sent,
+    p = {"@id": "https://api.weather.gov/alerts/" + aid, "id": aid, "event": event, "status": "Actual", "messageType": msg, "sent": sent, "effective": sent, "onset": sent,
          "ends": ends, "expires": ends, "senderName": sender, "areaDesc": area, "description": desc, "headline": event,
          "geocode": {"UGC": ugc}, "parameters": {"VTEC": [vtec] if vtec else []}, "references": []}
     return {"id": aid, "properties": p}
@@ -96,7 +96,7 @@ class States(unittest.TestCase):
         r = ra.combine([("a", "A", None), ("b", "B", body(BURGAW))], NOW)
         self.assertEqual(r["state"], "active")
         self.assertEqual(r["failed"], ["A"])
-        self.assertIn("Could not check: A", ra.partial_note(r))
+        self.assertIn("Coverage incomplete: could not read A", ra.partial_note(r))
 
     def test_item_fields(self):
         r = ra.combine([("b", "B", body(BURGAW))], NOW)
@@ -337,6 +337,100 @@ class BriefPreview(unittest.TestCase):
         self.assertEqual(ra.apply_brief(self.PAGE, "nowhere", fetcher({})), self.PAGE)
 
 
+class IncompleteCoverageAndLinks(unittest.TestCase):
+    """Ed t674u: never suppress a known active warning because another required feed is unavailable."""
+    WARN = feat("Small Craft Advisory", ["AMZ250"], "/O.NEW.KILM.SC.Y.0001.261202T1500Z-261203T0000Z/", area="Coastal waters",
+                desc="* WHAT...Northeast winds 20 to 25 kt.\n\n* WHERE...Coastal waters from Surf City to Cape Fear NC out 20 nm.\n\n* WHEN...Until 7 PM EST.",
+                aid="urn:oid:2.49.0.1.840.0.fixture.marine", ends="2026-12-02T19:00:00-05:00")
+    LINK = "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.fixture.1"
+
+    def test_county_feed_down_marine_warning_still_shown(self):
+        res = ra.check_region("wilmington", fetcher({"NCC129": None, "AMZ250": body(self.WARN)}), NOW)
+        self.assertEqual(res["state"], "active")
+        self.assertEqual([i["event"] for i in res["items"]], ["Small Craft Advisory"])
+        self.assertEqual(res["failed"], ["New Hanover County (land and river-flood products)"])
+        h = ra.helm_block(res)
+        self.assertIn("Small Craft Advisory", h)
+        self.assertIn('data-coverage="incomplete"', h)
+        self.assertIn("Coverage incomplete: could not read New Hanover County (land and river-flood products)", h)
+        self.assertNotIn("for the areas checked", h)
+
+    def test_marine_feed_down_county_warning_still_shown(self):
+        res = ra.check_region("topsail", fetcher({"NCC141": body(BURGAW), "AMZ158": None}), NOW)
+        self.assertEqual(res["state"], "active")
+        self.assertEqual([i["event"] for i in res["items"]], ["Flood Advisory"])
+        self.assertEqual(res["failed"], ["marine and coastal zones"])
+        h = ra.helm_block(res)
+        self.assertIn("Flood Advisory", h)
+        self.assertIn('data-coverage="incomplete"', h)
+        self.assertIn("Coverage incomplete: could not read marine and coastal zones", h)
+
+    def test_full_coverage_is_marked_full(self):
+        h = ra.helm_block(ra.check_region("topsail", fetcher({"NCC141": body(BURGAW)}), NOW))
+        self.assertIn('data-coverage="full"', h)
+        self.assertNotIn("Coverage incomplete", h)
+
+    def test_brief_and_share_text_show_active_and_incomplete(self):
+        res = ra.check_region("wilmington", fetcher({"NCC129": None, "AMZ250": body(self.WARN)}), NOW)
+        sec = ra.brief_section(res)
+        self.assertIn("Small Craft Advisory", sec)
+        self.assertIn('data-coverage="incomplete"', sec)
+        self.assertLess(sec.index("Coverage incomplete"), sec.index("Small Craft Advisory"))
+        self.assertEqual(ra.share_prefix(res), "NWS now: Small Craft Advisory (Marine). Coverage incomplete.")
+
+    def test_byl_both_directions(self):
+        sites, recs = __import__("byl_data").load_sites(), __import__("byl_data").load_records()
+        import byl_data
+        import byl_page
+
+        def card(sid, mapping):
+            class F:
+                def get(self, src, url):
+                    for k, v in mapping.items():
+                        if k in url:
+                            if v is None:
+                                raise byl_data.SourceDown(src)
+                            return v
+                    return body()
+            return byl_data.nws_alerts_river(sites[sid], recs[sid], F())
+        c = card("baa-holly-shelter", {"point=": None, "NCC141": body(BURGAW)})   # point feed down, county warning known
+        self.assertEqual(c["kind"], "fcst")
+        self.assertIn("Coverage incomplete: could not read alerts at this point", c["note"])
+        h = byl_page.card_html(c)
+        self.assertIn("Flood Advisory", h)
+        self.assertLess(h.index("Coverage incomplete"), h.index("<details"))
+        c = card("baa-holly-shelter", {"NCC141": None, "point=": body(feat("Wind Advisory", ["NCZ105"], "/O.NEW.KILM.WI.Y.0001.261202T1500Z-261203T0000Z/", aid="w"))})
+        self.assertEqual(c["kind"], "fcst")
+        self.assertIn("Coverage incomplete: could not read Pender County land and river-flood products", c["note"])
+        self.assertIn("Wind Advisory", byl_page.card_html(c))
+
+    def test_each_product_has_its_nws_link(self):
+        res = ra.combine([("b", "B", body(BURGAW))], NOW)
+        self.assertEqual(res["items"][0]["link"], self.LINK.replace("fixture.1", "fixture.1"))
+        for blk in (ra.helm_block(ra.check_region("topsail", fetcher({"NCC141": body(BURGAW)}), NOW)),
+                    ra.brief_section(ra.check_region("topsail", fetcher({"NCC141": body(BURGAW)}), NOW))):
+            self.assertIn(self.LINK, blk)
+            self.assertIn("NWS alert text", blk)
+
+    def test_link_is_only_an_nws_alert_url(self):
+        self.assertEqual(ra.item_link("https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.x"), "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.x")
+        self.assertEqual(ra.item_link("javascript:alert(1)"), "https://alerts.weather.gov/")
+        self.assertEqual(ra.item_link("https://evil.example/alerts/x"), "https://alerts.weather.gov/")
+
+    def test_byl_item_keeps_office_times_link(self):
+        import byl_data
+        import byl_page
+        sites, recs = byl_data.load_sites(), byl_data.load_records()
+
+        class F:
+            def get(self, src, url):
+                return body(BURGAW) if "NCC141" in url else body()
+        c = byl_data.nws_alerts_river(sites["baa-holly-shelter"], recs["baa-holly-shelter"], F())
+        h = byl_page.card_html(c)
+        for s in ("NWS Wilmington NC", "Issued Tue Dec 1, 8:47 PM ET", "Expires Sun Dec 6, 1:00 AM ET", self.LINK):
+            self.assertIn(s, h)
+
+
 class IsolationAndAds(unittest.TestCase):
     def test_only_preview_gated_code_imports_river_alerts(self):
         users = sorted(p.name for p in ROOT.glob("*.py") if p.name != "river_alerts.py" and "river_alerts" in p.read_text(encoding="utf-8"))
@@ -361,7 +455,7 @@ class IsolationAndAds(unittest.TestCase):
         import subprocess
         for rel in ("brief_preview.py", "brief.py", "brief_format.py", "signature_helm.py", "sprint_home.py", "homepage_boot.py",
                     "dashboard.js", "lake.js"):
-            out = subprocess.run(["git", "diff", "--name-only", "426e3e2", "--", rel], cwd=ROOT, capture_output=True, text=True)
+            out = subprocess.run(["git", "diff", "--name-only", "7581971", "--", rel], cwd=ROOT, capture_output=True, text=True)
             if out.returncode == 0:
                 self.assertEqual(out.stdout.strip(), "", rel)
 
