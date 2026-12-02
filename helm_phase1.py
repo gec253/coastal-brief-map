@@ -2665,6 +2665,18 @@ def rf_opts(q: dict) -> dict:
     return {"seas": s if s in RF_SEAS_VARIANTS else "", "refine": one("refine") in ("1", "yes", "on")}
 
 
+def rf_preview_opts(q: dict) -> dict:
+    """Ed t667u Decision B: on the cookie-gated /preview/helm-phase1 route the approved candidate is the default,
+    so Ed needs no query parameters: Seas option A (B is its narrow-card fallback) plus the single headings and
+    footer Feedback. ?seas=b|c still selects another option; ?seas=off or ?refine=0 shows the earlier preview.
+    Public "/" never calls this (Decision D: public defaults on hold)."""
+    def one(k):
+        return ((q.get(k) or [""])[0] or "").strip().lower()[:8]
+    s, r = one("seas"), one("refine")
+    seas = s if s in RF_SEAS_VARIANTS else ("" if s in ("off", "0", "none") else "a")
+    return {"seas": seas, "refine": r not in ("0", "off", "no")}
+
+
 # ------------------------------------------------------------------ parsing (existing markup only)
 
 _RF_ART = re.compile(r'<article class="hp3-zone hp3-seas"[\s\S]*?</article>')
@@ -2771,12 +2783,16 @@ def rf_gauge_svg(p: dict) -> str:
             h = max(y0 - y, 1.5)   # a real reading of 0.1 ft is still drawn, never hidden
             cols.append('<rect x="%d" y="%.1f" width="16" height="%.1f" rx="2" class="rf-bar %s%s"/>'
                         '<text x="%d" y="%.1f" class="rf-bv" text-anchor="middle">%s</text>'
-                        % (x, y0 - h, h, cls, " rf-fc" if fc else "", x + 8, y0 - h - 5, _rf_fmt(v)))
+                        % (x, y0 - h, h, cls, " rf-fc" if fc else "", x + 8, y0 - h - 5, "%.1f" % v))   # same one-decimal text as the reading
         cols.append('<text x="%d" y="%d" class="rf-bl" text-anchor="middle">%s</text>' % (x + 8, y0 + 16, lab))
     def says(n, v):
         return "%s %s feet" % (n, _rf_fmt(v)) if v is not None else "%s not reporting" % n
-    aria = "%s. %s and %s, two separate measurements, on one fixed 0 to %d foot scale." % (
-        p["kind"], says("Seas", p["seas_ft"]), says("swell", p["swell_ft"]), top)
+    if top > RF_SCALE_TOP_FT:
+        aria = "%s. %s and %s, two separate measurements. Scale extended to 0 to %d feet for this reading (normally 0 to %d)." % (
+            p["kind"], says("Seas", p["seas_ft"]), says("swell", p["swell_ft"]), top, RF_SCALE_TOP_FT)
+    else:
+        aria = "%s. %s and %s, two separate measurements, on one fixed 0 to %d foot scale." % (
+            p["kind"], says("Seas", p["seas_ft"]), says("swell", p["swell_ft"]), top)
     return ('<svg class="rf-gauge" viewBox="0 -12 124 %d" width="88" height="%d" preserveAspectRatio="xMidYMax meet" role="img" aria-label="%s">'
             '<text x="24" y="-2" class="rf-tl" text-anchor="end">ft</text>%s'
             '<line x1="30" x2="118" y1="%.0f" y2="%.0f" class="rf-base"/>%s</svg>') % (
@@ -2805,6 +2821,10 @@ def rf_seas_variant(p: dict, v: str) -> str:
         foot.append(note)
     if v == "c":
         foot.append("The wave line is a symbol, not drawn to scale.")
+    if v == "a":
+        top = rf_scale_top([p["seas_ft"], p["swell_ft"]])
+        if top > RF_SCALE_TOP_FT:   # Ed t667u: a reading above 10 ft extends the scale; say so, never clip
+            foot.insert(0, "Gauge scale extended to 0–%d ft for this reading (normally 0–%d ft)." % (top, RF_SCALE_TOP_FT))
     ft_html = "".join('<p class="rf-fn">%s</p>' % f for f in foot) + ('<p class="src">%s</p>' % p["src"] if p["src"] else "")
     return ('<article class="hp3-zone hp3-seas rf-seas-%s" role="group" aria-label="Seas and swell">'
             '<div class="hp3-zone-h"><p class="kicker">Seas and swell</p><span class="hp3-tag %s">%s</span></div>%s%s</article>'
