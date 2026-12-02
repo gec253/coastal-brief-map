@@ -359,6 +359,11 @@ class Budget(unittest.TestCase):
             "styles.css",
             "tests/test_clear_clamp_1202.py",
             "tests/test_ramp_finder_preview.py",
+            # Ed t674u (Dec 2, 2026): exactly these three river alert preview files, named one by one.
+            # Cookie-gated preview only; step 3 (upstream notice) stays on hold.
+            "river_alerts.py",
+            "tests/test_river_alerts_preview.py",
+            "docs/RIVER_ALERTS_PREVIEW.md",
         }
         self.assertLessEqual(changed, authorized, changed - authorized)
 
