@@ -82,3 +82,48 @@ Delete the branch. Nothing was pushed. To switch the concept off in a pushed pre
 
 Scope note: the Before You Launch preview fills its wind card in the browser, so the server hook does not reach it;
 this concept covers the homepage instrument (hero and harbor inset) only.
+
+
+## B finishing touches (Ed t671u, 2 Dec 2026)
+
+Ed prefers Concept B, Mariner's Card, pending his iPhone review, and approved the
+allowlist for `compass_rose.py`, `tests/test_compass_rose_1202.py` and this file.
+Summer's finishing touches are applied on the same branch. A is unchanged except
+for two shared preview-only details that naturally apply to both: the new `--wi-red`
+/ `--wi-red-shade` tokens, and the cardinal letters at r81.5 in 22 px / weight 700 / `--ink`
+(N stays ink, never red or brass). Intercardinals stay 13 px / weight 600 / `--ink2`.
+Those letter and colour rules live only in the injected `cr-compass` style; `chrome.css`
+is not edited. The public `WindInstrumentLetterClearance` test still inspects the
+unmodified `helm_phase1` dial and continues to pass. A new preview-only clearance
+test covers the rewritten letters and the new needle.
+
+B refinements:
+
+1. Red tokens: light `#A3202B` / `#7E1820`; dark `#E5524A` / `#BC3E37`.
+2. Rose: stroke 1.5 in `--brass-ink` (`#7A5C24` light, `#E0C48A` dark). Cardinals at r64
+   with base half-width 8, and lit / shaded facets (brass 16% / `#7A5C24` 30% light,
+   `#E0C48A` 22% dark, via `color-mix` over the dial face). Intercardinals at r44,
+   half-width 6, outline only. 1 px brass circle at r30. The farthest point, including
+   half the stroke, is r64.75 and does not cross r70.
+3. Legend: one centred 20 px line, `◆ From · ◇ Blowing to`, with 10×4 lozenge swatches
+   (red, and white with a 1 px ink outline), 13 px Source Sans 3 / 600 / `--ink2`,
+   6 px from swatch to text, 14 px between the two items, 6 px below the dial. The
+   aria-label and `<title>` still say that the red tip marks where the wind comes from.
+4. Light white half: lit `#FFFFFF`, shaded `#DCD5C6`, 2 px `#0B2A3D` outline, and a
+   0.75 ink spine along the white half (hidden in dark). Dark needle colours and the
+   1.5 brass outline are unchanged.
+5. Degree numerals move to r76 (9 px Barlow Condensed / 600 / `--ink2`), still desktop
+   only (hidden when the dial is under 200 px). They are rotated to sit tangent to the
+   ring so their inner edge stays at r72.85, clear of the needle at r70–71. They do not
+   touch the tick ring (outer edge about r79.5, ticks still start at r83), so the tick
+   inner edge was not pushed to r84. A new test requires every numeral's inner edge to
+   be at r ≥ 72 and forbids overlap with any letter.
+
+Calm and variable still use the existing r26 / r30 rings, with no hub inside, because
+the word CALM does not fit in Summer's smaller ring over the hub. Wind calculations,
+states (including related and the “Questionable reading” chip) and source lines are
+unchanged.
+
+Ed has approved these three files for the Nov 29 allowlist. The guard on this branch
+still fails until integration adds them, which is expected; nothing else in the suite
+should fail.
