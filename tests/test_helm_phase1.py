@@ -1504,3 +1504,85 @@ class Phase31Layout(unittest.TestCase):
         self.assertEqual(labels[:2], ["Find a Ramp", "Before You Launch"])
         self.assertEqual(len(labels), len(set(labels)))
         self.assertEqual(len(labels), 6)
+
+
+# ---- Ed t661u (Dec 2, 2026): private refinement candidates (rf_*), preview route + query only ----
+
+def _rf_article(seas=None, swell=None, kind="Observed"):
+    return helm_phase1.seas_lanes_html(
+        seas_ft=seas, seas_detail=("Seas %s ft · 5 s dominant · from ENE" % seas) if seas is not None else "",
+        swell_ft=swell, swell_detail=("SWELL %s ft · 10.5 s · from ESE Split from the wave spectrum · 4:56 AM ET" % swell) if swell is not None else "",
+        src="Onslow Bay Outer (CDIP 217) · 41159 · 37 mi SSW · 4:56 AM ET", kind=kind, note="Combined wave height")
+
+
+class RefineT661uOpts(unittest.TestCase):
+    def test_default_is_off_and_output_unchanged(self):
+        o = helm_phase1.rf_opts({})
+        self.assertEqual(o, {"seas": "", "refine": False})
+        data = b"<html><head></head><body>x</body></html>"
+        self.assertIs(helm_phase1.rf_apply(data, "crystal-coast", o), data)
+
+    def test_unknown_values_ignored(self):
+        self.assertEqual(helm_phase1.rf_opts({"seas": ["z"], "refine": ["maybe"]}), {"seas": "", "refine": False})
+
+
+class RefineT661uSeasVariants(unittest.TestCase):
+    def test_same_readings_source_and_time_in_every_option(self):
+        p = helm_phase1.rf_parse_seas(_rf_article(4.3, 0.3))
+        self.assertEqual((p["seas_ft"], p["swell_ft"]), (4.3, 0.3))
+        for v in helm_phase1.RF_SEAS_VARIANTS:
+            h = helm_phase1.rf_seas_variant(p, v)
+            for s in ("4.3", "0.3", "5 s dominant · from ENE", "10.5 s · from ESE", "41159", "4:56 AM ET",
+                      "Split from the wave spectrum", "Combined wave height", "Observed"):
+                self.assertIn(s, h, (v, s))
+            self.assertEqual(h.count('id="swell-in-seas"'), 1, v)
+
+    def test_missing_is_not_reporting_never_a_zero_bar(self):
+        h = helm_phase1.rf_seas_variant(helm_phase1.rf_parse_seas(_rf_article(4.3, None)), "a")
+        self.assertIn("Not reporting", h)
+        self.assertEqual(len(re.findall(r"<rect [^>]*rf-b-swell", h)), 0)
+        self.assertEqual(len(re.findall(r"<rect [^>]*rf-b-seas", h)), 1)
+        none = helm_phase1.rf_seas_variant(helm_phase1.rf_parse_seas(_rf_article(None, None)), "a")
+        self.assertNotIn("<rect", none)
+        self.assertEqual(none.count("Not reporting"), 2)
+
+    def test_fixed_scale_never_zooms_and_extends_above_ten(self):
+        self.assertEqual(helm_phase1.rf_scale_top([0.3, 0.2]), 10)
+        self.assertEqual(helm_phase1.rf_scale_top([None, None]), 10)
+        self.assertEqual(helm_phase1.rf_scale_top([11.2, 3.0]), 12)
+        h = helm_phase1.rf_gauge_svg(helm_phase1.rf_parse_seas(_rf_article(5.0, 1.0)))
+        bar = re.search(r'<rect x="46" y="([\d.]+)" width="16" height="([\d.]+)"', h)
+        self.assertAlmostEqual(float(bar.group(2)), 138 * 5 / 10, places=0)   # half of the 0-10 ft column
+
+    def test_forecast_is_dashed_outline(self):
+        h = helm_phase1.rf_seas_variant(helm_phase1.rf_parse_seas(_rf_article(3.0, 2.0, kind="Forecast")), "a")
+        self.assertIn("rf-fc", h)
+        self.assertIn("Forecast", h)
+
+    def test_icon_option_says_symbol_not_to_scale(self):
+        h = helm_phase1.rf_seas_variant(helm_phase1.rf_parse_seas(_rf_article(3.0, 2.0)), "c")
+        self.assertIn('aria-hidden="true"', h)
+        self.assertIn("not drawn to scale", h)
+
+
+class RefineT661uHtml(unittest.TestCase):
+    DOC = ('<html><head></head><body><main><p class="hp2-next"><a href="#showcase"><b>Wind</b></a></p>'
+           '<p class="fbrow"><button type="button" class="fb-open fb-chip" data-feedback-open aria-haspopup="dialog" aria-controls="fb-dlg">Feedback</button></p>'
+           '<section class="chapter water" aria-labelledby="ow-h"><h2 id="ow-h" class="chap"><span>I.</span> On the Water</h2>'
+           '<p class="hp2-next"><a href="#cl-h"><b>II. The Coast</b></a></p></section>'
+           '<p class="hp2-lane hp2-lane-coast"><b>Live the Coast</b><span>x</span></p>'
+           '<section class="chapter coast" aria-labelledby="cl-h"> <p class="phrase">More than the forecast. It’s a way of life.</p> '
+           '<h2 class="chap" id="cl-h"><span>II.</span> The Coast</h2></section></main>'
+           '<footer class="ft foot"><p class="brand"><b>THE COASTAL BRIEF —</b><br><em>Know the Water. Live the Coast.</em></p>'
+           '<button type="button" class="fb-open" data-feedback-open aria-haspopup="dialog" aria-controls="fb-dlg">Feedback</button>'
+           '<dialog id="fb-dlg"></dialog></footer></body></html>')
+
+    def test_one_heading_per_section_and_feedback_in_footer(self):
+        out = helm_phase1.rf_refine_html(self.DOC)
+        self.assertIn('<h2 id="ow-h" class="chap">On the Water</h2>', out)
+        self.assertIn('<h2 class="chap" id="cl-h">The Coast</h2>', out)
+        for gone in ("hp2-next", "hp2-lane-coast", 'class="phrase"', "<span>I.</span>", "<span>II.</span>", 'class="fbrow"'):
+            self.assertNotIn(gone, out)
+        foot = out[out.index("<footer"):]
+        self.assertEqual(foot.count("data-feedback-open"), 1)
+        self.assertLess(foot.index("Know the Water. Live the Coast."), foot.index("Send feedback"))
