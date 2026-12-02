@@ -55,7 +55,8 @@ PROTECTED = (
     "brief.py",
     "brief.css",
     "styles.css",
-    "theme_toggle.py",
+    # theme_toggle.py: changed by the Ed t667u Decision E Auto-theme preview (authorized in the Budget guard).
+    # Its public output stays production: see test_public_theme_boot_is_production below.
     "brief_preview.py",
     "brief_strings.py",
     "nav_v2.py",
@@ -272,3 +273,15 @@ class ProtectedSources(unittest.TestCase):
                 cwd=ROOT, capture_output=True, text=True, check=True,
             )
             self.assertEqual(out.stdout.strip(), "", rel)
+
+    def test_public_theme_boot_is_production(self):
+        """Integration (Ed t667u + t669u): the head boot every public page (and so public /brief) receives
+        without the preview cookie is byte-identical to the 426e3e2 theme_toggle.BOOT."""
+        import theme_toggle
+        ns: dict = {}
+        src = subprocess.run(["git", "show", BASE + ":theme_toggle.py"], cwd=ROOT, capture_output=True,
+                             text=True, check=True).stdout
+        exec(compile(src, "theme_toggle@" + BASE, "exec"), ns)
+        self.assertEqual(theme_toggle.BOOT, ns["BOOT"])
+        self.assertFalse(theme_toggle.LIVE.get())
+        self.assertEqual(theme_toggle.boot(), ns["BOOT"])
