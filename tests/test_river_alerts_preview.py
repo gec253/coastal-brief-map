@@ -340,7 +340,7 @@ class BriefPreview(unittest.TestCase):
 class IsolationAndAds(unittest.TestCase):
     def test_only_preview_gated_code_imports_river_alerts(self):
         users = sorted(p.name for p in ROOT.glob("*.py") if p.name != "river_alerts.py" and "river_alerts" in p.read_text(encoding="utf-8"))
-        self.assertEqual(users, ["brief_preview.py", "byl_data.py", "helm_phase1.py"])
+        self.assertEqual(users, ["byl_data.py", "helm_phase1.py", "server.py"])
 
     def test_helm_import_is_only_in_the_non_public_branch(self):
         import helm_phase1
@@ -348,6 +348,22 @@ class IsolationAndAds(unittest.TestCase):
         src = inspect.getsource(helm_phase1.home_page)
         self.assertLess(src.index("if public:"), src.index("import river_alerts"))
         self.assertIn("return publicize_home(out)", src[:src.index("import river_alerts")])
+
+    def test_server_import_is_only_in_the_cookie_gated_brief_route(self):
+        src = (ROOT / "server.py").read_text(encoding="utf-8")
+        self.assertEqual(src.count("import river_alerts"), 1)
+        i = src.index("import river_alerts")
+        route = src.rfind('if parsed.path.startswith("/preview/brief/")', 0, i)
+        self.assertGreater(route, 0)
+        self.assertIn("if not self._preview_ok():", src[route:i])
+
+    def test_protected_files_are_byte_identical_to_production(self):
+        import subprocess
+        for rel in ("brief_preview.py", "brief.py", "brief_format.py", "signature_helm.py", "sprint_home.py", "homepage_boot.py",
+                    "dashboard.js", "lake.js"):
+            out = subprocess.run(["git", "diff", "--name-only", "426e3e2", "--", rel], cwd=ROOT, capture_output=True, text=True)
+            if out.returncode == 0:
+                self.assertEqual(out.stdout.strip(), "", rel)
 
     def test_river_alerts_does_not_touch_ads_or_server(self):
         src = (ROOT / "river_alerts.py").read_text(encoding="utf-8")
