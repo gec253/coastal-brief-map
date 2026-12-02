@@ -2836,10 +2836,12 @@ html[data-theme="dark"] .rf-tl,html.dark .rf-tl{fill:var(--brass-ink)}
 .hp3-seas .src,.hp3-zone .src,.wi-src{font:400 12.5px/1.35 "Source Sans 3",sans-serif;color:var(--ink2)}
 @media (min-width:768px){.rf-n{font-size:56px}.rf-seas-b .rf-n{font-size:60px}.rf-swell .rf-n,.rf-seas-b .rf-swell .rf-n{font-size:36px}}
 @media (min-width:1024px){
-  .hp3-zone.hp3-seas.rf-seas-a{align-self:stretch;display:flex;flex-direction:column;height:100%}
-  .rf-seas-a .rf-a{flex:1 1 auto;align-items:stretch;min-height:0}
-  .rf-seas-a .rf-gauge{width:88px;height:100%;min-height:180px;justify-self:end}
-  .rf-seas-a .rf-fn,.rf-seas-a .src{margin-top:auto}
+  /* Stretching the card to the row left a large empty lower area; growing the SVG would
+     distort the tick labels. align-self:start lets the card size to its content. */
+  .hp3-zone.hp3-seas.rf-seas-a{align-self:start;height:auto}
+  .rf-seas-a .rf-a{align-items:start}
+  .rf-seas-a .rf-gauge{width:88px;height:auto;min-height:0}
+  .rf-seas-a .rf-fn,.rf-seas-a .src{margin-top:8px}
 }
 /* Option B is the fallback when the card is too narrow for the 88 px gauge. */
 @container (max-width:300px){.rf-seas-a .rf-gauge{display:none}.rf-seas-a .rf-a{grid-template-columns:1fr}}
