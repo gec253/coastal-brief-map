@@ -337,5 +337,56 @@ class Isolation(unittest.TestCase):
             self.assertIn("compass", src[max(0, m.start() - 160):m.start()])
 
 
+class HubCompassLinksT675u(Isolation):
+    """Ed t675u: the gated /preview hub lists the two compass concepts and the current instrument,
+    plus every other Dec 2 approved preview. Markup only; the Helm default still carries seas=a / refine."""
+
+    LINKS = (
+        ("Concept A — Classic Nautical Rose",
+         "/preview/helm-phase1?region=crystal-coast&compass=a"),
+        ("Concept B — Mariner’s Card",
+         "/preview/helm-phase1?region=crystal-coast&compass=b"),
+        ("Current Wind Instrument — for comparison",
+         "/preview/helm-phase1?region=crystal-coast"),
+    )
+
+    def test_hub_is_404_without_the_cookie(self):
+        self.assertEqual(self._get("/preview")[0], 404)
+
+    def test_hub_lists_the_three_compass_links_and_approved_previews(self):
+        st, body = self._get("/preview", self._cookie())
+        self.assertEqual(st, 200)
+        text = body.decode()
+        self.assertIn("noindex", text)
+        for label, href in self.LINKS:
+            self.assertIn(label, text)
+            self.assertIn('href="%s"' % href.replace("&", "&amp;"), text)
+        self.assertIn("Signature Helm", text)
+        self.assertIn('href="/preview/brief-consistency?region=crystal-coast"', text)
+        self.assertIn("Morning Brief · consistency preview", text)
+        self.assertIn('href="/lake?region=cape-fear-river"', text)
+        self.assertIn("Cape Fear River /lake", text)
+        self.assertIn("Auto theme", text)
+        self.assertIn("no separate Auto-theme URL", text)
+
+    def test_hub_links_are_gated_and_helm_default_includes_refinements(self):
+        for label, href in self.LINKS:
+            self.assertEqual(self._get(href)[0], 404, href)
+            st, body = self._get(href, self._cookie())
+            self.assertEqual(st, 200, href)
+            self.assertIn(b"rf-seas-a", body, href)
+            self.assertIn(b"hp-refine", body, href)
+            self.assertIn(b"Send feedback", body, href)
+            if "compass=a" in href:
+                self.assertIn(b"cr-needle", body)
+                self.assertIn(b"cr-a ", body)
+            elif "compass=b" in href:
+                self.assertIn(b"cr-needle", body)
+                self.assertIn(b"cr-b ", body)
+            else:
+                self.assertNotIn(b"cr-needle", body)
+                self.assertNotIn(b"cr-compass", body)
+
+
 if __name__ == "__main__":
     unittest.main()
