@@ -1612,6 +1612,6 @@ class RefineT661uSummerReview(unittest.TestCase):
     def test_refine_css_heading_photo_gap_and_footer_tap_target(self):
         css = helm_phase1.RF_REFINE_CSS
         self.assertIn(".chapter.coast .chap{margin-bottom:20px}", css)
-        self.assertIn(".ft-fb{margin:0 0 24px}", css)
+        self.assertIn("footer.ft p.ft-fb{margin:0 0 24px}", css)
         self.assertIn("min-height:44px", css)
         self.assertIn("font-size:12.5px", css)
