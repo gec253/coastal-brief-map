@@ -102,11 +102,11 @@ B refinements:
 1. Red tokens: light `#A3202B` / `#7E1820`; dark `#E5524A` / `#BC3E37`.
 2. Rose: stroke 1.5 in `--brass-ink` (`#7A5C24` light, `#E0C48A` dark). Cardinals at r64
    with base half-width 8, and lit / shaded facets (brass 16% / `#7A5C24` 30% light,
-   `#E0C48A` 22% dark, via `color-mix` over the dial face). Intercardinals at r44,
+   `#E0C48A` 16% dark (t671u Summer deltas: was 22%), via `color-mix` over the dial face). Intercardinals at r44,
    half-width 6, outline only. 1 px brass circle at r30. The farthest point, including
    half the stroke, is r64.75 and does not cross r70.
-3. Legend: one centred 20 px line, `◆ From · ◇ Blowing to`, with 10×4 lozenge swatches
-   (red, and white with a 1 px ink outline), 13 px Source Sans 3 / 600 / `--ink2`,
+3. Legend: one centred 20 px line, swatch then “From” then swatch then “Blowing to” (no middot or other separator glyph),
+   with 10×4 lozenge swatches (red, and white with a 1 px ink outline), 13 px Source Sans 3 / 600 / `--ink2`,
    6 px from swatch to text, 14 px between the two items, 6 px below the dial. The
    aria-label and `<title>` still say that the red tip marks where the wind comes from.
 4. Light white half: lit `#FFFFFF`, shaded `#DCD5C6`, 2 px `#0B2A3D` outline, and a
@@ -127,3 +127,11 @@ unchanged.
 Ed has approved these three files for the Nov 29 allowlist. The guard on this branch
 still fails until integration adds them, which is expected; nothing else in the suite
 should fail.
+
+## Summer deltas (still Ed t671u)
+
+Three small follow-ups on B only:
+
+1. The legend has no separator character between “From” and “Blowing to”. Spacing alone (14 px) separates the two items.
+2. Dark theme only: rose outline stroke is 1.25 px at 0.8 opacity, and the shaded cardinal facet is `#E0C48A` at 16% (was 22%). Light is unchanged.
+3. Degree numerals at r76 were re-checked on a 2× crop of the 1280 px dial with the needle at 30°.
