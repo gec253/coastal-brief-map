@@ -108,6 +108,20 @@ class Rendering(unittest.TestCase):
         self.assertNotIn('class="wi-key"', page)
         self.assertNotIn("From (red tip)", page)
 
+    def test_legend_has_no_separator_glyph(self):
+        import html as _html
+        _, page = _page(OBS, None, "b")
+        m = re.search(r'<p class="cr-key"[^>]*>(.*?)</p>', page, re.S)
+        self.assertIsNotNone(m)
+        text = re.sub(r"<[^>]+>", "", m.group(1))
+        text = _html.unescape(text)
+        for g in ('·', '•', '–', '—', '-', '|', '/', ':', '∙', '⋅', '●', '○'):
+            self.assertNotIn(g, text, g)
+        self.assertIn("From", text)
+        self.assertIn("Blowing to", text)
+        self.assertNotIn("cr-key-dot", page)
+        self.assertIn(".cr-key > span:first-of-type{margin-right:14px}", C.CSS)
+
     def test_face_is_stationary_and_unchanged(self):
         old, page = _page(OBS, None, "a")
         for frag in re.findall(r'<g class="wi-ticks">.*?</g>', old, re.S):
