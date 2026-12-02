@@ -358,7 +358,7 @@ def _tide_tile(tides: dict) -> dict:
     return t
 
 
-def _alerts(a) -> dict:
+def _alerts(a, fresh: bool = False) -> dict:
     a = a or {}
     items = a.get("items") or []
     if items:
@@ -368,7 +368,9 @@ def _alerts(a) -> dict:
             out.append({"event": it.get("event") or "", "meta": meta})
         return {"state": "active", "items": out}
     if a.get("status") == "ok":
-        return {"state": "clear", "items": [{"event": "No NWS alerts right now", "meta": ""}]}
+        ev, scope = ((homepage_boot.ALLCLEAR_POINT_EV, homepage_boot.ALLCLEAR_POINT_SCOPE) if fresh
+                     else (homepage_boot.ALLCLEAR_COASTAL_EV, homepage_boot.ALLCLEAR_COASTAL_SCOPE))
+        return {"state": "clear", "items": [{"event": ev, "meta": scope}]}
     return {"state": "unknown", "items": [{"event": ALERTS_OFF[0], "meta": ALERTS_OFF[1]}]}
 
 
@@ -586,7 +588,7 @@ def fresh_model(payload: dict) -> dict:
     import freshwater
     return {
         "water": "fresh", "region": reg, "tiles": tiles, "more": more,
-        "alerts": _alerts(payload.get("alerts")), "alerts_raw": payload.get("alerts"), "forecast": forecast,
+        "alerts": _alerts(payload.get("alerts"), fresh=True), "alerts_raw": payload.get("alerts"), "forecast": forecast,
         "updated": et_time(payload.get("generatedAt")), "ok": True,
         "canRetry": freshwater.missing_expected(payload),
     }

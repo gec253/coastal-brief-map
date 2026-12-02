@@ -585,12 +585,15 @@ def _alert_row(sv: str, name: str, same: list, compact: bool) -> str:
         sv, _e(name), tag, len(same), zones)
 
 
-def hazards_html(a: dict, raw: dict | None) -> str:
+def hazards_html(a: dict, raw: dict | None, fresh: bool = False) -> str:
     """Warnings first, then watches, advisories, statements. Unknown alert state is never shown as clear."""
     st = a.get("state")
     if st == "clear":
-        return ('<div class="haz clear" id="hazards" role="status"><div class="haz-rows"><p><b>No NWS alerts right now</b></p></div>'
-                '<a class="haz-link" href="%s" rel="noopener">NWS details</a></div>') % _a(homepage_boot.NWS_DETAILS)
+        # Names exactly what was checked: a Clear never speaks for river or inland county products.
+        head, scope = ((homepage_boot.ALLCLEAR_POINT_EV + " right now", homepage_boot.ALLCLEAR_POINT_SCOPE) if fresh
+                       else (homepage_boot.ALLCLEAR_COASTAL_EV + " right now", homepage_boot.ALLCLEAR_COASTAL_SCOPE))
+        return ('<div class="haz clear" id="hazards" role="status"><div class="haz-rows"><p><b>%s</b></p><p>%s</p></div>'
+                '<a class="haz-link" href="%s" rel="noopener">NWS details</a></div>') % (_e(head), _e(scope), _a(homepage_boot.NWS_DETAILS))
     if st != "active" and (raw or {}).get("status") == "pending" and not a.get("items"):
         # freshwater first paint: alerts are still being fetched; not clear, not failed
         return ('<div class="haz unknown" id="hazards" role="status"><div class="haz-rows"><p><b>Checking NWS alerts…</b></p>'
@@ -1320,7 +1323,7 @@ def build(rid: str | None, *, now: datetime | None = None, salt_payload=None, fr
   <p class="eyebrow">CATCH WALL · COASTAL LIFE</p><h3>From the docks, sounds and rivers</h3><p class="dek">Approved community photographs, shown as they were submitted.</p>
   %s
   <div class="ctas"><a class="cta" href="/catch-wall#share">Share yours on the Catch Wall</a><a class="cta2" href="/photos">All Photos →</a></div>
-</section>""" % (test, ROUTE, picker, _e(upd), hazards_html(m.get("alerts") or {}, m.get("alerts_raw")), "fresh " + water_kind if fresh else "salt",
+</section>""" % (test, ROUTE, picker, _e(upd), hazards_html(m.get("alerts") or {}, m.get("alerts_raw"), fresh), "fresh " + water_kind if fresh else "salt",
                   cluster, rib, ledger, gates, reports_html(rid, fresh, now), forecast_quote(m.get("forecast"), fresh), water_index(rid), wphoto,
                   briefbox, tools, strip, today, story, mosaic_html(fresh))
     if mwt:

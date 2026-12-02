@@ -235,7 +235,7 @@ def nws_alerts(site, rec, f=FETCH):
         out.append({"event": ev, "headline": pr.get("headline") or ev, "severity": pr.get("severity"),
                     "ends": pr.get("ends") or pr.get("expires"), "sender": pr.get("senderName") or "NWS", "id": pr.get("@id") or x.get("id")})
     return _card("alerts", "Weather alerts", "fcst" if out else "obs", "NWS active alerts for this point", "checked " + _fmt(datetime.now(timezone.utc)), alerts=out, link="https://forecast.weather.gov/MapClick.php?lat=%.4f&lon=%.4f" % (rec["la"], rec["lo"]),
-                 note="" if out else "No NWS alert is listed for this point right now. An empty list is not an all-clear.")
+                 note="" if out else "No NWS alert is listed for this point right now. River gauges and counties elsewhere, including upstream, are not checked here. An empty list is not an all-clear.")
 
 
 # ---------- USGS

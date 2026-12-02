@@ -732,7 +732,7 @@
       box.className = "dash-alert " + (a && a.status === "ok" ? "is-clear" : "is-unknown");
       // Same three-part layout as an active alert, so the box keeps its height.
       box.innerHTML = (a && a.status === "ok"
-        ? '<div class="al-item"><span class="al-dot"></span><span class="al-ev">No NWS alerts right now</span><span class="al-meta">No watches, warnings, or advisories for ' + esc((a.zones || []).join(", ")) + ".</span></div>"
+        ? '<div class="al-item"><span class="al-dot"></span><span class="al-ev">No NWS marine or coastal alerts</span><span class="al-meta">None right now for ' + esc((a.zones || []).join(", ")) + ". River and inland county products are not checked here.</span></div>"
         : '<div class="al-item"><span class="al-dot"></span><span class="al-ev">Alerts unavailable</span><span class="al-meta">Could not check NWS alerts. See weather.gov before heading out.</span></div>') +
         '<a class="al-link" href="https://www.weather.gov/mhx/" target="_blank" rel="noopener">NWS details</a>';
       return;

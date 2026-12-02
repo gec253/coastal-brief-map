@@ -252,7 +252,7 @@ def format_fresh_alerts(alerts_block: dict, now: datetime, zones: list | None = 
     """Same grouping for Falls Lake (no marine wording in the empty state)."""
     base = format_hazards(alerts_block, now, zones)
     if base["status"] == "clear":
-        base["line"] = "No NWS alerts at the dam."
+        base["line"] = "No NWS alerts at the dam point. River gauges and counties elsewhere are not checked."
     elif base["status"] == "unknown":
         base["line"] = "NWS alerts were not available at issue time."
     return base

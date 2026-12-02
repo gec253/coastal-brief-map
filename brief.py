@@ -54,7 +54,7 @@ TAKE_ADV_UNKNOWN = ("NWS advisories could not be read at issue time, so this bri
                     "Check NWS before heading out.")
 TAKE_FRESH_ALERTS_UNKNOWN = ("NWS alerts could not be read at issue time, so this brief cannot say whether any are in effect. "
                              "Check NWS before heading out.")
-TAKE_CLEAR_STEADY = "No advisories and no big overnight changes in the readings."
+TAKE_CLEAR_STEADY = "No NWS marine advisories and no big overnight changes in the readings."
 TAKE_CLEAR_NO_TRENDS = ("No NWS marine advisories at issue time. Overnight wind and seas trends were not available, "
                         "so changes since last night cannot be judged.")
 TAKE_STEADY = "No big overnight changes in wind or seas."
@@ -1022,7 +1022,13 @@ def _share_advisory(b: dict) -> str:
     if adv["kind"] == "unknown":
         return "NWS %s: not available at issue time; check NWS." % what
     if adv["kind"] == "clear":
-        return "No NWS marine advisories at issue." if what == "advisories" else "No NWS alerts at issue."
+        if what == "advisories":
+            return "No NWS marine advisories at issue."
+        # Only briefs generated with the scoped line get the scoped sentence; a stored older brief keeps its old
+        # share text, so archived pages stay byte-identical.
+        if (adv.get("text") or "").startswith("No NWS alerts at the dam point."):
+            return "No NWS alerts at this point at issue. River gauges elsewhere not checked."
+        return "No NWS alerts at issue."
     if adv["kind"] != "active":
         return ""
     hz = b.get("hazards") or {}
@@ -1343,7 +1349,12 @@ def _status_now_html(b: dict, sn: dict | None, esc, view_now: datetime) -> str:
     if lis:
         body = '<ul class="mb-now-list">%s</ul>' % "".join(lis)
     elif sn.get("trusted"):
-        body = '<p class="mb-now-clear">No NWS watches, warnings or advisories for this area right now.</p>'
+        if (b.get("waterType") or "") == "freshwater":
+            body = ('<p class="mb-now-clear">No NWS alerts at this point right now. '
+                    'River gauges and counties elsewhere, including upstream, are not checked here.</p>')
+        else:
+            body = ('<p class="mb-now-clear">No NWS marine or coastal alerts for this area right now. '
+                    'River and inland county products are not checked here.</p>')
     else:
         body = ""
     return '<section class="mb-now" aria-labelledby="mb-now-h">%s%s%s%s</section>' % (head, body, warn, link)

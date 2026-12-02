@@ -171,6 +171,13 @@ def _now_ms() -> float:
     return datetime.now(timezone.utc).timestamp() * 1000.0
 
 
+# All-clear wording (public). A Clear names what was checked; it never speaks for river or inland county products.
+ALLCLEAR_COASTAL_EV = "No NWS marine or coastal alerts"
+ALLCLEAR_COASTAL_SCOPE = "River and inland county products are not checked here."
+ALLCLEAR_POINT_EV = "No NWS alerts at this point"
+ALLCLEAR_POINT_SCOPE = "River gauges and counties elsewhere, including upstream, are not checked here."
+
+
 def render_alerts_html(a: dict | None) -> tuple[str, str]:
     """Return (inner HTML, class list without dash-alert)."""
     items = (a or {}).get("items") or []
@@ -179,10 +186,10 @@ def render_alerts_html(a: dict | None) -> tuple[str, str]:
             zones = ", ".join((a or {}).get("zones") or [])
             inner = (
                 '<div class="al-item"><span class="al-dot"></span>'
-                '<span class="al-ev">No NWS alerts right now</span>'
-                '<span class="al-meta">No watches, warnings, or advisories for '
+                '<span class="al-ev">' + ALLCLEAR_COASTAL_EV + '</span>'
+                '<span class="al-meta">None right now for '
                 + _esc(zones)
-                + ".</span></div>"
+                + ". " + ALLCLEAR_COASTAL_SCOPE + "</span></div>"
             )
             cls = "is-clear"
         else:

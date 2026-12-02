@@ -284,7 +284,7 @@ def card_html(c):
     if key == "alerts":
         if not c["alerts"]:
             return (f'<section class="card none {_slot(key)}" data-card="alerts"><span style="color:var(--ink2)">{ic("info")}</span><div><p><b>No NWS alert listed for this point.</b> '
-                    f'{E(c["when"])}. <i>An empty list is not an all-clear.</i></p>'
+                    f'{E(c["when"])}. <i>River gauges and counties elsewhere, including upstream, are not checked here. An empty list is not an all-clear.</i></p>'
                     f'<a class="lk2" href="{E(c.get("link") or "https://www.weather.gov/")}" rel="noopener">NWS forecast and hazards for this spot{ic("ext")}</a></div></section>')
         names = ", ".join(dict.fromkeys(a["event"] for a in c["alerts"]))
         items = "".join(f'<li><b>{E(a["event"])}</b>: {E(a["headline"])}</li>' for a in c["alerts"])
