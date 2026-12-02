@@ -926,6 +926,56 @@ class ReleaseBPublicHelm(Server):
         self.assertIn("text/css", r.getheader("Content-Type") or "")
 
 
+# ---- Ed t671u (Dec 2, 2026): compass rose concepts keep every wind state's data (integration check) ----
+
+class CompassRoseStatesT671u(unittest.TestCase):
+    """Under ?compass=a and ?compass=b every existing wind state, including a questionable reading, keeps its
+    source, timestamp, kind, speeds and note, and the red tip's bearing equals the reported from-direction."""
+
+    def _states(self):
+        import wind_instrument as W
+        now = datetime(2026, 12, 2, 12, 0, tzinfo=timezone.utc)
+        t = "2026-12-02T11:48:00Z"
+        mk = lambda **k: W.wind_state(now=now, **k)  # noqa: E731
+        return {
+            "observed": mk(basis="observed", speed_kt=11, gust_kt=15, from_deg=20, time=t, station_id="DUKN7", station_name="Duck", source="NDBC"),
+            "related": mk(basis="related", speed_kt=9, gust_kt=14, from_deg=35, time=t, station_id="BFTN7", station_name="Beaufort", source="NDBC"),
+            "forecast": mk(basis="forecast", speed_kt=12, gust_kt=18, from_deg=60, valid_time=t, run_time=t, source="NWS"),
+            "stale": mk(basis="observed", speed_kt=8, from_deg=300, time="2026-12-02T05:00:00Z", station_id="CLKN7", station_name="Cape Lookout", source="NDBC", stale_after_min=90),
+            "calm": mk(basis="observed", speed_kt=0, calm=True, time=t, station_id="ORIN7", station_name="Oregon Inlet", source="NDBC"),
+            "variable": mk(basis="observed", speed_kt=4, variable=True, time=t, station_id="HCGN7", station_name="Hatteras", source="NDBC"),
+            "unavailable": mk(basis="observed", status="unavailable", station_id="41064", station_name="Onslow Bay", source="NDBC"),
+            "questionable": mk(basis="observed", speed_kt=35, gust_kt=41, from_deg=70, time=t, station_id="41064", station_name="Onslow Bay", source="NDBC",
+                               note="Questionable · uncorroborated: nearby stations read much lighter."),
+        }
+
+    def test_both_concepts_keep_text_and_direction(self):
+        import compass_rose
+        for name, st in self._states().items():
+            inst = helm_phase1.render_wind_instrument(st, title="Wind now")
+            if name == "questionable":
+                inst = helm_phase1.wi_quality_chip(inst, True)
+            base = "<html><head></head><body>%s</body></html>" % inst
+            # The decorative aria-hidden "From / Blowing to" key is replaced by the concept's explicit red/white tip key.
+            plain = re.sub(r'<p class="wi-key" aria-hidden="true">[\s\S]*?</p>', "", re.sub(r"<svg[\s\S]*?</svg>", "", base))
+            texts = [x.strip() for x in re.findall(r">([^<>]+)<", plain) if x.strip()]
+            for v in ("a", "b"):
+                out = compass_rose.apply(base.encode(), v).decode()
+                out_plain = re.sub(r"<svg[\s\S]*?</svg>", "", out)
+                for tx in texts:
+                    self.assertIn(tx, out_plain, (name, v, tx))
+                self.assertIn('data-wi-kind="%s"' % re.search(r'data-wi-kind="([^"]+)"', base).group(1), out, (name, v))
+                needles = re.findall(r'<g class="cr-needle" data-from-deg="([-\d.]+)"', out)
+                frm = st.get("from_deg")
+                if name in ("calm", "variable", "unavailable"):
+                    self.assertEqual(needles, [], (name, v))
+                else:
+                    self.assertTrue(needles, (name, v))
+                    self.assertAlmostEqual(float(needles[0]) % 360, float(frm) % 360, places=3, msg=(name, v))
+            if name == "questionable":
+                self.assertIn("uncorroborated", out_plain)
+
+
 if __name__ == "__main__":
     unittest.main()
 
