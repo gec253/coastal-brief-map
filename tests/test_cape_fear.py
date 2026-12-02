@@ -677,6 +677,9 @@ class CapeFearRampFilter(unittest.TestCase):
         self.sw = sw
         ramp_finder.ensure_cape_fear_ramp_filter()
         self.data = sw.load()
+        # Ed t667u: the filter answers only for a preview-cookie request (server.py sets this per request).
+        tok = ramp_finder.CAPE_FEAR_PREVIEW.set(True)
+        self.addCleanup(ramp_finder.CAPE_FEAR_PREVIEW.reset, tok)
 
     def test_folio_links_the_cape_fear_filter(self):
         href, label, note = self.folio.ramps_entry(RID)
@@ -711,6 +714,17 @@ class CapeFearRampFilter(unittest.TestCase):
         self.assertNotIn(RID, choices)
         all_html = self.sw.render_list(self.data, {}, public=True)
         self.assertNotIn('value="cape-fear-river"', all_html)
+
+    def test_t667u_without_the_preview_cookie_public_ramps_is_the_production_unknown_area_page(self):
+        tok = self.rf.CAPE_FEAR_PREVIEW.set(False)
+        try:
+            html = self.sw.render_list(self.data, {"region": [RID]}, public=True)
+            self.assertNotIn(RID, self.sw.REGION_LABELS)
+            self.assertFalse([r for r in self.data["records"] if self.sw.region_match(r, RID)])
+        finally:
+            self.rf.CAPE_FEAR_PREVIEW.reset(tok)
+        self.assertIn("unknown-region", html)
+        self.assertNotIn("Cape Fear River (Lillington to Lock 1)", html)
 
 
 if __name__ == "__main__":
