@@ -7,12 +7,13 @@ html[data-brief-consistency] {
   --brass: #C4A36A;
   --brass-ink: #7A5C24;
   --ivory: #F6F1E7;
-  --ink: #0B2A3D;
-  --ink2: #3E5868;
   --id-navy: var(--navy);
   --id-brass: var(--brass);
   --atlantic-deep: var(--navy);
-  --page: #F6F1E7; /* flat ivory — do not import the Helm page gradient */
+  /* Do not set --page or --ink here: those tokens flip in dark theme
+     ([data-theme="dark"] in brief.css). An unscoped assignment would
+     pin light ink on a dark page and wash out pills and body type.
+     The Brief already uses flat ivory for --page in light and in print. */
 }
 
 /* Rec 2: keep the segmented Light / Dark / Auto control; match brass selected state and 44 px targets. */
