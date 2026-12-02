@@ -33,8 +33,10 @@ receives), then `brief_consistency.apply()` adds presentation-only chrome.
 5. Print contrast for the selected region pill: ink fill, white type,
    `print-color-adjust: exact`, scoped to `html[data-brief-consistency]` so it
    beats the public `brief.css` print rule that was washing the pill out.
-6. Shared navy, Carolina blue, ivory and brass tokens. The Brief page stays
-   flat ivory; the Helm page gradient is not imported.
+6. Shared navy, Carolina blue, ivory and brass tokens. `--page` and `--ink`
+   are not pinned on the unscoped preview rule, so dark theme keeps the Brief’s
+   own values (light ink on a dark page). The Helm page gradient is not imported.
+   Print still uses the Brief’s flat light page.
 
 ## What is not changed
 
