@@ -2733,14 +2733,17 @@ def _rf_line(cls: str, label: str, val, read: str, icon: str = "") -> str:
 
 
 def _rf_swell_fn(note: str) -> str:
-    """One sans footnote: 'Swell. Split from the wave spectrum · <time ET>'. The original wording
-    and the real timestamp are kept; nothing is invented."""
+    """One sans footnote: 'Swell split from the wave spectrum · <time ET>'. The real timestamp
+    is kept; nothing is invented."""
     plain = _rf_plain(note)
     if not plain:
         return ""
+    m = re.search(r"split from the wave spectrum(?:\s*·\s*(\d{1,2}:\d{2}\s*[AP]M\s*ET))?", plain, re.I)
+    if m:
+        return "Swell split from the wave spectrum" + ((" · " + m.group(1)) if m.group(1) else "")
     if re.match(r"swell\b", plain, re.I):
         return plain
-    return "Swell. " + plain
+    return "Swell " + (plain[0].lower() + plain[1:] if plain else "")
 
 
 def rf_scale_top(vals) -> int:
@@ -2789,7 +2792,7 @@ def rf_seas_variant(p: dict, v: str) -> str:
     seas_lab = "Seas"
     note = _rf_plain(p.get("note") or "")
     if note:
-        seas_lab = "Seas · " + note   # e.g. "Seas · Combined wave height"; not a second italic note
+        seas_lab = "Seas · combined wave height" if note.lower() == "combined wave height" else ("Seas · " + note)
     lines = (_rf_line("rf-seas", seas_lab, p["seas_ft"], p["seas_read"], icon)
              + _rf_line("rf-swell", "Swell", p["swell_ft"], p["swell_read"], icon).replace('<p class="rf-line rf-swell', '<p id="swell-in-seas" class="rf-line rf-swell', 1))
     body = '<div class="rf-read">%s</div>' % lines
@@ -2824,7 +2827,8 @@ RF_SEAS_CSS = """
 .rf-tick{stroke:var(--brass-ink);stroke-width:1.25;opacity:1}.rf-base{stroke:var(--brass-ink);stroke-width:1.5}
 .rf-tl{font:600 12px "Barlow Condensed",sans-serif;fill:var(--brass-ink)}
 .rf-bl{font:600 12px "Source Sans 3",sans-serif;fill:var(--ink2)}
-.rf-bv{font:600 12px "Barlow Condensed",sans-serif;fill:var(--ink);font-variant-numeric:tabular-nums}
+.rf-bv{font:600 12px "Barlow Condensed",sans-serif;fill:var(--ink);font-variant-numeric:tabular-nums;stroke:var(--p1,#FFFDF8);stroke-width:4px;paint-order:stroke}
+html[data-theme="dark"] .rf-bv,html.dark .rf-bv{stroke:var(--p1,#0F2F47)}
 .rf-nrv{font:italic 10.5px "Source Sans 3",sans-serif;fill:var(--ink2)}
 .rf-bar.rf-b-seas{fill:var(--ink)}.rf-bar.rf-b-swell{fill:var(--carolina)}
 .rf-bar.rf-fc{fill:none;stroke-width:1.5;stroke-dasharray:4 3}.rf-bar.rf-fc.rf-b-seas{stroke:var(--ink)}.rf-bar.rf-fc.rf-b-swell{stroke:var(--carolina)}
@@ -2856,8 +2860,8 @@ RF_REFINE_CSS = """
 html[data-helm-phase3] .chapter .chap{font:600 30px/1.15 "Fraunces","Source Serif 4",Georgia,serif;margin:0 0 16px;padding-top:16px;border-top:1px solid var(--brass);border-bottom:0}
 html[data-helm-phase3] .chapter.coast .chap{margin-bottom:20px} /* 16–20 px before the photograph */
 @media (min-width:768px){.chapter.water,.chapter.coast{padding-top:72px}html[data-helm-phase3] .chapter .chap{font-size:36px}}
-/* Feedback: quiet footer text link, 44 px tap target, 24 px of space beneath */
-footer.ft p.ft-fb{margin:0 0 24px}
+/* Feedback: quiet footer text link, 44 px tap target; 12 px margin so the visible gap is ~24 px */
+footer.ft p.ft-fb{margin:0 0 12px}
 .ft-fb .fb-quiet{all:unset;cursor:pointer;display:inline-flex;align-items:center;min-height:44px;font:600 14px "Source Sans 3",sans-serif;color:inherit;text-decoration:underline;text-decoration-color:var(--brass);text-underline-offset:4px}
 .ft-fb .fb-quiet:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
 /* Source and time: 12.5 px (12 px floor), muted, 4.5:1. Preview path only (this block is query-gated). */
