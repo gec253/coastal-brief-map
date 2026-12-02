@@ -135,3 +135,31 @@ Three small follow-ups on B only:
 1. The legend has no separator character between “From” and “Blowing to”. Spacing alone (14 px) separates the two items.
 2. Dark theme only: rose outline stroke is 1.25 px at 0.8 opacity, and the shaded cardinal facet is `#E0C48A` at 16% (was 22%). Light is unchanged.
 3. Degree numerals at r76 were re-checked on a 2× crop of the 1280 px dial with the needle at 30°.
+
+## Wave 1 — Helm Before You Launch (Ed t676u)
+
+B is frozen and officially accepted. Wave 1 extends that same preview treatment to the
+Helm Before You Launch wind card, still cookie-gated and still only when the URL asks
+for it (`?compass=b`, or `?compass=a` for the unchosen concept).
+
+On `/preview/helm-phase1/before-you-launch/…`:
+
+* The HTML shell, which has no dial until `byl.js` loads the JSON, gets the `cr-compass`
+  stylesheet (and the preview flag) from `compass_rose.apply()`, even when no `wi-dial`
+  is present yet.
+* The `wind_obs` fragment is rewritten in Python inside `upgrade_byl_json()` before
+  `json.dumps`, so escaped JSON quotes are never regex-matched. `server.py` passes a
+  `rewrite_wind` callback only when the preview cookie and a valid `compass` query are
+  present. The BYL page script fetches `pathname.json` without that query, and private pages
+  send `Referrer-Policy: no-referrer`, so the JSON route honors `?compass=` on the
+  same-page `Referer` if present and a path-scoped `cb_compass` cookie set on the HTML
+  shell. `helm_phase1.py` does not import this module.
+* Without `?compass=a|b` the preview BYL page is unchanged. Public `/` and
+  `/before-you-launch` ignore the query and stay byte-identical (homepage photo URLs
+  that rotate between two renders are not part of the compass markup).
+* Needle geometry, states (observed / related / forecast / stale / calm / variable /
+  unavailable, plus the questionable-reading chip), sources and timestamps are the
+  same rules already pinned for the homepage dial. Wind calculations are untouched.
+
+No new files were added. The allowlisted files touched are `compass_rose.py`,
+`helm_phase1.py`, `server.py`, this document and `tests/test_compass_rose_1202.py`.
