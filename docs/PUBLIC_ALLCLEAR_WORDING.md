@@ -27,3 +27,20 @@ Coastal (marine and coastal zones): **No NWS marine or coastal alerts** / None r
 Point (Falls Lake, Jordan Lake, Neuse, BYL): **No NWS alerts at this point** / None right now at <place>. River gauges and counties elsewhere, including upstream, are not checked here.
 
 See the PDF for the file:line before/after table. New tests: `tests/test_public_allclear_wording.py`.
+
+## Rollback (updated Dec 2, Ed t677u)
+
+The release is four commits on top of 7581971: a5bbf14 (code), 8fd46d5 (tests),
+115fc75 (docs), 8a9d95e (guard amendments), plus this docs update.
+To roll back, revert all release commits including the guard amendment commit
+(`git revert --no-edit 7581971..HEAD`), confirm `git diff 7581971 HEAD` is empty,
+run the full suite, and fast-forward push. Never force-push. Fallback: Render
+manual deploy of 7581971.
+
+## Known intermittent test (not weakened)
+
+`test_spawn_places_particles_only_in_valid_uv_cells` (Wind Viewer particles)
+uses Math.random and failed once during this release's runs, then passed on
+three consecutive reruns. wind-lab.js is not touched by this release. The test
+is left exactly as written; if it fails on a release candidate, rerun the suite
+rather than editing it.
