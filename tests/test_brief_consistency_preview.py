@@ -216,9 +216,15 @@ class PreviewGate(Server):
         self.assertTrue(headers.get("content-type", "").startswith("text/css"))
         css = body.decode("utf-8")
         for token in ("--navy: #071C29", "--carolina: #1D5381", "--brass: #C4A36A",
-                      "--brass-ink: #7A5C24", "--page: #F6F1E7"):
+                      "--brass-ink: #7A5C24", "--ivory: #F6F1E7"):
             self.assertIn(token, css)
         self.assertNotIn("linear-gradient", css)
+        # --page and --ink must not be pinned on the unscoped html rule; they flip in dark theme.
+        import re
+        unscoped = re.search(r"html\[data-brief-consistency\]\s*\{([^}]+)\}", css)
+        self.assertIsNotNone(unscoped)
+        self.assertNotIn("--page:", unscoped.group(1))
+        self.assertNotIn("--ink:", unscoped.group(1))
         self.assertIn("html[data-brief-consistency] .mb-regions a[aria-current=\"page\"]", css)
         self.assertIn("print-color-adjust: exact", css)
         self.assertIn("background: #111 !important", css)
