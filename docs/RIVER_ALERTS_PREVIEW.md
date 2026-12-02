@@ -20,9 +20,9 @@ Branch `feat/river-alerts-preview`, off production 426e3e2. Not pushed.
 |---|---|---|
 | Signature Helm hazards bar | `/preview/helm-phase1` via `helm_phase1.home_page(public=False)` | `/` via `home_page(public=True)` |
 | Before You Launch alerts card | `/preview/before-you-launch/*` via `byl_data.assemble(preview=True)` | `/before-you-launch/*` and the Helm BYL route (preview=False) |
-| Morning Brief | `/preview/brief/<region>` via `brief_preview.page` | `/brief`, stored briefs, archive |
+| Morning Brief | `/preview/brief/<region>` via one call in the cookie-gated `server.py` route (`brief_preview.py` itself is byte-pinned and untouched) | `/brief`, stored briefs, archive |
 
-New module `river_alerts.py` is imported only from those three preview-gated code paths (a test enforces the list).
+New module `river_alerts.py` is imported only from those three preview-gated code paths (`helm_phase1.py`, `byl_data.py`, `server.py`) (a test enforces the list).
 All preview routes are behind `_preview_ok()` (cookie = HMAC of PREVIEW_KEY).
 
 ### Public surfaces that still carry the old wording (not changed, by design)
@@ -55,5 +55,5 @@ Times are formatted from the ISO value, so the weekday is computed, never typed.
 ## Allowlist guard
 
 `tests/test_nav_v2.py` `Budget.test_only_preview_files_changed_from_production` lists the files a preview branch may change. New files
-(`river_alerts.py`, `tests/test_river_alerts_preview.py`, `docs/RIVER_ALERTS_PREVIEW.md`) and `brief_preview.py` are not on it.
+(`river_alerts.py`, `tests/test_river_alerts_preview.py`, `docs/RIVER_ALERTS_PREVIEW.md`) are not on it.
 That guard is not edited here; it needs Ed's named approval to add them before any merge.
