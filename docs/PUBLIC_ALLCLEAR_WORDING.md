@@ -1,0 +1,29 @@
+# Public all-clear wording (separate public release, not pushed)
+
+Ed t674u item 2. Branch `fix/public-allclear-wording`, off production 7581971. **Wording only.**
+Rollback target: 7581971.
+
+## Why
+
+Public pages check only marine and coastal zones (or one point on Falls Lake and Before You Launch), then said
+"No NWS alerts right now". A Pender County river Flood Advisory (Burgaw, NE Cape Fear) was active at the same time.
+A Clear now says what was checked and what was not. County and river coverage is the preview's job
+(`feat/river-alerts-preview`) and is not part of this release.
+
+## Rules kept
+
+* No new fetches, no new county coverage, no CSS, no layout change beyond the added sentence.
+* Unavailable stays distinct from Clear (`is-unknown`, "Alerts unavailable", Helm "Not yet confirmed" untouched).
+* Active alerts render exactly as before; share descriptions still put active advisories first.
+* Stored Morning Brief records are never read for rewriting or written. Only newly generated brief text and the live
+  "Status now" box change. A stored brief renders its own stored words (`StoredBriefIsNeverRewritten`).
+* Stored briefs keep their old share text too: the scoped share sentence is used only when the brief carries the new scoped line.
+* The marine brief line "No NWS marine advisories for this area." and its share sentence are already scoped to marine advisories and are left as is.
+* New brief clear lines still start with "No NWS", which `brief._adv_state` uses to classify them as clear.
+
+## Wording
+
+Coastal (marine and coastal zones): **No NWS marine or coastal alerts** / None right now for <zones>. River and inland county products are not checked here.
+Point (Falls Lake, Jordan Lake, Neuse, BYL): **No NWS alerts at this point** / None right now at <place>. River gauges and counties elsewhere, including upstream, are not checked here.
+
+See the PDF for the file:line before/after table. New tests: `tests/test_public_allclear_wording.py`.
