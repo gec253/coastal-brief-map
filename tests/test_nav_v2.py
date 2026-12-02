@@ -353,6 +353,12 @@ class Budget(unittest.TestCase):
             "tests/test_public_allclear_wording.py",
             "docs/PUBLIC_ALLCLEAR_WORDING.md",
             "brief_format.py",   # only the Falls Lake clear line ("No NWS alerts at the dam point. ...")
+            # Ed t678u (Dec 2, 2026): one-rule styles.css amendment lifting the 3-line clamp on
+            # Clear alert boxes only, plus the new test file and the two additional pin tests
+            # that hash or diff styles.css. Docs file already named above.
+            "styles.css",
+            "tests/test_clear_clamp_1202.py",
+            "tests/test_ramp_finder_preview.py",
         }
         self.assertLessEqual(changed, authorized, changed - authorized)
 

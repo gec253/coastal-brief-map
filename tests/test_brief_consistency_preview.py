@@ -286,6 +286,18 @@ class ProtectedSources(unittest.TestCase):
                     expect = expect.replace(before, after, 1)
                 self.assertEqual((ROOT / rel).read_text(), expect, rel)
                 continue
+            # Ed t678u (clear-state clamp): production styles.css plus exactly one added rule.
+            if rel == "styles.css":
+                expect = subprocess.run(["git", "show", "%s:%s" % (BASE, rel)], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+                old_clamp = (".dash-alert .al-meta { display: -webkit-box; -webkit-box-orient: vertical; "
+                             "-webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }\n")
+                new_clamp = (old_clamp +
+                             ".dash-alert.is-clear .al-meta { display: block; -webkit-line-clamp: none; "
+                             "line-clamp: none; overflow: visible; }\n")
+                self.assertEqual(expect.count(old_clamp), 1)
+                expect = expect.replace(old_clamp, new_clamp, 1)
+                self.assertEqual((ROOT / rel).read_text(), expect, rel)
+                continue
             out = subprocess.run(
                 ["git", "diff", "--name-only", BASE, "--", rel],
                 cwd=ROOT, capture_output=True, text=True, check=True,

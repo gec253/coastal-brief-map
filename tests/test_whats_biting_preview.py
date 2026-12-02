@@ -342,6 +342,20 @@ class ProtectedSurfacesUnchanged(unittest.TestCase):
             if rel in _t643u_asset_pins.OPTIMIZED:  # Ed t643u §5: lossless asset shrink
                 _t643u_asset_pins.assert_equivalent(self, ROOT, rel, t444u.get(rel, baseline))
                 continue
+            if rel == "styles.css":
+                # Ed t678u (clear-state clamp): production styles.css plus exactly one added rule.
+                pinned = subprocess.run(
+                    ["git", "show", f"{t444u.get(rel, baseline)}:styles.css"],
+                    cwd=ROOT, check=True, capture_output=True, text=True,
+                ).stdout
+                old_clamp = (".dash-alert .al-meta { display: -webkit-box; -webkit-box-orient: vertical; "
+                             "-webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }\n")
+                new_clamp = (old_clamp +
+                             ".dash-alert.is-clear .al-meta { display: block; -webkit-line-clamp: none; "
+                             "line-clamp: none; overflow: visible; }\n")
+                self.assertEqual(pinned.count(old_clamp), 1)
+                self.assertEqual((ROOT / "styles.css").read_text(), pinned.replace(old_clamp, new_clamp, 1), rel)
+                continue
             proc = subprocess.run(
                 ["git", "diff", "--name-only", t444u.get(rel, baseline), "--", rel],
                 cwd=ROOT, capture_output=True, text=True, check=True,

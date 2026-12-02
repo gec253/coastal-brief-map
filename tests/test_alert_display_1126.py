@@ -660,8 +660,26 @@ class ServerFetchAndGuards(unittest.TestCase):
                 # Public Falls/Jordan/Neuse /lake output must match the pin.
                 self._assert_lake_js_cape_fear_only(pins.get(rel, PROD))
                 continue
+            if rel == "styles.css":
+                # Ed t678u (clear-state clamp): production styles.css plus exactly one added rule
+                # (.dash-alert.is-clear .al-meta lifts the 3-line clamp). Active and unavailable unchanged.
+                self._assert_styles_css_clear_clamp_only(pins.get(rel, PROD))
+                continue
             out = subprocess.run(["git", "diff", "--name-only", pins.get(rel, PROD), "--", rel], cwd=ROOT, capture_output=True, text=True)
             self.assertEqual(out.stdout.strip(), "", rel)
+
+
+    def _assert_styles_css_clear_clamp_only(self, pin):
+        pinned = subprocess.run(
+            ["git", "show", f"{pin}:styles.css"], cwd=ROOT, check=True, capture_output=True, text=True
+        ).stdout
+        old_clamp = (".dash-alert .al-meta { display: -webkit-box; -webkit-box-orient: vertical; "
+                     "-webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }\n")
+        new_clamp = (old_clamp +
+                     ".dash-alert.is-clear .al-meta { display: block; -webkit-line-clamp: none; "
+                     "line-clamp: none; overflow: visible; }\n")
+        self.assertEqual(pinned.count(old_clamp), 1)
+        self.assertEqual((ROOT / "styles.css").read_text(), pinned.replace(old_clamp, new_clamp, 1))
 
     def _assert_lake_js_cape_fear_only(self, pin):
         import copy, json, shutil, tempfile

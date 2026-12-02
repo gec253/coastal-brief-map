@@ -542,6 +542,14 @@ class HttpGate(unittest.TestCase):
         self.assertEqual((st, pub), (200, prod))
         self.assertEqual((ROOT / "lake.js").read_text(), prod)
         css = subprocess.run(["git", "show", "426e3e2:styles.css"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+        # Ed t678u (clear-state clamp): production styles.css plus exactly this one added rule.
+        old_clamp = (".dash-alert .al-meta { display: -webkit-box; -webkit-box-orient: vertical; "
+                     "-webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }\n")
+        new_clamp = (old_clamp +
+                     ".dash-alert.is-clear .al-meta { display: block; -webkit-line-clamp: none; "
+                     "line-clamp: none; overflow: visible; }\n")
+        self.assertEqual(css.count(old_clamp), 1)
+        css = css.replace(old_clamp, new_clamp, 1)
         self.assertEqual((ROOT / "styles.css").read_text(), css)
 
     def test_t667u_public_lakes_have_no_preview_style_or_script(self):

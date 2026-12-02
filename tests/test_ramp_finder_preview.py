@@ -512,6 +512,15 @@ class PresentationPolish(unittest.TestCase):
         for rel in ("index.html", "wind.html", "radar.html", "lake.html", "catch-wall.html", "styles.css"):
             current = hashlib.sha256((ROOT / rel).read_bytes()).hexdigest()
             baseline = subprocess.check_output(["git", "show", f"{pins.get(rel, POLISH_BASE)}:{rel}"], cwd=ROOT)
+            # Ed t678u (clear-state clamp): production styles.css plus exactly one added rule.
+            if rel == "styles.css":
+                old_clamp = (b".dash-alert .al-meta { display: -webkit-box; -webkit-box-orient: vertical; "
+                             b"-webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }\n")
+                new_clamp = (old_clamp +
+                             b".dash-alert.is-clear .al-meta { display: block; -webkit-line-clamp: none; "
+                             b"line-clamp: none; overflow: visible; }\n")
+                self.assertEqual(baseline.count(old_clamp), 1)
+                baseline = baseline.replace(old_clamp, new_clamp, 1)
             self.assertEqual(current, hashlib.sha256(baseline).hexdigest(), rel)
 
 
