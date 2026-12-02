@@ -343,6 +343,11 @@ class Budget(unittest.TestCase):
             "preview/brief-consistency/chrome.css",
             "tests/test_brief_consistency_preview.py",
             "docs/BRIEF_CONSISTENCY_PREVIEW.md",
+            # Ed t671u (Dec 2, 2026): exactly these three compass rose preview files (?compass=a|b on the gated
+            # Helm preview only), named one by one.
+            "compass_rose.py",
+            "tests/test_compass_rose_1202.py",
+            "docs/COMPASS_ROSE_1202.md",
         }
         self.assertLessEqual(changed, authorized, changed - authorized)
 
