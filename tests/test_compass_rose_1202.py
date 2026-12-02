@@ -49,7 +49,7 @@ class NeedleGeometry(unittest.TestCase):
                 st = dict(OBS, from_deg=deg)
                 _, page = _page(st, variant=v)
                 frm, arrow, red, white = _needle_tips(page)
-                stroke = 0.75  # half of the 1.5 outline, round joins
+                stroke = 1.0 if v == "b" else 0.75  # B light outline is 2; A stays 1.5
                 for tip in (red, white):
                     r = math.hypot(*tip)
                     self.assertGreaterEqual(r, 70.0 - 1e-6, (v, deg))
@@ -72,8 +72,12 @@ class NeedleGeometry(unittest.TestCase):
             self.assertEqual(math.dist(g["left"], g["right"]), w)
 
     def test_tips_stay_inside_the_letter_ring(self):
-        # letters: cardinal r82 half 10 -> inner edge r72; the tip plus its outline stays clear of it
-        self.assertLess(C.TIP_R + 0.75, 72.0)
+        # Preview cardinals sit at r81.5, 22 px; cap-height inner edge is ~r73.8.
+        # B's 2 px outline reaches r71, still inside. The public letter-clearance
+        # test is unchanged (it only inspects helm_phase1.WI_ARROW).
+        inner = C.CARDINAL_R - 22.0 * C.CAP_EM / 2.0
+        self.assertGreater(inner, 72.0)
+        self.assertLess(C.TIP_R + 1.0, inner)
 
     def test_rotation_of_point_matches_bearing_helper(self):
         self.assertAlmostEqual(C.bearing_of(C.rotate((0, -70), 90)), 90.0, places=6)
@@ -96,18 +100,21 @@ class Rendering(unittest.TestCase):
 
     def test_labels_and_aria(self):
         _, page = _page(OBS, None, "b")
-        self.assertIn("<span>From (red tip)</span>", page)
-        self.assertIn("<span>Blowing to (white tip)</span>", page)
+        self.assertIn("<span>From</span>", page)
+        self.assertIn("<span>Blowing to</span>", page)
+        self.assertIn('class="cr-key"', page)
         self.assertIn("Wind from NNE 20 degrees, blowing toward SSW. Red needle tip marks where wind comes from.", page)
         self.assertIn("<title>", page)
         self.assertNotIn('class="wi-key"', page)
+        self.assertNotIn("From (red tip)", page)
 
     def test_face_is_stationary_and_unchanged(self):
         old, page = _page(OBS, None, "a")
-        for frag in re.findall(r'<g class="wi-cards">.*?</g>', old, re.S) + re.findall(r'<g class="wi-ticks">.*?</g>', old, re.S):
+        for frag in re.findall(r'<g class="wi-ticks">.*?</g>', old, re.S):
             self.assertIn(frag, page)
         self.assertIn('<circle class="wi-bezel" r="95"/><circle class="wi-face" r="91"/>', page)
-        # only the needle group carries a transform
+        # letters are rewritten to r81.5 (cardinal) / r83 (intercardinal); the face itself does not rotate
+        self.assertIn('x="0" y="-81.5">N</text>', page)
         self.assertEqual(len(re.findall(r'<g class="cr-needle"[^>]*transform="rotate', page)), 1)
         self.assertNotIn('class="wi-face" r="91" transform', page)
 
@@ -119,16 +126,24 @@ class Rendering(unittest.TestCase):
         reach = max(math.hypot(float(x), float(y)) for x, y in re.findall(r"M([-\d.]+) ([-\d.]+) L0 0", a))
         self.assertLessEqual(reach, 64.0 + 1e-6)
 
-    def test_rose_b_is_hairline_unfilled_with_numerals(self):
+    def test_rose_b_geometry_facets_and_numerals(self):
         b = C.rose_b()
-        self.assertIn('class="cr-star"', b)
+        self.assertEqual(b.count('class="cr-b-pl"'), 4)
+        self.assertEqual(b.count('class="cr-b-ps"'), 4)
+        self.assertEqual(b.count("cr-b-inter"), 4)
+        self.assertIn('<circle class="cr-ring30" r="30"/>', b)
         self.assertEqual(len(re.findall(r"<text ", b)), 8)
         for n in ("030", "060", "120", "150", "210", "240", "300", "330"):
             self.assertIn(">%s<" % n, b)
         for n in (">000<", ">090<", ">180<", ">270<"):
             self.assertNotIn(n, b)
+        # numerals sit at r76; CSS hides them under a 200 px dial
+        self.assertIn('data-deg="30" data-r="76"', b)
         self.assertIn("@container (max-width:199px){.cr-deg{display:none}}", C.CSS)
-        self.assertRegex(C.CSS, r"\.cr-star\{fill:none;stroke:var\(--brass-ink\);stroke-width:1")
+        self.assertIn("stroke-width:1.5", C.CSS)
+        self.assertLessEqual(C.rose_b_reach(), 70.0)
+        reach = max(math.hypot(float(x), float(y)) for x, y in re.findall(r'class="cr-b-out[^"]*" d="M([-\d.]+) ([-\d.]+)', b))
+        self.assertLessEqual(reach + 0.75, 70.0)
 
     def test_harbor_inset_gets_needle_only(self):
         _, page = _page(dict(OBS), HARBOR, "a")
@@ -182,9 +197,58 @@ class States(unittest.TestCase):
 
 class Colours(unittest.TestCase):
     def test_palette_matches_spec(self):
-        for c in ("#9E2A2B", "#7A1F21", "#FFFFFF", "#E9E4D8", "#0B2A3D", "#E0574C", "#B8443B", "#F6F1E7", "#D9D2C2", "#C4A36A"):
+        # Shared red tokens (t671u) plus A's retained ivory shade, B's light white shade, and dark ivory.
+        for c in ("#A3202B", "#7E1820", "#E5524A", "#BC3E37", "#FFFFFF", "#E9E4D8", "#DCD5C6",
+                  "#0B2A3D", "#F6F1E7", "#D9D2C2", "#C4A36A", "#7A5C24", "#E0C48A"):
             self.assertIn(c, C.CSS)
+        self.assertIn("--wi-red:", C.CSS)
+        self.assertIn("--wi-red-shade:", C.CSS)
         self.assertIn("fill:var(--brass)}.cr-pin{fill:var(--navy)}", C.CSS)  # brass hub, navy pin
+        self.assertIn(".cr-spine{stroke:var(--cr-edge);stroke-width:.75", C.CSS)
+        self.assertIn(".cr-b .cr-ol{stroke-width:2}", C.CSS)
+
+
+
+    def test_questionable_and_related_pass_through(self):
+        inst = H.wi_quality_chip(H.render_wind_instrument(dict(OBS, kind="related"), HARBOR), True)
+        for v in C.VARIANTS:
+            page = C.apply(("<html><head></head><body>%s</body></html>" % inst).encode(), v).decode()
+            self.assertIn("Questionable reading", page)
+            self.assertIn("wi-t-related", page)
+            self.assertIn("Related station", page)
+            self.assertIn("NNE <span>20°</span>", page)
+            self.assertIn("6:48 AM ET", page)
+            self.assertIn('class="cr-needle"', page)
+            self.assertIn("Harbor", page)
+
+
+class LettersAndNumerals(unittest.TestCase):
+    def test_preview_cardinal_letters_are_ink_at_r81_5(self):
+        _, page = _page(OBS, None, "b")
+        m = re.search(r'<text class="wi-cd" x="([-\d.]+)" y="([-\d.]+)">N</text>', page)
+        self.assertAlmostEqual(math.hypot(float(m.group(1)), float(m.group(2))), C.CARDINAL_R, places=1)
+        self.assertIn(".cr-dial .wi-cd,.cr-dial .wi-cards text,.cr-dial .wi-cards text:first-child{"
+                      'font:700 22px/1 "Barlow Condensed",sans-serif;fill:var(--ink)}', C.CSS)
+        self.assertIn('.cr-dial .wi-cd-i{font-size:13px;font-weight:600;fill:var(--ink2)}', C.CSS)
+        # N is never coloured red (the first-child brass rule is overridden)
+        self.assertIn("text:first-child{font:700 22px/1", C.CSS)
+        self.assertNotIn(".wi-cd{fill:var(--wi-red)", C.CSS)
+
+    def test_preview_letter_clearance_for_the_new_needle(self):
+        inner = min(math.hypot(*p) for name in ("N", "NE", "E", "W") for p in C.letter_box(name))
+        self.assertGreater(inner, C.TIP_R + 1.0)
+
+    def test_numeral_inner_edge_at_least_r72_and_no_letter_overlap(self):
+        for deg in C.numeral_degrees():
+            self.assertGreaterEqual(C.numeral_inner_r(deg), 72.0, deg)
+            corners = C.numeral_box(deg)
+            self.assertGreaterEqual(min(math.hypot(*p) for p in corners), 72.0, deg)
+            for name in ("N", "NE", "E", "SE", "S", "SW", "W", "NW"):
+                self.assertFalse(C.boxes_overlap(corners, C.letter_box(name)), (deg, name))
+        # ticks stay at r83 (numerals' outer edge is short of them, so they were not pushed to r84)
+        _, page = _page(dict(OBS, from_deg=30), None, "b")
+        self.assertIn('x1="23.29" y1="-86.93" x2="21.48" y2="-80.17"', page)  # 15° major tick, inner r83
+        self.assertIn('data-deg="30"', page)
 
 
 class Isolation(unittest.TestCase):
