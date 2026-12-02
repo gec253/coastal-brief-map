@@ -1,7 +1,8 @@
 """Ed t667u item 4 (2 Dec 2026): nautical compass rose CONCEPTS A and B, private preview only.
 
 New tests only. They pin the preview needle geometry (both tips r70 to r71.2, red tip at from_deg, white
-tip at (from + 180) % 360), the data-quality states, the Helm preview Before You Launch wind card (Wave 1, Ed t676u), and that nothing public changes.
+tip at (from + 180) % 360), the data-quality states, the Helm preview Before You Launch wind card (Wave 1, Ed t676u),
+related-station / regional-reference labeling beside the B dial and trip-bar scroll room (Ed t677u), and that nothing public changes.
 """
 from __future__ import annotations
 
@@ -373,6 +374,76 @@ class BylWave1(unittest.TestCase):
         # invalid variant is a no-op, including on a shell
         self.assertEqual(C.apply(shell.encode(), ""), shell.encode())
         self.assertEqual(C.apply(shell.encode(), "zzz"), shell.encode())
+
+    def test_related_station_labeling_stays_visible_beside_the_b_dial(self):
+        """A Cedar Point-style related-station reading must not look like a measurement at the ramp.
+        Station name, distance, the Related station tag, and the not-at-the-ramp note stay in the
+        same wind card as the frozen B dial after rewrite (visible text, not only SVG aria)."""
+        card = _byl_card(
+            source="NWS ASOS KNJM · Bogue Field MCALF, 4.7 mi",
+            note="Measured at the station, not at the ramp. Airport anemometer over land.",
+        )
+        hours = [
+            {"t": "2026-12-02T10:00:00-05:00", "mph": 12, "dir": "NNE"},
+            {"t": "2026-12-02T11:00:00-05:00", "mph": 14, "dir": "N"},
+        ]
+        frag = C.rewrite(H.wi_byl_wind_fragment(card, hours), "b")
+        self.assertIn("cr-b", frag)
+        self.assertIn("cr-needle", frag)
+        self.assertIn('data-card="wind_obs"', frag)
+        # Visible chrome next to the dial — strip the SVG so aria/title cannot satisfy these.
+        visible = re.sub(r"<svg[\s\S]*?</svg>", " ", frag)
+        self.assertIn("Related station", visible)
+        self.assertIn("wi-t-related", visible)
+        self.assertIn("Bogue Field MCALF", visible)
+        self.assertIn("KNJM", visible)
+        self.assertIn("4.7 mi", visible)
+        self.assertIn("Measured at the station, not at the ramp", visible)
+        # Hourly forecast, when present, stays in that same card.
+        self.assertTrue("wi-strip" in frag or "hourly" in frag.lower())
+
+    def test_regional_reference_is_not_presented_as_wind_at_the_ramp(self):
+        """When local wind is unavailable and a distant station is used, the B rewrite must keep
+        the Regional Wind Reference title, distance, and the stronger not-at-the-ramp note."""
+        card = _byl_card(
+            kind="ref",
+            role="regional_wind_reference",
+            station_name="Beaufort, Duke Marine Lab",
+            station_id="8656483",
+            source="NOAA CO-OPS 8656483 · Beaufort, Duke Marine Lab, 25.0 mi E",
+            note="Measured at Beaufort, Duke Marine Lab, 25.0 mi E of this ramp, at the east end of Bogue Sound.",
+        )
+        frag = C.rewrite(H.wi_byl_wind_fragment(card, None), "b")
+        self.assertIn("cr-b", frag)
+        visible = re.sub(r"<svg[\s\S]*?</svg>", " ", frag)
+        self.assertIn("Regional Wind Reference", visible)
+        self.assertNotIn("Related station", visible)
+        self.assertNotIn(">Wind now<", frag)
+        self.assertIn("Beaufort, Duke Marine Lab", visible)
+        self.assertIn("8656483", visible)
+        self.assertIn("25.0 mi", visible)
+        self.assertIn("Local wind is unavailable. This reading was not measured at the ramp.", visible)
+        self.assertIn("wi-card-ref", frag)
+
+    def test_byl_trip_bar_leaves_scroll_room_for_content_above_it(self):
+        """The Helm preview BYL trip bar is sticky at the bottom. main already has padding-bottom
+        from --barh; Phase 3 chrome must not zero that padding (so hourly forecast can scroll
+        fully into view above the bar). Live 390 WebKit confirmation is reported separately."""
+        byl = (ROOT / "preview/before-you-launch/byl.css").read_text()
+        chrome = (ROOT / "preview/helm-phase1/chrome.css").read_text()
+        js = (ROOT / "preview/before-you-launch/byl.js").read_text()
+        self.assertRegex(byl, r"\.bar\{[^}]*position:sticky")
+        self.assertRegex(byl, r"\.bar\{[^}]*bottom:0")
+        self.assertRegex(
+            byl,
+            r"main\{[^}]*padding-bottom:calc\(var\(--barh,76px\) \+ env\(safe-area-inset-bottom,0px\) \+ 16px\)",
+        )
+        self.assertIn("--barh", js)
+        self.assertNotRegex(
+            chrome,
+            r'html\[data-helm-p3="byl"\][^{}]*main\{[^}]*padding-bottom:\s*0',
+        )
+
 
 class Isolation(unittest.TestCase):
     @classmethod
