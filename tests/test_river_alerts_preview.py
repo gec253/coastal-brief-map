@@ -431,6 +431,17 @@ class IncompleteCoverageAndLinks(unittest.TestCase):
             self.assertIn(s, h)
 
 
+class NarrowPhoneCss(unittest.TestCase):
+    def test_apply_helm_injects_wrap_rules_once_and_only_in_preview_output(self):
+        page = (b'<html><head><title>x</title></head><body><div class="haz clear" id="hazards"><div class="haz-rows"><p>x</p></div>'
+                b'<a class="haz-link" href="x">NWS details</a></div></body></html>')
+        out = ra.apply_helm(page, "wilmington", fetcher({})).decode()
+        self.assertEqual(out.count('id="rv-css"'), 1)
+        self.assertIn("white-space:normal!important", out)
+        self.assertIn("overflow-wrap:anywhere", out)
+        self.assertEqual(ra.apply_helm(out.encode(), "wilmington", fetcher({})).decode().count('id="rv-css"'), 1)
+
+
 class IsolationAndAds(unittest.TestCase):
     def test_only_preview_gated_code_imports_river_alerts(self):
         users = sorted(p.name for p in ROOT.glob("*.py") if p.name != "river_alerts.py" and "river_alerts" in p.read_text(encoding="utf-8"))
