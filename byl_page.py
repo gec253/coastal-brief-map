@@ -293,7 +293,7 @@ def card_html(c):
             return (f'<section class="card none {_slot(key)}" data-card="alerts"><span style="color:var(--ink2)">{ic("info")}</span><div><p><b>{E(c.get("clear_lead") or "No NWS alert listed for this point.")}</b> '
                     f'{E(c["when"])}. <i>An empty list is not an all-clear.</i></p>{river_note}'
                     f'<a class="lk2" href="{E(c.get("link") or "https://www.weather.gov/")}" rel="noopener">NWS forecast and hazards for this spot{ic("ext")}</a></div></section>')
-        names = ", ".join(dict.fromkeys(a["event"] for a in c["alerts"]))
+        names = ", ".join(dict.fromkeys((f'{a["event"]} ({a["family"]})' if a.get("family") else a["event"]) for a in c["alerts"]))
         items = "".join((f'<li><b>{E(a["event"])}</b> ({E(a["family"])}) · {E(a["office"])} · {E(a["where"])}'
                          f'{" · Issued " + E(a["issued"]) if a.get("issued") else ""}{" · Expires " + E(a["expires"]) if a.get("expires") else ""}</li>')
                         if a.get("family") else f'<li><b>{E(a["event"])}</b>: {E(a["headline"])}</li>' for a in c["alerts"])

@@ -607,8 +607,6 @@ def page(b: dict) -> str:
     out = out.replace("<title>Morning Brief", "<title>Preview · Morning Brief", 1)
     out = out.replace("https://thecoastalbrief.com/brief?region=%s" % esc(rid), "https://thecoastalbrief.com/preview/brief/%s" % esc(rid))
     out = preview_copy.inject_page(out, b)
-    import river_alerts   # preview only: scoped wording plus live marine / land / river products (Ed t667u)
-    out = river_alerts.apply_brief(out, rid)
     return _apply_polish(out)
 
 # Presentation-only polish for /preview/brief/* pages, applied in page() after

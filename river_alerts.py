@@ -286,8 +286,8 @@ def clear_detail(res: dict) -> str:
         first = "Checked: alerts at %s; and land and river-flood products for %s." % (
             (sc["base_label"] or "the gauge point").replace("the ", "the ", 1), county_phrase(sc["counties"]))
     else:
-        first = "Checked: marine and coastal zones (%s); and land and river-flood products for %s." % (
-            zone_names(sc["base_zones"]), county_phrase(sc["counties"]))
+        first = "Checked: marine and coastal alerts for %s (NWS zones %s); and land and river-flood products for %s." % (
+            sc["name"], ", ".join(sc["base_zones"]), county_phrase(sc["counties"]))
     return "%s %s Checked %s." % (first, NOT_CHECKED, res["checkedAt"])
 
 

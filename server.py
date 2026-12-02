@@ -4143,7 +4143,9 @@ class Handler(SimpleHTTPRequestHandler):
             status, b = brief_preview.get(parsed.path[len("/preview/brief/"):].strip("/"))
             if status != 200:
                 return self._send_private(None, "text/html; charset=utf-8", ("<p>%s</p>" % html.escape(b.get("error", ""))).encode(), status)
-            return self._send_private(None, "text/html; charset=utf-8", brief_preview.page(b).encode())
+            import river_alerts   # preview only (cookie checked above): scoped wording plus marine / land / river products (Ed t667u)
+            return self._send_private(None, "text/html; charset=utf-8",
+                                      river_alerts.apply_brief(brief_preview.page(b), b.get("regionId") or "").encode())
         if parsed.path == "/preview/masthead" or parsed.path == "/preview/masthead.css":
             return self._masthead_preview_route(parsed)
         if parsed.path == helm_phase1.ROUTE or parsed.path.startswith(helm_phase1.ROUTE + "/"):
