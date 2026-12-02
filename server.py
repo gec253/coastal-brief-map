@@ -4815,6 +4815,9 @@ class Handler(SimpleHTTPRequestHandler):
             except Exception as e:
                 sys.stderr.write("helm phase1 home failed: %s\n" % e)
                 return self.send_error(500, "preview failed")
+            if "compass" in q:   # Ed t667u: private compass rose concept, only when asked for in the query
+                import compass_rose
+                data = compass_rose.apply(data, compass_rose.opt(q))
             return self._send_private(None, "text/html; charset=utf-8", data, extra=extra)
         if path == helm_phase1.BYL_PREFIX or path.startswith(helm_phase1.BYL_PREFIX + "/"):
             sub = path[len(helm_phase1.BYL_PREFIX):].strip("/")
