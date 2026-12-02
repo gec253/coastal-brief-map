@@ -857,7 +857,10 @@ def home_page(rid: str | None, showcase_v: str | None = None, radar_meta=None, p
         kw["radar_meta"] = radar_meta
     data = signature_helm.page(rid, public=True, **kw)
     out = apply_home(data, rid or "", wind, public=public)
-    return publicize_home(out) if public else out
+    if public:
+        return publicize_home(out)
+    import river_alerts   # preview only: scoped Clear wording plus county land and river products (Ed t667u)
+    return river_alerts.apply_helm(out, rid)
 
 
 def wi_home_states(rid: str | None) -> tuple[dict, dict | None]:

@@ -282,14 +282,23 @@ def card_html(c):
     wq = '<span class="tag t-q" title="Shown exactly as reported">Questionable reading</span>' if c.get("quality") == "questionable" else ""   # Ed t633u D1
     head = f'<div class="top"><span class="lbl">{E(c["label"])}</span>{tag(k)}{wq}</div>'
     if key == "alerts":
+        river_note = f'<p class="note">{E(c["note"])}</p>' if c.get("river") and c.get("note") else ""
         if not c["alerts"]:
-            return (f'<section class="card none {_slot(key)}" data-card="alerts"><span style="color:var(--ink2)">{ic("info")}</span><div><p><b>No NWS alert listed for this point.</b> '
-                    f'{E(c["when"])}. <i>River gauges and counties elsewhere, including upstream, are not checked here. An empty list is not an all-clear.</i></p>'
+            if not c.get("river"):
+                # Public wording (Ed t674u, preserved byte-for-byte): names what was and was not checked.
+                return (f'<section class="card none {_slot(key)}" data-card="alerts"><span style="color:var(--ink2)">{ic("info")}</span><div><p><b>No NWS alert listed for this point.</b> '
+                        f'{E(c["when"])}. <i>River gauges and counties elsewhere, including upstream, are not checked here. An empty list is not an all-clear.</i></p>'
+                        f'<a class="lk2" href="{E(c.get("link") or "https://www.weather.gov/")}" rel="noopener">NWS forecast and hazards for this spot{ic("ext")}</a></div></section>')
+            # River alerts preview (cookie-gated only: c["river"] is set solely by byl_data.nws_alerts_river).
+            return (f'<section class="card none {_slot(key)}" data-card="alerts"><span style="color:var(--ink2)">{ic("info")}</span><div><p><b>{E(c.get("clear_lead") or "No NWS alert listed for this point.")}</b> '
+                    f'{E(c["when"])}. <i>An empty list is not an all-clear.</i></p>{river_note}'
                     f'<a class="lk2" href="{E(c.get("link") or "https://www.weather.gov/")}" rel="noopener">NWS forecast and hazards for this spot{ic("ext")}</a></div></section>')
         names = ", ".join(dict.fromkeys(a["event"] for a in c["alerts"]))
-        items = "".join(f'<li><b>{E(a["event"])}</b>: {E(a["headline"])}</li>' for a in c["alerts"])
+        items = "".join((f'<li><b>{E(a["event"])}</b> ({E(a["family"])}) · {E(a["office"])} · {E(a["where"])}'
+                         f'{" · Issued " + E(a["issued"]) if a.get("issued") else ""}{" · Expires " + E(a["expires"]) if a.get("expires") else ""}</li>')
+                        if a.get("family") else f'<li><b>{E(a["event"])}</b>: {E(a["headline"])}</li>' for a in c["alerts"])
         return (f'<section class="card adv {_slot(key)}" data-card="alerts" role="alert"><div class="ico">{ic("alert")}</div><div class="advb"><div class="eyebrow">Official notice · NWS · {E(c["when"])}</div>'
-                f'<h3 class="clamp2">{E(names)}</h3><div class="advrow"><details><summary>Details</summary><ul>{items}</ul>{src(c["source"], c["when"])}</details>'
+                f'<h3 class="clamp2">{E(names)}</h3><div class="advrow"><details><summary>Details</summary><ul>{items}</ul>{river_note}{src(c["source"], c["when"])}</details>'
                 f'<a class="lk2" href="{E(c.get("link") or "https://www.weather.gov/")}" rel="noopener">Full NWS text{ic("ext")}</a></div></div></section>')
     body = ""
     if key == "forecast":

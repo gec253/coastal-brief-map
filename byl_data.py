@@ -238,6 +238,25 @@ def nws_alerts(site, rec, f=FETCH):
                  note="" if out else "No NWS alert is listed for this point right now. River gauges and counties elsewhere, including upstream, are not checked here. An empty list is not an all-clear.")
 
 
+def nws_alerts_river(site, rec, f=FETCH):
+    """Cookie-gated preview only (assemble preview=True): the point check plus the ramp's county zone, each product
+    labelled Marine, Land or River with office, issued and expires times in ET. Failure of either check is Unavailable."""
+    import river_alerts
+    if rec.get("la") is None:
+        return _unav("alerts", "Weather alerts", "No coordinates, so point alerts cannot be checked.", "NWS")
+    link = "https://forecast.weather.gov/MapClick.php?lat=%.4f&lon=%.4f" % (rec["la"], rec["lo"])
+    res = river_alerts.byl_card(site, rec, f, SourceDown, MARINE_EVENT, FRESH_CLASSES, _fmt, link)
+    if res["state"] == "unavailable":
+        return _unav("alerts", "Weather alerts", river_alerts.unavailable_detail(res), "NWS")
+    out = [{"event": i["event"], "headline": i["where"], "severity": None, "ends": i["ends_iso"], "sender": i["office"], "id": i["id"],
+            "family": river_alerts.FAMILY_LABEL[i["family"]], "office": i["office"], "issued": i["issued"], "expires": i["expires"],
+            "where": i["where"], "phase": i["phase"]} for i in res["items"]]
+    t = river_alerts.byl_scope_texts(res)
+    note = t.get("note") or river_alerts.partial_note(res)
+    return _card("alerts", "Weather alerts", "fcst" if out else "obs", "NWS active alerts for this point and county", "checked " + res["checkedAt"],
+                 alerts=out, link=link, note=note, river=True, clear_lead=t.get("lead"), scope_note=river_alerts.partial_note(res))
+
+
 # ---------- USGS
 _ALL = {}
 
@@ -851,7 +870,7 @@ def assemble(site_id, f=FETCH, now=None, sites=None, records=None, coastal=None,
     now = now or datetime.now(timezone.utc)
     cards = {"sun": sun_moon(rec, now.astimezone(ET).date())}
     cz = coastal.get(site_id) or {}
-    jobs = {"forecast": lambda: nws_forecast(site, f, now), "alerts": lambda: nws_alerts(site, rec, f)}
+    jobs = {"forecast": lambda: nws_forecast(site, f, now), "alerts": (lambda: nws_alerts_river(site, rec, f)) if preview else (lambda: nws_alerts(site, rec, f))}
     hourly = {}
     jobs["_hourly"] = lambda: hourly.setdefault("h", nws_hourly(site, f, now))
     # Atmospheric and forecast instruments do not depend on the water class.
