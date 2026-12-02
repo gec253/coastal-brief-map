@@ -1,10 +1,11 @@
 """Ed t667u item 4 (2 Dec 2026): nautical compass rose CONCEPTS A and B, private preview only.
 
 New tests only. They pin the preview needle geometry (both tips r70 to r71.2, red tip at from_deg, white
-tip at (from + 180) % 360), the data-quality states, and that nothing public changes.
+tip at (from + 180) % 360), the data-quality states, the Helm preview Before You Launch wind card (Wave 1, Ed t676u), and that nothing public changes.
 """
 from __future__ import annotations
 
+import json
 import math
 import os
 import re
@@ -265,6 +266,114 @@ class LettersAndNumerals(unittest.TestCase):
         self.assertIn('data-deg="30"', page)
 
 
+
+
+# ---- Ed t676u Wave 1: frozen B on the Helm preview Before You Launch wind card ----
+
+def _byl_card(**kw):
+    card = dict(kind="rel", kt=11, mph=13, gust_kt=15, gust_mph=17, deg=20, dir="NNE",
+                calm=False, station_name="Bogue Field MCALF", station_id="KNJM",
+                source="NWS ASOS KNJM", time="2026-12-02T06:48:00-05:00", when="6:48 AM ET")
+    card.update(kw)
+    return card
+
+
+def _byl_json(card, variant="b"):
+    raw = json.dumps({"id": "x", "cards": {"wind_obs": card},
+                      "fragments": {"wind_obs": "<section>old</section>"}}).encode()
+    rw = (lambda h, v=variant: C.rewrite(h, v)) if variant else None
+    return json.loads(H.upgrade_byl_json(raw, rewrite_wind=rw))
+
+
+class BylWave1(unittest.TestCase):
+    def test_upgrade_rewrites_wind_obs_before_dumps_and_keeps_source_and_time(self):
+        card = _byl_card()
+        out = _byl_json(card, "b")
+        self.assertEqual(out["cards"]["wind_obs"], card)
+        frag = out["fragments"]["wind_obs"]
+        self.assertIn("Bogue Field MCALF", frag)
+        self.assertIn("KNJM", frag)
+        self.assertIn("NWS ASOS KNJM", frag)
+        self.assertIn("6:48 AM ET", frag)
+        self.assertIn("cr-needle", frag)
+        self.assertIn("cr-b", frag)
+        frm, arrow, red, white = _needle_tips(frag)
+        self.assertAlmostEqual(C.bearing_of(red), 20.0, places=1)
+        self.assertAlmostEqual(C.bearing_of(white), 200.0, places=1)
+        self.assertEqual(frm, 20.0)
+        self.assertEqual(arrow, 200.0)
+        for tip in (red, white):
+            r = math.hypot(*tip)
+            self.assertGreaterEqual(r, 70.0 - 1e-6)
+            self.assertLessEqual(r + 1.0, 71.2)
+
+    def test_without_the_hook_the_fragment_stays_the_current_instrument(self):
+        frag = _byl_json(_byl_card(), variant="")["fragments"]["wind_obs"]
+        self.assertIn('class="wi-dial"', frag)
+        self.assertNotIn("cr-needle", frag)
+        self.assertIn('class="wi-arrow"', frag)
+
+    def test_states_keep_source_timestamp_and_needle_rules(self):
+        cases = {
+            "related": _byl_card(),
+            "stale": _byl_card(kind="stale"),
+            "calm": _byl_card(kt=0, mph=0, deg=None, dir=None, calm=True, gust_kt=None, gust_mph=None),
+            "variable": _byl_card(kt=6, mph=7, deg=None, dir=None, calm=False, gust_kt=None, gust_mph=None),
+            "unavailable": _byl_card(kind="unav", kt=None, mph=None, deg=None, dir=None, gust_kt=None, gust_mph=None),
+            "questionable": _byl_card(quality="questionable"),
+        }
+        for name, card in cases.items():
+            frag = _byl_json(card, "b")["fragments"]["wind_obs"]
+            self.assertIn("Bogue Field MCALF", frag, name)
+            self.assertIn("NWS ASOS KNJM", frag, name)
+            if name != "unavailable":
+                self.assertIn("6:48 AM ET", frag, name)
+            needles = re.findall(r'<g class="cr-needle" data-from-deg="([-\d.]+)"', frag)
+            if name in ("calm", "variable", "unavailable"):
+                self.assertEqual(needles, [], name)
+                self.assertNotIn("0 kt", frag.lower().replace(">", "") if False else frag, name)
+                self.assertNotIn(">0</", frag, name)
+            else:
+                self.assertTrue(needles, name)
+                self.assertAlmostEqual(float(needles[0]) % 360, 20.0, places=3, msg=name)
+            if name == "calm":
+                self.assertIn("CALM", frag)
+                self.assertNotIn("cr-needle", frag)
+            if name == "variable":
+                self.assertIn("VRB", frag)
+                self.assertIn("6", frag)  # speed kept
+            if name == "unavailable":
+                self.assertIn("cr-k-unavailable", frag)
+                self.assertNotIn("cr-rose", frag)
+            if name == "stale":
+                self.assertIn("cr-k-stale", frag)
+            if name == "questionable":
+                self.assertIn("Questionable reading", frag)
+
+    def test_forecast_instrument_in_a_byl_fragment_keeps_kind(self):
+        # BYL wind_obs is a station reading, but the same rewrite must preserve a forecast dial
+        # if one is ever present (hourly strip stays forecast; no math changes).
+        st = {"kind": "forecast", "speed_kt": 12, "gust_kt": 18, "from_deg": 60,
+              "station_name": "NWS", "source": "NWS", "valid_time": "2026-12-02T12:00:00-05:00"}
+        inner = H.render_wind_instrument(st, title="Wind now")
+        out = C.rewrite(inner, "b")
+        self.assertIn("cr-k-forecast", out)
+        self.assertIn("NWS", out)
+        frm, arrow, red, white = _needle_tips(out)
+        self.assertAlmostEqual(C.bearing_of(red), 60.0, places=1)
+        self.assertAlmostEqual(C.bearing_of(white), 240.0, places=1)
+
+    def test_apply_injects_css_on_a_shell_with_no_dial(self):
+        shell = ('<html><head></head><body><p class="hp1-flag"><b>Private preview</b> '
+                 'Before You Launch</p><section data-card="wind_obs">loading</section></body></html>')
+        out = C.apply(shell.encode(), "b").decode()
+        self.assertIn('id="cr-compass"', out)
+        self.assertIn("Compass rose concept B, Mariner&#x27;s Card", out)
+        self.assertNotIn('<g class="cr-needle"', out)
+        # invalid variant is a no-op, including on a shell
+        self.assertEqual(C.apply(shell.encode(), ""), shell.encode())
+        self.assertEqual(C.apply(shell.encode(), "zzz"), shell.encode())
+
 class Isolation(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -277,12 +386,17 @@ class Isolation(unittest.TestCase):
         cls.httpd.shutdown()
         cls.httpd.server_close()
 
-    def _get(self, path, cookie=None):
+    def _get(self, path, cookie=None, extra=None):
         saved = os.environ.get("PREVIEW_KEY")
         os.environ["PREVIEW_KEY"] = KEY
         try:
             conn = HTTPConnection("127.0.0.1", self.port, timeout=90)
-            conn.request("GET", path, headers={"Cookie": cookie} if cookie else {})
+            headers = {}
+            if cookie:
+                headers["Cookie"] = cookie
+            if extra:
+                headers.update(extra)
+            conn.request("GET", path, headers=headers)
             r = conn.getresponse()
             body = r.read()
             conn.close()
@@ -307,6 +421,42 @@ class Isolation(unittest.TestCase):
             self.assertNotIn(b"cr-compass", body, p)
             self.assertNotIn(b"compass rose concept", body.lower(), p)
 
+    def _stable_public(self, body: bytes) -> bytes:
+        """Two back-to-back public homepage renders can differ in rotating photo URLs
+        (Supabase vs local catch-wall media). Blank those so a compass query can be
+        compared for identity of everything else."""
+        body = re.sub(rb'https://[^"]+\.supabase\.co/[^"]+', b'', body)
+        body = re.sub(rb'/catch-wall-media/[^"]+', b'', body)
+        return body
+
+    def test_public_home_and_byl_stay_byte_identical_with_compass_query(self):
+        saved = os.environ.get("PUBLIC_BYL")
+        os.environ["PUBLIC_BYL"] = "1"
+        try:
+            pairs = (
+                ("/", "/?compass=b"),
+                ("/?region=crystal-coast", "/?region=crystal-coast&compass=b"),
+                ("/before-you-launch", "/before-you-launch?compass=b"),
+                ("/before-you-launch/baa-gordon-s-myers-at-cedar-point",
+                 "/before-you-launch/baa-gordon-s-myers-at-cedar-point?compass=b"),
+            )
+            for a, b in pairs:
+                sa, ba = self._get(a)
+                sb, bb = self._get(b)
+                self.assertEqual(sa, sb, (a, b, sa, sb))
+                self.assertNotIn(b'class="cr-needle"', ba, a)
+                self.assertNotIn(b"cr-compass", ba, a)
+                self.assertNotIn(b"compass rose concept", ba.lower(), a)
+                if a.startswith("/before-you-launch"):
+                    self.assertEqual(ba, bb, (a, b))
+                else:
+                    self.assertEqual(self._stable_public(ba), self._stable_public(bb), (a, b))
+        finally:
+            if saved is None:
+                os.environ.pop("PUBLIC_BYL", None)
+            else:
+                os.environ["PUBLIC_BYL"] = saved
+
     def test_preview_default_unchanged_and_query_opts_in(self):
         ck = self._cookie()
         st0, b0 = self._get("/preview/helm-phase1?region=crystal-coast", ck)
@@ -321,6 +471,89 @@ class Isolation(unittest.TestCase):
         st, bx = self._get("/preview/helm-phase1?region=crystal-coast&compass=zzz", ck)
         self.assertNotIn(b'class="cr-needle"', bx)
 
+    def test_helm_byl_shell_and_json_opt_in_with_cookie_and_flag(self):
+        ck = self._cookie()
+        slug = "baa-gordon-s-myers-at-cedar-point"
+        html = "/preview/helm-phase1/before-you-launch/" + slug
+        js = html + ".json"
+        # No cookie: 404 even with the flag.
+        st, _ = self._get(html + "?compass=b")
+        self.assertEqual(st, 404)
+        st, _ = self._get(js + "?compass=b")
+        self.assertEqual(st, 404)
+        # Cookie, no flag: current instrument, no preview CSS.
+        st, shell = self._get(html, ck)
+        self.assertEqual(st, 200)
+        self.assertNotIn(b"cr-compass", shell)
+        self.assertNotIn(b"cr-needle", shell)
+        st, j0 = self._get(js, ck)
+        self.assertEqual(st, 200)
+        self.assertNotIn(b"cr-needle", j0)
+        self.assertNotIn(b"cr-compass", j0)
+        # Cookie + flag: CSS on the shell even before the dial arrives; JSON fragment is rewritten.
+        st, shell_b = self._get(html + "?compass=b", ck)
+        self.assertEqual(st, 200)
+        self.assertIn(b'id="cr-compass"', shell_b)
+        self.assertIn(b"Compass rose concept B, Mariner&#x27;s Card", shell_b)
+        st, jb = self._get(js + "?compass=b", ck)
+        self.assertEqual(st, 200)
+        data = json.loads(jb)
+        frag = (data.get("fragments") or {}).get("wind_obs") or ""
+        self.assertIn("wi-dial", frag)
+        # A directed reading becomes B; calm / variable / unavailable keep their state and never
+        # invent a needle. Source and time in the card are unchanged.
+        card = (data.get("cards") or {}).get("wind_obs") or {}
+        if "cr-needle" in frag:
+            self.assertIn("cr-b", frag)
+            frm, arrow, red, white = _needle_tips(frag)
+            self.assertAlmostEqual(C.bearing_of(red), frm, places=1)
+            self.assertAlmostEqual(C.bearing_of(white), (frm + 180) % 360, places=1)
+        else:
+            self.assertTrue(
+                ("CALM" in frag) or ("VRB" in frag) or ("cr-k-unavailable" in frag) or ("wi--unavailable" in frag),
+                frag[:400],
+            )
+        if card.get("source"):
+            self.assertIn(str(card["source"]).split()[0], frag)
+        if card.get("when"):
+            self.assertIn(card["when"], frag)
+
+    def test_byl_json_honors_compass_on_the_page_referer(self):
+        # byl.js requests pathname.json with no query; the browser sends the page URL as Referer.
+        ck = self._cookie()
+        slug = "baa-gordon-s-myers-at-cedar-point"
+        js = "/preview/helm-phase1/before-you-launch/%s.json" % slug
+        page = "http://127.0.0.1:%s/preview/helm-phase1/before-you-launch/%s?compass=b" % (self.port, slug)
+        st, body = self._get(js, ck, extra={"Referer": page})
+        self.assertEqual(st, 200)
+        frag = (json.loads(body).get("fragments") or {}).get("wind_obs") or ""
+        self.assertIn("wi-dial", frag)
+        if "cr-needle" in frag:
+            self.assertIn("cr-b", frag)
+            frm, arrow, red, white = _needle_tips(frag)
+            self.assertAlmostEqual(C.bearing_of(red), frm, places=1)
+            self.assertAlmostEqual(C.bearing_of(white), (frm + 180) % 360, places=1)
+        else:
+            self.assertTrue(
+                ("CALM" in frag) or ("VRB" in frag) or ("cr-k-unavailable" in frag) or ("wi--unavailable" in frag),
+                frag[:400],
+            )
+        # A referer from a different path must not opt the JSON in.
+        st, other = self._get(js, ck, extra={"Referer": "http://127.0.0.1:%s/preview/helm-phase1?compass=b" % self.port})
+        self.assertEqual(st, 200)
+        self.assertNotIn(b"cr-needle", other)
+        # Private pages send Referrer-Policy: no-referrer, so the HTML shell also sets
+        # a path-scoped cb_compass cookie that the JSON request will carry.
+        st, cookied = self._get(js, ck + "; cb_compass=b")
+        self.assertEqual(st, 200)
+        frag = (json.loads(cookied).get("fragments") or {}).get("wind_obs") or ""
+        self.assertTrue(
+            ("cr-needle" in frag) or ("CALM" in frag) or ("VRB" in frag) or ("cr-k-unavailable" in frag),
+            frag[:200],
+        )
+        if "cr-needle" in frag:
+            self.assertIn("cr-b", frag)
+
     def test_shared_instrument_code_is_not_edited_or_imported_by_it(self):
         src = (ROOT / "helm_phase1.py").read_text()
         self.assertNotIn("compass_rose", src)
@@ -332,7 +565,7 @@ class Isolation(unittest.TestCase):
     def test_server_imports_the_module_lazily_behind_the_query(self):
         src = (ROOT / "server.py").read_text()
         self.assertNotRegex(src, r"(?m)^import compass_rose")
-        self.assertEqual(src.count("import compass_rose"), 1)
+        self.assertEqual(src.count("import compass_rose"), 2)
         for m in re.finditer(r"import compass_rose", src):
             self.assertIn("compass", src[max(0, m.start() - 160):m.start()])
 
