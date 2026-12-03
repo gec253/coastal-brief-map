@@ -1826,8 +1826,9 @@ class V1FallbackSurfacesT707u(_V1Base):
                     for bad in (b"Traceback", b"RuntimeError", b"SECRET-TOKEN", b"induced", b"V1_FALLBACK"):
                         self.assertNotIn(bad, res[1])                          # nothing technical for the visitor
                     self.assertEqual(lines, ["V1_FALLBACK surface=%s err=RuntimeError" % surface])
+                    own = "\n".join(l for l in text.splitlines() if not l.startswith("127.0.0.1 - "))   # the server's own access line is not ours
                     for bad in ("SECRET-TOKEN", "induced", "localtest", "Traceback", path):
-                        self.assertNotIn(bad, text)                            # no message, request data or traceback in the logs
+                        self.assertNotIn(bad, own)                             # no message, request data or traceback in the logs
                     # 2. the same fault again: still served, no new line
                     for _ in range(3):
                         (res, exc, lines, text) = self._capture(path)
@@ -1865,7 +1866,7 @@ class V1FallbackSurfacesT707u(_V1Base):
                     res, exc, lines, _ = self._capture(p)
                     self.assertEqual((res, lines), (base[p], []), p)
 
-    def _outcome(self, path, flag):
+    def _run_outcome(self, path, flag):
         self._flag(flag)
         res, exc, lines, text = self._capture(path)
         return (None if res is None else res[0]), (None if exc is None else type(exc).__name__), lines, text
@@ -1889,9 +1890,9 @@ class V1FallbackSurfacesT707u(_V1Base):
                 import byl_public
                 byl_public.CACHE.clear()
                 with patch:
-                    off = self._outcome(path, None)
+                    off = self._run_outcome(path, None)
                     byl_public.CACHE.clear()
-                    on = self._outcome(path, "1")
+                    on = self._run_outcome(path, "1")
                 self.assertEqual(off[:2], on[:2])                     # same status / same dropped connection
                 self.assertEqual(on[2], [])                           # not logged as a V1 fallback
                 self.assertEqual(off[2], [])
