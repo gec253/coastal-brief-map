@@ -205,6 +205,9 @@ class Isolation(unittest.TestCase):
             "docs/RIVER_ALERTS_PREVIEW.md",
             # Intermittent-test notes, in the already-allowlisted file (Ed t689u):
             "docs/TESTING.md",
+            # Falls Lake Durham coverage (preview only), named by Ed t695u and approved for this check by Ed t697u:
+            "river_alerts.py",                  # REGION_SCOPE["falls-lake"]: Wake + Durham + NCZ025
+            "tests/test_river_alerts_preview.py",  # Falls Lake scope and failed-feed regression tests
             # Guard amendment approved by name (Ed t689u): cosmetics names only.
             "tests/test_nav_v2.py",
         }
