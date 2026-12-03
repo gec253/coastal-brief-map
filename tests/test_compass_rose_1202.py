@@ -1375,6 +1375,46 @@ def _freeze_clock_and_replay_upstream(testcase):
     return stack
 
 
+def _isolate_time_caches(testcase):
+    """CBS-107 (Ed t710u): a scoped addition for the OFF-value parity test. _freeze_clock_and_replay_upstream fixes the
+    clock and replays upstream HTTP, but several application caches expire on the REAL clock (time.time()) and may
+    hold payloads stamped by an earlier test or thread: the conditions payload (its generatedAt becomes the dashboard's
+    'Updated' badge via homepage_boot.et_time), the disk fetch cache behind conditions and the server, the
+    freshwater payload and the BYL page caches, and the per-client rate limiter (its 429 body carries a real-time
+    retry_after). If one of them expires or is rewritten between two renders, the second render is built from this
+    test's frozen clock and replayed data while the first came from the older entry, so the same page differs by a
+    minute (1:05 vs 1:06 PM ET). Inside the test those stores accept no writes and return nothing, the disk fetch
+    cache is bypassed and the limiter is fresh, so every render is built from the frozen clock and the replayed
+    upstream only. Everything is restored afterwards; the comparison itself is unchanged."""
+    import contextlib
+    import byl_page
+    import byl_public
+    import conditions
+    import freshwater
+    import wind_stations
+    from unittest import mock
+
+    class _NoStore(dict):
+        def __setitem__(self, key, value):
+            pass
+
+    stack = contextlib.ExitStack()
+    testcase.addCleanup(stack.close)
+    stack.enter_context(mock.patch.object(conditions, "_ASSEMBLED", _NoStore()))
+    stack.enter_context(mock.patch.object(freshwater, "_ASSEMBLED", _NoStore()))
+    stack.enter_context(mock.patch.object(wind_stations, "_ASSEMBLED", None))
+    stack.enter_context(mock.patch.object(byl_page, "_CACHE", {}))   # a fresh dict: byl_page reads back what it stores
+    stack.enter_context(mock.patch.object(byl_public.CACHE, "get", lambda *a, **k: None))
+    stack.enter_context(mock.patch.object(byl_public.CACHE, "put", lambda *a, **k: None))
+    stack.enter_context(mock.patch.object(server, "API_LIMITS", server.SlidingWindowLimiter()))
+    off = {"cache_get": lambda url: None, "cache_get_any": lambda url: None, "cache_put_ttl": lambda *a, **k: None}
+    stack.enter_context(mock.patch.dict(conditions._hooks, off))
+    for name, fn in (("cache_get", off["cache_get"]), ("cache_get_any", off["cache_get_any"]),
+                     ("cache_put_ttl", off["cache_put_ttl"]), ("cache_put", lambda *a, **k: None)):
+        stack.enter_context(mock.patch.object(server, name, fn))
+    return stack
+
+
 
 class FreshAsyncRefreshKeepsInstrumentT703u(ArrowPointerIsolation):
     """Regression guard (Ed t702u): the instrument selection must survive every async refresh and every
@@ -1503,7 +1543,9 @@ class PublicV1ReleaseCandidateT704u(ArrowPointerIsolation):
 
     def test_off_values_are_byte_identical_to_unset_on_every_public_surface(self):
         _freeze_clock_and_replay_upstream(self)
+        _isolate_time_caches(self)   # Ed t710u: no render may come from a cache entry stamped on the real clock
         base = {p: self._get(p) for p in self._surfaces()}
+        self.assertEqual({p: r[0] for p, r in base.items()}, {p: 200 for p in base})   # every surface really rendered
         for v in self.OFF_VALUES:
             self._flag(v)
             for p, (st, body) in base.items():
