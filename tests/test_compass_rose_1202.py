@@ -1288,6 +1288,81 @@ class FreshSwapV1T703u(ArrowPointerIsolation):
                     self.assertNotIn(b'id="cr-compass"', body, (rid, q))
 
 
+def _freeze_clock_and_replay_upstream(testcase):
+    """CBS-107 (Ed t703u): the same deterministic approach as the 9115413 byte-identity test, as a helper
+    for the new tests only. One fixed clock for every application module that reads datetime.now(), and every
+    upstream HTTP fetch recorded on first use and replayed afterwards (errors included), so two renders of the
+    same page get identical inputs. The comparison itself stays byte-for-byte with no normalisation."""
+    import contextlib
+    import email.message
+    import io
+    import threading as _th
+    import urllib.error
+    import urllib.request
+    from unittest import mock
+    from tests._clock import _frozen
+
+    stack = contextlib.ExitStack()
+    testcase.addCleanup(stack.close)
+    fixed_now = datetime.now().astimezone()   # read once, before any patch, then held fixed
+    for mod_name in ("alert_status", "brief", "brief_format", "brief_preview", "byl_data",
+                     "conditions", "feedback", "freshwater", "helm_phase1", "homepage_boot",
+                     "photo_rotation", "photos", "preview_copy", "river_alerts", "river_gate",
+                     "server", "signature_helm", "sprint_home", "whats_biting", "wind_stations"):
+        stack.enter_context(mock.patch(mod_name + ".datetime", _frozen(fixed_now)))
+
+    real_urlopen = urllib.request.urlopen
+    recorded, lock = {}, _th.Lock()
+
+    class _Replay(io.BytesIO):
+        def __init__(self, url, status, headers, body):
+            super().__init__(body)
+            self.url, self.status, self.code, self.headers = url, status, status, headers
+
+        def getcode(self):
+            return self.status
+
+        def geturl(self):
+            return self.url
+
+        def info(self):
+            return self.headers
+
+    def replaying_urlopen(req, data=None, timeout=None, *a, **kw):
+        key = (getattr(req, "full_url", req), getattr(req, "data", None) or data,
+               req.get_method() if hasattr(req, "get_method") else "GET")
+        with lock:
+            hit = recorded.get(key)
+        if hit is None:
+            try:
+                with real_urlopen(req, data, timeout, *a, **kw) as r:
+                    hdrs = email.message.Message()
+                    for k, v in r.headers.items():
+                        hdrs[k] = v
+                    hit = ("ok", getattr(r, "status", 200), hdrs, r.read())
+            except urllib.error.HTTPError as e:
+                hit = ("http", e.code, e.reason, e.headers, e.read() or b"")
+            except BaseException as e:   # timeouts, DNS, resets: replay the same failure
+                hit = ("err", e)
+            with lock:
+                hit = recorded.setdefault(key, hit)
+        if hit[0] == "ok":
+            return _Replay(key[0], hit[1], hit[2], hit[3])
+        if hit[0] == "http":
+            raise urllib.error.HTTPError(key[0], hit[1], hit[2], hit[3], io.BytesIO(hit[4]))
+        raise hit[1]
+
+    for target in ("urllib.request.urlopen", "server.urlopen", "wind_stations.urlopen",
+                   "photos.urlopen", "catch_wall_public.urlopen", "windgrid.urlopen"):
+        stack.enter_context(mock.patch(target, replaying_urlopen))
+    # The featured Catch Wall photo URL flips from the Supabase URL to a same-origin /catch-wall-media/ URL as soon
+    # as a background thread has cached the file on disk. That is a third input (disk cache state), so it is
+    # frozen too: no cached derivative for either render.
+    stack.enter_context(mock.patch("catch_wall_public.media_bytes", lambda *a, **k: None))
+    return stack
+
+
+
 class FreshAsyncRefreshKeepsInstrumentT703u(ArrowPointerIsolation):
     """Regression guard (Ed t702u): the instrument selection must survive every async refresh and every
     in-page navigation in the private preview, and public pages must ignore the selection entirely."""
@@ -1347,15 +1422,17 @@ class FreshAsyncRefreshKeepsInstrumentT703u(ArrowPointerIsolation):
         for rid in self.LAKES:
             for q in ("&instrument=v1", "&compass=b&pointer=arrow1"):
                 self.assertEqual(self._get("/preview/helm-phase1?region=%s%s" % (rid, q))[0], 404, rid)
+        _freeze_clock_and_replay_upstream(self)   # fixed clock + replayed inputs: full byte comparison, no retry
         for rid in ("falls-lake", "jordan-lake", "neuse-river"):
-            _, plain = self._get("/?region=" + rid)
+            st0, plain = self._get("/?region=" + rid)
+            self.assertEqual(st0, 200, rid)
             for q in ("&instrument=v1", "&compass=b&pointer=arrow1", "&pointer=arrowA"):
-                _, again = self._get("/?region=%s%s" % (rid, q))
-                if again != plain:   # one retry tolerates a clock-minute rollover between renders
-                    _, plain = self._get("/?region=" + rid)
+                st, again = self._get("/?region=%s%s" % (rid, q))
+                self.assertEqual(st, 200, (rid, q))
                 self.assertEqual(again, plain, (rid, q))
             self.assertNotIn(b'name="compass"', plain, rid)
             self.assertNotIn(b"&compass=", plain.split(b"function swap", 1)[1][:200], rid)
+
 
 
 if __name__ == "__main__":
