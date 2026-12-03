@@ -43,7 +43,7 @@ failed feed with nothing active is Unavailable, never Clear. Every product carri
 ## Geography
 
 Counties per region are explicit in `REGION_SCOPE`. Wilmington and Carolina/Kure use New Hanover only; Topsail uses Pender and Onslow; Falls Lake
-is Wake only; the Neuse region is Wake, Johnston and Wayne. Greene, Lenoir and Pitt (Contentnea Creek / Hookerton) are in no region, so the
+is Wake and Durham (not Granville); the Neuse region is Wake, Johnston and Wayne. Greene, Lenoir and Pitt (Contentnea Creek / Hookerton) are in no region, so the
 Contentnea warning cannot attach to a Neuse page. A ramp asks for its own county only (Castle Hayne = New Hanover `NCC129`), so the Burgaw
 (Pender `NCC141`) advisory is never shown as in effect at Castle Hayne. It appears on Topsail and Holly Shelter, labelled River, with its WHERE line.
 
@@ -63,8 +63,7 @@ Times are formatted from the ISO value, so the weekday is computed, never typed.
 ## Allowlist guard
 
 `tests/test_nav_v2.py` `Budget.test_only_preview_files_changed_from_production` names these three river-alert files
-(Ed t674u): `river_alerts.py`, `tests/test_river_alerts_preview.py`, and `docs/RIVER_ALERTS_PREVIEW.md`. They are in
-production `e5b4798`. This geography review does not amend the guard and does not change the two code and test files.
+(Ed t674u): `river_alerts.py`, `tests/test_river_alerts_preview.py`, and `docs/RIVER_ALERTS_PREVIEW.md`. They are already allowlisted in production `e5b4798`. The Falls Lake Durham amendment (Ed t695u) changes `river_alerts.py` and `tests/test_river_alerts_preview.py`; it does not amend the guard.
 
 ## Geographic verification (Ed t687u, 3 Dec 2026)
 
@@ -159,12 +158,36 @@ main-stem points `LLLN7`–`CPFN7`. It does not include Wilmington, Pender, the 
 
 A BYL card uses the ramp’s listed county only. Those listing counties match the point lookups above.
 
-### Related finding, not changed
+## Geographic coverage notes (Ed t692u and t695u, 3 Dec 2026)
 
-Rices Creek (`baa-rices-creek`, Winnabow) is a published Wilmington-area ramp in Brunswick County. The official
-point is `NCC019`, `NCZ109` Inland Brunswick (`https://api.weather.gov/zones/forecast/NCZ109`), office ILM. Wilmington
-`REGION_SCOPE` does not query Brunswick. This review did not add it: the authorized question was Wilmington and
-Pender, and adding a county would imply broader coverage than is queried today. Flagged for a later named decision.
+These notes document decisions Ed accepted on 3 Dec 2026 (t692u, t695u). Wilmington's New Hanover-only regional scope is unchanged. Step 3 (upstream notice) remains on hold.
+
+The earlier "Related finding, not changed" note (t687u) had flagged Rices Creek's Brunswick County assignment for a later named decision. That decision is now recorded below.
+
+These notes document existing behavior. They do not change `REGION_SCOPE`, alert queries, tests, or public pages. Step 3 (upstream notice) remains on hold.
+
+### Wilmington and Rices Creek
+
+Wilmington and Carolina/Kure regional pages keep their existing scope: New Hanover County only (`NCC129`), plus Inland New Hanover `NCZ107` and the marine and coastal zones `AMZ250` and `NCZ108`. That scope is intentional and is unchanged. It does not query Brunswick `NCC019` or Inland Brunswick `NCZ109`.
+
+Rices Creek (`baa-rices-creek`, Winnabow) is a published Wilmington-area ramp. The official NWS point `https://api.weather.gov/points/34.1467,-78.0687` is Brunswick County `NCC019` and Inland Brunswick `NCZ109` (office ILM). A Before You Launch preview card does not use the regional page scope. It queries alerts at the ramp's own coordinates and the ramp's listed county zone (`river_alerts.byl_card`). For Rices Creek that county is already Brunswick, so the card checks `NCC019` and names Brunswick County in the Clear wording. A Brunswick product is not shown as in effect on the Wilmington regional page.
+
+### Neuse River region and the Neuse River ramp directory
+
+The preview region `neuse-river` is "Neuse River (Falls Dam to Goldsboro)." Its `REGION_SCOPE` is Wake, Johnston and Wayne only. Greene, Lenoir and Pitt (Contentnea Creek / Hookerton) remain in no region, so a Contentnea warning cannot attach to the Neuse regional page.
+
+The Before You Launch / ramp-directory area labeled "Neuse River" is a broader grouping of 25 published pilot ramps. It includes ramps downstream of Goldsboro whose official counties are Craven, Jones, Lenoir or Pamlico. Those counties are not added to `neuse-river` `REGION_SCOPE`. Each ramp's preview BYL card still checks that ramp's own listed county and coordinates, independently of the regional page. Binding a BYL card to the regional scope would be a regression.
+
+### Falls Lake Durham County (Ed t695u, 3 Dec 2026)
+
+`REGION_SCOPE["falls-lake"]` is now `{"counties": ["Wake", "Durham"], "extra": ["NCZ025"]}`. The regional Helm and preview Brief query the dam point (`35.9411,-78.5833`), Wake `NCC183`, Durham `NCC063`, Wake forecast zone `NCZ041` (existing `alertZones`), and Durham forecast zone `NCZ025`. Granville (`NCC077`, `NCZ008`) is not in the alert scope.
+
+USACE states that the main body of the lake is in Wake and Durham counties and that some embayments extend into Granville County. The region area string in `data/regions.json` ("Neuse River basin · Wake, Durham & Granville counties") describes that geography and was not edited. Preview Clear and Unavailable wording names only the monitored counties, for example:
+
+* Clear: "Checked: alerts at the Falls Lake Dam (USGS 02087182); and land and river-flood products for Wake and Durham counties. River flood products for gauges in other counties, including upstream of this area, are not part of this check."
+* Unavailable (county feed down): "Could not read: Wake and Durham counties (land and river-flood products). This page cannot say whether any marine, land or river-flood products are in effect."
+
+Granville is not presented as alert coverage. Jordan Lake's scope is unchanged (Chatham and Durham). `data/regions.json` was not edited. Step 3 remains on hold.
 
 ## Steps 1 and 2 — owner acceptance checklist
 

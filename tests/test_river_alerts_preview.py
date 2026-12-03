@@ -140,8 +140,84 @@ class Geography(unittest.TestCase):
                 self.assertNotIn(ra.county_zone(bad), sc["county_zones"])
 
     def test_falls_lake_is_not_jordan_lake(self):
-        self.assertEqual(ra.scope_for_region("falls-lake")["counties"], ["Wake"])
+        self.assertEqual(ra.scope_for_region("falls-lake")["counties"], ["Wake", "Durham"])
         self.assertNotIn("Chatham", ra.scope_for_region("falls-lake")["counties"])
+
+    def test_falls_lake_includes_wake_and_durham_not_granville_or_chatham(self):
+        sc = ra.scope_for_region("falls-lake")
+        self.assertEqual(sc["counties"], ["Wake", "Durham"])
+        for z in ("NCC183", "NCC063", "NCZ025"):
+            self.assertIn(z, sc["county_zones"])
+            self.assertIn(z, sc["county_url"])
+        self.assertNotIn("Granville", sc["counties"])
+        self.assertNotIn("Chatham", sc["counties"])
+        self.assertNotIn("NCC077", sc["county_zones"])
+        self.assertNotIn("NCZ008", sc["county_zones"])
+        self.assertNotIn(ra.county_zone("Chatham"), sc["county_zones"])
+        self.assertEqual(
+            sc["county_url"],
+            "https://api.weather.gov/alerts/active?status=actual&zone=NCC183,NCC063,NCZ025,NCZ041",
+        )
+        self.assertEqual(
+            sc["base_url"],
+            "https://api.weather.gov/alerts/active?status=actual&point=35.9411,-78.5833",
+        )
+
+    def test_jordan_lake_scope_is_unchanged(self):
+        self.assertEqual(ra.REGION_SCOPE["jordan-lake"], {"counties": ["Chatham", "Durham"], "extra": []})
+        sc = ra.scope_for_region("jordan-lake")
+        self.assertEqual(sc["counties"], ["Chatham", "Durham"])
+        self.assertEqual(sc["county_zones"], ["NCC037", "NCC063", "NCZ040", "NCZ025"])
+        self.assertEqual(
+            sc["county_url"],
+            "https://api.weather.gov/alerts/active?status=actual&zone=NCC037,NCC063,NCZ040,NCZ025",
+        )
+        self.assertEqual(
+            sc["base_url"],
+            "https://api.weather.gov/alerts/active?status=actual&point=35.6547,-79.0683",
+        )
+
+    def test_falls_lake_failed_durham_county_feed_is_never_clear(self):
+        f = fetcher({"NCC063": None})
+        res = ra.check_region("falls-lake", f, NOW)
+        self.assertEqual(res["state"], "unavailable")
+        self.assertTrue(res["failed"])
+        html_ = ra.helm_block(res)
+        brief = ra.brief_section(res)
+        for out in (html_, brief):
+            self.assertNotIn("for the areas checked", out)
+            self.assertNotIn('data-river-scope="clear"', out)
+            self.assertNotIn("mb-now-clear", out)
+            self.assertIn("could not be fully checked", out)
+            self.assertIn("Wake and Durham counties", out)
+            self.assertNotIn("Granville", out)
+        self.assertTrue(any("point=35.9411,-78.5833" in u for u in f.seen))
+        self.assertTrue(any(
+            "zone=" in u and "NCC063" in u and "NCZ025" in u and "NCC183" in u and "NCZ041" in u
+            for u in f.seen
+        ))
+
+    def test_falls_lake_incomplete_county_feed_still_shows_active_and_is_not_clear(self):
+        f = fetcher({"NCC063": None, "point=": body(BURGAW)})
+        res = ra.check_region("falls-lake", f, NOW)
+        self.assertEqual(res["state"], "active")
+        self.assertTrue(res["failed"])
+        html_ = ra.helm_block(res)
+        self.assertIn("Flood Advisory", html_)
+        self.assertIn("Coverage incomplete", html_)
+        self.assertNotIn("for the areas checked", html_)
+        self.assertIn('data-coverage="incomplete"', html_)
+        self.assertNotIn("Granville", html_)
+
+    def test_falls_lake_clear_names_wake_and_durham_not_granville(self):
+        html_ = ra.helm_block(ra.check_region("falls-lake", fetcher({}), NOW))
+        self.assertIn('data-river-scope="clear"', html_)
+        self.assertIn("Wake and Durham counties", html_)
+        self.assertIn("alerts at the Falls Lake Dam", html_)
+        self.assertNotIn("Granville", html_)
+        brief = ra.brief_section(ra.check_region("falls-lake", fetcher({}), NOW))
+        self.assertIn("Wake and Durham counties", brief)
+        self.assertNotIn("Granville", brief)
 
     def test_burgaw_product_reaches_pender_pages_not_new_hanover_pages(self):
         f = fetcher({"NCC141": body(BURGAW)})
