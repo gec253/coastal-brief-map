@@ -314,3 +314,40 @@ Those tests now freeze `helm_phase1.datetime.now` at 2 Dec 2026, 7:00 AM ET
 existing `tests/_clock.freeze_modules` helper. Assertions, `MAX_AGE_H`, and
 production code are unchanged. The freeze is independent of the real date, so
 the same tests will not age out again tomorrow.
+
+## V1 Classic as the standard wind instrument (Ed t690u, 3 Dec 2026), private preview only
+
+Local branch `feat/v1-instruments-1203` (from `integ/arrow-bylwave1-1203`). Nothing public changes; nothing pushed.
+
+**Selector.** `?instrument=v1` resolves to Compass B + `arrow1` (V1 Classic). `&pointer=needle` keeps the
+diamond as a private fallback. Without a query every surface renders exactly as before.
+
+**Convention.** The arrowhead points where the wind is blowing (rotation `(from_deg + 180) % 360`).
+Numeric readings stay the meteorological FROM bearing ("From the North · Blowing South"). Legend:
+"Arrow shows where the wind is blowing". Aria: "Wind from X N degrees, blowing toward Y. Arrow points where the wind is blowing."
+
+| Surface | Preview URL (cookie required) | How |
+|---|---|---|
+| Signature Helm hero dial | `/preview/helm-phase1?region=crystal-coast&instrument=v1` | server-side `compass_rose.apply` (adopted V1) |
+| Harbor Wind inset | same page | compact 52 px V1 silhouette, no vanes |
+| Before You Launch | `/preview/helm-phase1/before-you-launch/<ramp>?instrument=v1` | existing BYL hook, pointer cookie for JSON |
+| Regional Dashboard | `/preview/helm-phase1/dashboard?region=crystal-coast&instrument=v1` | cookie-gated copy of `/dashboard` + `client_v1(..., "dash")` overlay |
+| Compact Wind Viewer | `/preview/helm-phase1/wind?instrument=v1` | cookie-gated copy of `/wind` + `client_v1(..., "wind")` overlay |
+
+**Dashboard / Wind Viewer overlay.** `dashboard.js`, `wind-viewer.js`, `wind.html` and `styles.css` are not
+edited (public bytes). A style + script block is injected before `</body>` of the preview copies only:
+- Dashboard: `#wind-needle` keeps its FROM rotation, spring and reduced-motion handling; its contents become V1
+  with an inner `rotate(180)` so the head points downwind. Arrow outer radius 88.9 vs numerals/cardinals at ~90+
+  (measured clearance at every width). The speed readout gets a face-coloured halo so the shaft never hides it.
+  "Blowing toward Y" is added under the FROM line, the old "pointer sits on the side the wind is blowing from"
+  sentence is removed from the caption, and the legend row follows the dial. Harbor `.mini-compass` gets the compact V1.
+- Wind Viewer: `#w-cmp-needle` already rotates `(dirDeg + 180)`, so no flip. FORECAST readings get the dashed
+  outline (`v1-fc`). The 72 px widget carries the legend as its title plus screen-reader text.
+- The overlay never touches the hide/show state: calm, variable, no-direction and unavailable keep the rings with no arrow.
+  Forecast chevrons, Seas & Swell, particle animation and its caps (30 fps, DPR 1.5, 1,100 particles) are unchanged.
+
+**Colours (both themes).** Light fill #A3202B / outline #0B2A3D; dark fill #E5524A / outline #F6F1E7; brass hub #C4A36A.
+Outline contrast is at least 6.4:1 on every dial face. The dark legend text #DCE6EC is 9.4:1.
+
+**Guards.** No guard or existing test edited. `server.py` still has exactly two lazy `import compass_rose`
+statements: the dashboard/wind copies share the Helm route block and its gated import.
