@@ -27,6 +27,7 @@ accepted 2 Dec design.
 from __future__ import annotations
 
 import html
+import json
 import math
 import re
 
@@ -536,7 +537,7 @@ def _swap_params(variant: str, pointer: str) -> str:
     return "&compass=%s" % variant + ("&pointer=%s" % pointer if pointer else "")
 
 
-def apply(data: bytes, variant: str, pointer: str = "") -> bytes:
+def apply(data: bytes, variant: str, pointer: str = "", carry: bool = True) -> bytes:
     """Rewrite any wi-dial already in the page, and inject the preview CSS into <head>
     even when the shell has no dial yet (Helm Before You Launch loads the card from JSON)."""
     if variant not in VARIANTS:
@@ -557,14 +558,16 @@ def apply(data: bytes, variant: str, pointer: str = "") -> bytes:
     # which dropped the preview query and put the old instrument back. Carry the resolved (fixed, not
     # user-supplied) compass/pointer on that re-fetch so the swapped card is rewritten the same way.
     sfx = _swap_params(variant, pointer)
-    if _FRESH_SWAP in text:
+    if not carry:   # public pages ignore the query and decide from the flag on every request, so nothing to carry
+        pass
+    elif _FRESH_SWAP in text:
         text = text.replace(_FRESH_SWAP, _FRESH_SWAP.replace('(rid)', '(rid)+"%s"' % sfx, 1), 1)
         changed = True
     # The region picker (select change handlers and the no-script form) also navigated with ?region= only.
-    if _PICK_NAV in text and (_PICK_NAV + '+"&compass=') not in text:
+    if carry and _PICK_NAV in text and (_PICK_NAV + '+"&compass=') not in text:
         text = text.replace(_PICK_NAV, _PICK_NAV + '+"%s"' % sfx)
         changed = True
-    if '<form class="picker"' in text and 'name="compass"' not in text:
+    if carry and '<form class="picker"' in text and 'name="compass"' not in text:
         hidden = '<input type="hidden" name="compass" value="%s">' % variant + (
             '<input type="hidden" name="pointer" value="%s">' % pointer if pointer else "")
         text = re.sub(r'(<form class="picker"[^>]*>)', lambda m: m.group(1) + hidden, text)
@@ -708,3 +711,108 @@ def client_v1(data: bytes, kind: str) -> bytes:
     i = data.rfind(b"</body>")
     return data[:i] + block + data[i:]
 
+
+
+# ============================================================================================
+# CBS-107 / Ed t704u-t705u: public V1 release candidate, behind ONE environment setting.
+#
+#   PUBLIC_V1_INSTRUMENT   on = 1, true, on or yes (any letter case, surrounding spaces ignored).
+#                          Absent, empty, 0, false, off, or any other value = OFF = today's instrument.
+#
+# Read from the environment on every request (launch_flags.flag_on), never cached at import, so the
+# value in force is always the one the running process was started with, and a unit test can flip it.
+# OFF is byte-identical to the previous release. ON renders exactly what ?instrument=v1 renders in the
+# private preview (Mariner's Card B + the V1 Classic arrow), on the public surfaces below. Nothing else
+# is touched: no ads, no alert or ad-pause logic, no data, no routes. Cape Fear is not a public region,
+# so no public path can reach it with the flag on or off.
+# ============================================================================================
+
+V1_PUBLIC_FLAG = "PUBLIC_V1_INSTRUMENT"
+
+
+def v1_public_on() -> bool:
+    try:
+        import launch_flags
+        return launch_flags.flag_on(V1_PUBLIC_FLAG)
+    except Exception:
+        return False
+
+
+def public_home(data: bytes) -> bytes:
+    """Public Helm home (saltwater and freshwater). Public URLs are not given preview query params."""
+    return apply(data, "b", "arrow1", carry=False)
+
+
+def public_view(data: bytes, kind: str) -> bytes:
+    """Public /dashboard ("dash") and /wind ("wind"): the same client-side V1 overlay the preview uses."""
+    return client_v1(data, kind)
+
+
+_WI_SEL = re.compile(r"\.wi(?![A-Za-z0-9_])|\.wi-")
+_BYL_WI_CSS: list = []
+
+
+def _css_blocks(s: str) -> list:
+    out, i = [], 0
+    while i < len(s):
+        j = s.find("{", i)
+        if j < 0:
+            break
+        depth, k = 1, j + 1
+        while depth and k < len(s):
+            depth += (s[k] == "{") - (s[k] == "}")
+            k += 1
+        out.append((s[i:j].strip(), s[j + 1:k - 1], s[i:k]))
+        i = k
+    return out
+
+
+def byl_wi_css() -> str:
+    """The Concept B wind-instrument rules, taken verbatim from the approved Helm chrome stylesheet (the
+    public BYL page does not load that file). Only rules whose selector names the .wi instrument."""
+    if not _BYL_WI_CSS:
+        keep = []
+        try:
+            for head, body, raw in _css_blocks(_h.css_bytes().decode("utf-8")):
+                if head.startswith(("@media", "@container", "@supports")):
+                    inner = [r for hh, _bb, r in _css_blocks(body) if _WI_SEL.search(hh)]
+                    if inner:
+                        keep.append(head + "{" + "".join(inner) + "}")
+                elif head.startswith("@"):
+                    if "keyframes" in head and "wi" in head:
+                        keep.append(raw)
+                elif _WI_SEL.search(head):
+                    keep.append(raw)
+        except Exception:
+            keep = []
+        _BYL_WI_CSS.append("".join(keep))
+    return _BYL_WI_CSS[0]
+
+
+def public_byl(path: str, ctype: str, data: bytes) -> bytes:
+    """Public Before You Launch ramp pages. HTML shell: the V1 and instrument styles in the head. JSON: only the
+    wind_obs fragment is replaced, with the shared Concept B card plus V1 (same builder as the preview). The
+    server-side public cache keeps the untouched response, so turning the flag off needs no cache flush."""
+    try:
+        if str(ctype).startswith("text/html"):
+            if path.rstrip("/").count("/") < 2:   # the index has no wind card
+                return data
+            out = apply(data, "b", "arrow1", carry=False)
+            css = byl_wi_css()
+            if css and b'id="cr-byl-wi"' not in out and b"</head>" in out:
+                out = out.replace(b"</head>", b'<style id="cr-byl-wi">' + css.encode("utf-8") + b"</style>\n</head>", 1)
+            return out
+        if str(ctype).startswith("application/json") and path.endswith(".json"):
+            d = json.loads(data)
+            cards, fr = d.get("cards") or {}, d.get("fragments")
+            if not (isinstance(fr, dict) and isinstance(fr.get("wind_obs"), str) and isinstance(cards.get("wind_obs"), dict)):
+                return data
+            hourly = ((cards.get("forecast") or {}).get("hourly")) or None
+            new = rewrite(_h.wi_byl_wind_fragment(cards["wind_obs"], hourly), "b", "arrow1")
+            if new == fr["wind_obs"]:
+                return data
+            fr["wind_obs"] = new
+            return json.dumps(d, default=str).encode("utf-8")
+    except Exception:
+        return data
+    return data

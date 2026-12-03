@@ -4548,7 +4548,9 @@ class Handler(SimpleHTTPRequestHandler):
                     return self.send_error(404, "not found")
                 return self._send_private(ROOT / "wind.html", "text/html; charset=utf-8")
             if parsed.path == "/wind":
-                return self._send_public_view(ROOT / "wind.html", "text/html; charset=utf-8")
+                from compass_rose import v1_public_on, public_view   # PUBLIC_V1_INSTRUMENT (default off), read per request
+                wind_v1 = public_view((ROOT / "wind.html").read_bytes(), "wind") if v1_public_on() else None
+                return self._send_public_view(ROOT / "wind.html", "text/html; charset=utf-8", wind_v1)
             if parsed.path == "/wind.css":
                 return self._send_bytes((ROOT / "wind.css").read_bytes(), "text/css; charset=utf-8", cache_s=600)
             if parsed.path == "/wind/viewer.js":
@@ -4734,6 +4736,9 @@ class Handler(SimpleHTTPRequestHandler):
         if data is not None:
             # Theme system, showcase (HOME_SHOWCASE) and featured section are built into the page by
             # signature_helm.page; the NAV_V2 masthead rewrite targets the previous markup and is not applied.
+            from compass_rose import v1_public_on, public_home   # PUBLIC_V1_INSTRUMENT (default off), read per request
+            if v1_public_on():
+                data = public_home(data)
             self.send_response(200)
             if sc:
                 self.send_header("Cache-Control", "no-store")
@@ -5045,6 +5050,9 @@ class Handler(SimpleHTTPRequestHandler):
             if cc:
                 byl_public.CACHE.put(key, hit, byl_public.ttl_for(cc))
         ctype, data, cc = hit
+        from compass_rose import v1_public_on, public_byl   # PUBLIC_V1_INSTRUMENT (default off); the cache above stays untouched
+        if v1_public_on():
+            data = public_byl(path, ctype, data)
         robots = "index, follow" if ctype.startswith("text/html") else "noindex"
         self._cache_header_sent = True
         try:
@@ -5293,6 +5301,9 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_error(404, "file not found")
         if path.name == "index.html":
             data = _brief_nav_for(_public_home_html(region_id, preview=preview), region_id)
+            from compass_rose import v1_public_on, public_view   # PUBLIC_V1_INSTRUMENT (default off), read per request
+            if not preview and v1_public_on():
+                data = public_view(data, "dash")
         elif share == "catch-wall" and (redesign := _public_catch_wall_redesign(
                 (parse_qs(urlparse(getattr(self, "path", "") or "").query).get("water") or ["all"])[0])) is not None:
             data = redesign  # complete page with its own title, canonical and share meta
