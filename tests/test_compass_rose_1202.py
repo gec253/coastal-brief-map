@@ -1223,6 +1223,14 @@ class FreshSwapV1T703u(ArrowPointerIsolation):
 
     LAKES = ("falls-lake", "jordan-lake", "neuse-river", "cape-fear-river")
     SWAP = b'fetch(location.pathname+"?region="+encodeURIComponent(rid),'
+    def setUp(self):
+        # Pin the freshwater first paint to the loading shell (the only state that carries FRESH_JS), so
+        # these checks do not depend on whether a warm cache happens to exist when they run.
+        from unittest import mock
+        patcher = mock.patch("signature_helm._fresh_state", lambda rid, *a, **k: (None, True))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     PAGE = ('<html><head></head><body><script>' + SWAP.decode() + '{credentials:"same-origin"})</script></body></html>').encode()
 
     def test_apply_patches_the_swap_url_with_fixed_params(self):
@@ -1278,6 +1286,76 @@ class FreshSwapV1T703u(ArrowPointerIsolation):
                     self.assertNotIn(b"&compass=", body.split(b"function swap", 1)[1][:200], (rid, q))
                     self.assertNotIn(b"cr-p-arrow1", body, (rid, q))
                     self.assertNotIn(b'id="cr-compass"', body, (rid, q))
+
+
+class FreshAsyncRefreshKeepsInstrumentT703u(ArrowPointerIsolation):
+    """Regression guard (Ed t702u): the instrument selection must survive every async refresh and every
+    in-page navigation in the private preview, and public pages must ignore the selection entirely."""
+
+    LAKES = ("falls-lake", "jordan-lake", "neuse-river", "cape-fear-river")
+    SFX = b'+"&compass=b&pointer=arrow1"'
+    NAV = re.compile(rb'\?region="\+encodeURIComponent\((?:rid|s\.value)\)')
+
+    def setUp(self):
+        # Pin the freshwater first paint to the loading shell (the only state that carries FRESH_JS), so
+        # these checks do not depend on whether a warm cache happens to exist when they run.
+        from unittest import mock
+        patcher = mock.patch("signature_helm._fresh_state", lambda rid, *a, **k: (None, True))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def _v1(self, rid, extra=""):
+        return self._get("/preview/helm-phase1?region=%s&instrument=v1%s" % (rid, extra), self._cookie())
+
+    def test_every_region_navigation_and_refetch_carries_the_selection(self):
+        # any ?region= URL built in the page script (swap re-fetch, picker change handlers) must keep it
+        for rid in self.LAKES + ("crystal-coast",):
+            st, body = self._v1(rid)
+            self.assertEqual(st, 200, rid)
+            hits = [m for m in self.NAV.finditer(body) if b"api/fresh-home" not in body[max(0, m.start() - 24):m.start()]]
+            self.assertGreaterEqual(len(hits), 1, rid)
+            for m in hits:
+                self.assertTrue(body[m.end():].startswith(self.SFX), (rid, body[m.start():m.end() + 60]))
+
+    def test_picker_form_keeps_the_selection_without_script(self):
+        for rid in self.LAKES + ("crystal-coast",):
+            _, body = self._v1(rid)
+            form = re.search(rb'<form class="picker".*?</form>', body, re.S).group(0)
+            self.assertIn(b'<input type="hidden" name="compass" value="b">', form, rid)
+            self.assertIn(b'<input type="hidden" name="pointer" value="arrow1">', form, rid)
+        _, plain = self._get("/preview/helm-phase1?region=falls-lake", self._cookie())
+        self.assertNotIn(b'name="compass"', re.search(rb'<form class="picker".*?</form>', plain, re.S).group(0))
+
+    def test_selection_survives_repeated_refresh_cycles(self):
+        # simulate the poll: each cycle re-fetches the URL the previous page's script builds, and the
+        # page it gets back must again carry the patched script and V1 (never the old instrument)
+        ck = self._cookie()
+        for rid in ("falls-lake", "neuse-river"):
+            path = "/preview/helm-phase1?region=%s&instrument=v1" % rid
+            for cycle in range(3):
+                st, body = self._get(path, ck)
+                self.assertEqual(st, 200, (rid, cycle))
+                m = re.search(rb'encodeURIComponent\(rid\)\+"(&compass=[a-z]&pointer=[a-z0-9]+)",\{credentials', body)
+                self.assertIsNotNone(m, (rid, cycle))
+                zone = re.search(rb'<article class="hp3-zone hp3-wind.*?</article>', body, re.S)
+                if zone:
+                    self.assertIn(b"cr-p-arrow1", zone.group(0), (rid, cycle))
+                    self.assertNotIn(b'class="wi-arrow"', zone.group(0), (rid, cycle))
+                path = "/preview/helm-phase1?region=%s%s" % (rid, m.group(1).decode())
+
+    def test_preview_stays_gated_and_public_ignores_the_selection(self):
+        for rid in self.LAKES:
+            for q in ("&instrument=v1", "&compass=b&pointer=arrow1"):
+                self.assertEqual(self._get("/preview/helm-phase1?region=%s%s" % (rid, q))[0], 404, rid)
+        for rid in ("falls-lake", "jordan-lake", "neuse-river"):
+            _, plain = self._get("/?region=" + rid)
+            for q in ("&instrument=v1", "&compass=b&pointer=arrow1", "&pointer=arrowA"):
+                _, again = self._get("/?region=%s%s" % (rid, q))
+                if again != plain:   # one retry tolerates a clock-minute rollover between renders
+                    _, plain = self._get("/?region=" + rid)
+                self.assertEqual(again, plain, (rid, q))
+            self.assertNotIn(b'name="compass"', plain, rid)
+            self.assertNotIn(b"&compass=", plain.split(b"function swap", 1)[1][:200], rid)
 
 
 if __name__ == "__main__":
