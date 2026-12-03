@@ -4828,9 +4828,9 @@ class Handler(SimpleHTTPRequestHandler):
             except Exception as e:
                 sys.stderr.write("helm phase1 home failed: %s\n" % e)
                 return self.send_error(500, "preview failed")
-            if "compass" in q:   # Ed t667u: private compass rose concept, only when asked for in the query
+            if "compass" in q or "pointer" in q:   # Ed t667u / t685u: private compass rose, only when asked
                 import compass_rose
-                data = compass_rose.apply(data, compass_rose.opt(q), compass_rose.pointer_opt(q))
+                data = compass_rose.apply(data, *compass_rose.resolve(q))
             return self._send_private(None, "text/html; charset=utf-8", data, extra=extra)
         if path == helm_phase1.BYL_PREFIX or path.startswith(helm_phase1.BYL_PREFIX + "/"):
             q = parse_qs(parsed.query or "")
@@ -4848,17 +4848,16 @@ class Handler(SimpleHTTPRequestHandler):
                         name, _, val = part.strip().partition("=")
                         if name == "cb_compass" and val in ("a", "b"):
                             cookie_q["compass"] = [val]
-                        elif name == "cb_pointer" and val in ("arrowA", "arrowB"):
+                        elif name == "cb_pointer" and val in ("arrowA", "arrowB", "arrow1", "arrow2"):
                             cookie_q["pointer"] = [val]
-                    if "compass" in cookie_q:
+                    if "compass" in cookie_q or "pointer" in cookie_q:
                         q = cookie_q
             rewrite_wind = None
             variant = ""
             pointer = ""
-            if "compass" in q:   # Ed t676u Wave 1: same ?compass=a|b hook as the homepage, BYL JSON + shell
+            if "compass" in q or "pointer" in q:   # Ed t676u / t685u: same hook as the homepage, BYL JSON + shell
                 import compass_rose
-                variant = compass_rose.opt(q)
-                pointer = compass_rose.pointer_opt(q)
+                variant, pointer = compass_rose.resolve(q)
                 if variant:
                     rewrite_wind = lambda html, v=variant, p=pointer: compass_rose.rewrite(html, v, p)
             sub = path[len(helm_phase1.BYL_PREFIX):].strip("/")

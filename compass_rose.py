@@ -18,10 +18,11 @@ existing instrument already rendered. The face is stationary; only the needle is
 Sitewide direction rule (unchanged): graphics point where the air is going. The RED tip marks where the
 wind comes FROM (from_deg, meteorological); the WHITE tip is at arrow_deg = (from_deg + 180) % 360.
 
-A preview-only pointer selector (?pointer=arrowA or ?pointer=arrowB, with ?compass=a|b) swaps that
-diamond for a monochrome maritime-red arrow that points where the wind is blowing (rotation
-(from_deg + 180) % 360). The numeric FROM reading is unchanged. Without the pointer parameter the
-diamond, CSS, labels and markup are byte-identical to the accepted 2 Dec design.
+A preview-only pointer selector (?pointer=arrowA|arrow1 or ?pointer=arrowB|arrow2, with ?compass=b)
+swaps that diamond for Summer's V1 Classic or V2 Fletched maritime-red arrow, which points where
+the wind is blowing (rotation (from_deg + 180) % 360). The numeric FROM reading is unchanged.
+Without the pointer parameter the diamond, CSS, labels and markup are byte-identical to the
+accepted 2 Dec design.
 """
 from __future__ import annotations
 
@@ -32,7 +33,10 @@ import re
 import helm_phase1 as _h
 
 VARIANTS = ("a", "b")
-POINTERS = ("arrowA", "arrowB")
+# Canonical names are Summer's V1/V2 (arrow1/arrow2). arrowA/arrowB are aliases from Ed t685u.
+POINTERS = ("arrow1", "arrow2")
+ARROW_TIP = 69.5            # tip; with the 1.5 round-joined outline the farthest paint is r70.25
+ARROW_STROKE = 1.5
 TIP_R = 70.0
 HALF_W = {"a": 9.0, "b": 10.0}   # 18 and 20 wide at the centre
 CARDINAL_R = 81.5
@@ -55,14 +59,28 @@ def opt(q: dict) -> str:
 
 
 def pointer_opt(q: dict) -> str:
-    """Preview-only pointer selector. Empty means the accepted diamond needle."""
+    """Preview-only pointer selector. Empty means the accepted diamond needle.
+
+    Canonical values are arrow1 (V1 Classic) and arrow2 (V2 Fletched), from the
+    approved homepage-concept prototype. arrowA / arrowB are accepted aliases.
+    """
     v = (((q or {}).get("pointer") or [""])[0] or "").strip()
     key = v.replace("-", "").replace("_", "").lower()
-    if key == "arrowa":
-        return "arrowA"
-    if key == "arrowb":
-        return "arrowB"
+    if key in ("arrow1", "arrowa"):
+        return "arrow1"
+    if key in ("arrow2", "arrowb"):
+        return "arrow2"
     return ""
+
+
+def resolve(q: dict) -> tuple[str, str]:
+    """(variant, pointer) for a preview query. An arrow pointer implies B and is ignored by A."""
+    variant, pointer = opt(q), pointer_opt(q)
+    if pointer and not variant:
+        variant = "b"
+    if variant != "b":
+        pointer = ""
+    return variant, pointer
 
 
 def blowing_toward(from_deg: float) -> float:
@@ -110,9 +128,7 @@ def bearing_of(p: tuple[float, float]) -> float:
     return math.degrees(math.atan2(p[0], -p[1])) % 360
 
 
-def needle_svg(from_deg: float, variant: str = "a", pointer: str = "") -> str:
-    if pointer in POINTERS:
-        return arrow_needle_svg(from_deg, pointer)
+def needle_svg(from_deg: float, variant: str = "a") -> str:
     g = needle_points(variant)
     (rx, ry), (wx, wy), (lx, ly), (qx, qy) = g["red_tip"], g["white_tip"], g["left"], g["right"]
     arrow = (from_deg + 180.0) % 360.0
@@ -134,83 +150,42 @@ def needle_svg(from_deg: float, variant: str = "a", pointer: str = "") -> str:
     )
 
 
-def _poly_d(pts: list[tuple[float, float]]) -> str:
-    return "M" + " L".join("%s %s" % (_f(x), _f(y)) for x, y in pts) + " Z"
+def arrow_paths(pointer: str, compact: bool = False) -> dict:
+    """Native path data (head toward -y). Summer V1 Classic / V2 Fletched, adopted unchanged.
+
+    `out` is the whole silhouette; arrow2 adds a shaded right half and the two vane/shaft
+    separators. Compact (52 px harbor inset) is a bolder, vane-less version.
+    """
+    t = _f(-ARROW_TIP)
+    if compact:
+        out = "M0 %s L10 -30 L4 -35 L4 52 L0 46 L-4 52 L-4 -35 L-10 -30 Z" % t
+        shade = "M0 %s L10 -30 L4 -35 L4 52 L0 46 Z" % t
+        return {"out": out, "shade": shade if pointer == "arrow2" else "", "vanes": ""}
+    if pointer == "arrow2":
+        out = ("M0 %s L7.5 -31.5 L2.5 -36 L2.5 30 L6.5 40 L6.5 57 L0 48.5 L-6.5 57 L-6.5 40 L-2.5 30 "
+               "L-2.5 -36 L-7.5 -31.5 Z" % t)
+        shade = "M0 %s L7.5 -31.5 L2.5 -36 L2.5 30 L6.5 40 L6.5 57 L0 48.5 Z" % t
+        vanes = "M2.5 31 L2.5 51.8 M-2.5 31 L-2.5 51.8"
+        return {"out": out, "shade": shade, "vanes": vanes}
+    out = "M0 %s L7.5 -31.5 L2.75 -36 L2.75 56 L0 50.5 L-2.75 56 L-2.75 -36 L-7.5 -31.5 Z" % t
+    return {"out": out, "shade": "", "vanes": ""}
 
 
-def arrow_poly(pointer: str) -> list[tuple[float, float]]:
-    """Native arrow outline, head at north (0, -70), before rotate(blowing_toward)."""
-    if pointer == "arrowB":
-        # Slightly bolder tapered arrow, no fletching.
-        return [
-            (0.0, -70.0), (8.8, -43.0), (2.6, -43.0), (2.1, 64.0),
-            (0.0, 68.0), (-2.1, 64.0), (-2.6, -43.0), (-8.8, -43.0),
-        ]
-    # A: slim classic, narrow shaft, sharp head, small swallow-tail fletching.
-    return [
-        (0.0, -70.0), (6.2, -46.0), (1.55, -46.0), (1.55, 44.0),
-        (7.2, 61.0), (1.55, 55.0), (0.0, 67.0), (-1.55, 55.0),
-        (-7.2, 61.0), (-1.55, 44.0), (-1.55, -46.0), (-6.2, -46.0),
-    ]
-
-
-def _arrow_halves(pts: list[tuple[float, float]]) -> tuple[list, list]:
-    """Split a symmetric arrow on the y-axis into lit (left) and shaded (right) fills."""
-    left = [(0.0, y) if x > 0 else (x, y) for x, y in pts]
-    right = [(0.0, y) if x < 0 else (x, y) for x, y in pts]
-    def dedupe(seq):
-        out = []
-        for p in seq:
-            if not out or out[-1] != p:
-                out.append(p)
-        if len(out) > 1 and out[0] == out[-1]:
-            out.pop()
-        return out
-    return dedupe(left), dedupe(right)
-
-
-def _inset_closed(pts: list[tuple[float, float]], amt: float) -> list[tuple[float, float]]:
-    """Inset a closed polyline by amt (positive = inward)."""
-    n = len(pts)
-    area = 0.0
-    for i in range(n):
-        x1, y1 = pts[i]
-        x2, y2 = pts[(i + 1) % n]
-        area += x1 * y2 - x2 * y1
-    out = []
-    for i in range(n):
-        p0, p1, p2 = pts[(i - 1) % n], pts[i], pts[(i + 1) % n]
-        e0 = (p1[0] - p0[0], p1[1] - p0[1])
-        e1 = (p2[0] - p1[0], p2[1] - p1[1])
-
-        def left_n(e):
-            length = math.hypot(e[0], e[1]) or 1.0
-            return (-e[1] / length, e[0] / length)
-
-        n0, n1 = left_n(e0), left_n(e1)
-        nx, ny = n0[0] + n1[0], n0[1] + n1[1]
-        length = math.hypot(nx, ny) or 1.0
-        nx, ny = nx / length, ny / length
-        # CCW (area > 0): left normal is inward. Clockwise: reverse.
-        if area < 0:
-            nx, ny = -nx, -ny
-        out.append((p1[0] + amt * nx, p1[1] + amt * ny))
-    return out
-
-
-def arrow_needle_svg(from_deg: float, pointer: str) -> str:
-    pts = arrow_poly(pointer)
-    left, right = _arrow_halves(pts)
-    inset = _inset_closed(pts, 1.15)
-    arrow = blowing_toward(from_deg)
-    rot = pointer_rotation(from_deg, pointer)
+def arrow_svg(from_deg: float, pointer: str, compact: bool = False) -> str:
+    """Red arrow that points DOWNWIND: the group is rotated by arrow_deg = (from_deg + 180) % 360."""
+    g = arrow_paths(pointer, compact)
+    arrow = (from_deg + 180.0) % 360.0
+    shade = '<path class="cr-ar-shade" d="%s"/>' % g["shade"] if g["shade"] else ""
+    vanes = '<path class="cr-ar-vane" d="%s"/>' % g["vanes"] if g["vanes"] else ""
     return (
-        '<g class="cr-needle" data-from-deg="%s" data-arrow-deg="%s" data-pointer="%s" transform="rotate(%s)">'
-        '<path class="cr-al" d="%s"/><path class="cr-ar" d="%s"/>'
-        '<path class="cr-ao" d="%s"/><path class="cr-ai" d="%s"/>'
-        '</g>'
-    ) % (_fmt(from_deg), _fmt(arrow), pointer, _fmt(rot),
-         _poly_d(left), _poly_d(right), _poly_d(pts), _poly_d(inset))
+        '<g class="cr-needle cr-arrow cr-%s" data-from-deg="%s" data-arrow-deg="%s" data-pointer="%s" transform="rotate(%s)">'
+        '<path class="cr-ar-fill" d="%s"/>%s%s<path class="cr-ar-out" d="%s"/></g>'
+    ) % (pointer, _fmt(from_deg), _fmt(arrow), pointer, _fmt(arrow), g["out"], shade, vanes, g["out"])
+
+
+def arrow_hub(compact: bool = False) -> str:
+    return '<circle class="cr-hub cr-hub-ar" r="%s"/><circle class="cr-pin" r="%s"/>' % (
+        ("4.5", "1.75") if compact else ("6", "2"))
 
 
 def _fmt(v: float) -> str:
@@ -375,33 +350,24 @@ KEY_HTML = ('<p class="cr-key" aria-hidden="true">%s<span>From</span>'
             '%s<span>Blowing to</span></p>') % (_SW_RED, _SW_WHITE)
 
 
+_SW_ARROW = ('<svg class="cr-sw cr-sw-ar" viewBox="0 0 16 6" width="16" height="6" aria-hidden="true" focusable="false">'
+             '<path d="M16 3 L10 0.5 L10.8 2.2 L0 2.2 L0 3.8 L10.8 3.8 L10 5.5 Z"/></svg>')
+ARROW_KEY_TEXT = "Arrow shows where the wind is blowing"
+ARROW_KEY_HTML = '<p class="cr-key cr-key-ar" aria-hidden="true">%s<span>%s</span></p>' % (_SW_ARROW, ARROW_KEY_TEXT)
+
+
 def _aria(old: str, frm: float | None, pointer: str = "") -> str:
     if frm is None:
         return old
     to = (frm + 180.0) % 360.0
     head = re.match(r"(Wind compass, [^.]*\.)", old)
     kt = re.search(r"(\d+ knots[^.]*\.)", old)
-    if pointer in POINTERS:
-        mid = "Wind from %s %s degrees, blowing toward %s. Arrow shows where the wind is blowing." % (
-            _h.wi_point(frm), int(round(frm)), _h.wi_point(to))
-    else:
-        mid = "Wind from %s %s degrees, blowing toward %s. Red needle tip marks where wind comes from." % (
-            _h.wi_point(frm), int(round(frm)), _h.wi_point(to))
     return " ".join(b for b in (
         head.group(1) if head else "Wind compass.",
-        mid,
+        ("Wind from %s %s degrees, blowing toward %s. Arrow points where the wind is blowing." if pointer else
+         "Wind from %s %s degrees, blowing toward %s. Red needle tip marks where wind comes from.") % (
+            _h.wi_point(frm), int(round(frm)), _h.wi_point(to)),
         kt.group(1) if kt else "") if b)
-
-
-def arrow_key_html(from_deg: float) -> str:
-    """Visible convention label under the dial, in the site phrase style."""
-    frm = from_deg % 360.0
-    to = blowing_toward(frm)
-    phrase = "From the %s · Blowing %s" % (_h.wi_name16(frm), _h.wi_name16(to))
-    return (
-        '<p class="cr-key cr-key-arrow" aria-hidden="true">%s</p>'
-        '<p class="cr-conv" aria-hidden="true">Arrow shows where the wind is blowing</p>'
-    ) % html.escape(phrase, False)
 
 
 def _dial(svg: str, kind: str, variant: str, compact: bool, pointer: str = "") -> str:
@@ -421,7 +387,10 @@ def _dial(svg: str, kind: str, variant: str, compact: bool, pointer: str = "") -
     if not compact and not unavailable:
         extra += _ROSES[variant]
     if frm is not None:
-        extra += needle_svg(frm, variant, pointer) + _HUB
+        if pointer:
+            extra += arrow_svg(frm, pointer, compact) + arrow_hub(compact)
+        else:
+            extra += needle_svg(frm, variant) + _HUB
     elif calm:
         extra += '<circle class="cr-mid-ring cr-calm-ring" r="26"/><text class="cr-mid" y="1">CALM</text>'
     elif vrb:
@@ -430,7 +399,8 @@ def _dial(svg: str, kind: str, variant: str, compact: bool, pointer: str = "") -
         extra += '<text class="cr-mid cr-mid-off" y="1">\u2014</text>'
     label = _aria(aria_old, frm, pointer)
     title = '<title>%s</title>' % html.escape(label, False) if frm is not None else ""
-    cls = "wi-dial cr-dial cr-%s cr-k-%s%s" % (variant, kind, " cr-compact" if compact else "")
+    cls = "wi-dial cr-dial cr-%s cr-k-%s%s%s" % (variant, kind, " cr-compact" if compact else "",
+                                                 " cr-p-%s" % pointer if pointer else "")
     return '<svg class="%s" viewBox="-100 -100 200 200" role="img" aria-label="%s" focusable="false">%s%s%s</svg>' % (
         cls, html.escape(label, True), title, inner, extra)
 
@@ -443,16 +413,18 @@ def rewrite(text: str, variant: str, pointer: str = "") -> str:
         compact = m.group("size") == "compact"
         svg = _dial(m.group("svg"), m.group("kind"), variant, compact, pointer)
         has_dir = 'data-from-deg="' in m.group("svg")
-        if compact or not has_dir:
-            key = ""
-        elif pointer:
-            md = _FROM_DEG.search(m.group("svg"))
-            key = arrow_key_html(float(md.group(1))) if md else ""
-        else:
-            key = KEY_HTML
+        key = "" if (compact or not has_dir) else (ARROW_KEY_HTML if pointer else KEY_HTML)
+        if pointer and key:
+            # The arrow legend is one 13 px line (about 215 px), wider than the 160 px dial column
+            # on a phone, so it moves out of the dial box to a full-width row above the source line.
+            if '<p class="wi-src"' in text[m.end():m.end() + 900]:
+                return m.group(1) + svg + "\x00KEY\x00"
         return m.group(1) + svg + key
 
     text = _HERO.sub(hero, text)
+    if pointer:
+        text = re.sub(r'\x00KEY\x00(.*?)(<p class="wi-src")', lambda m: m.group(1) + ARROW_KEY_HTML + m.group(2), text, flags=re.S)
+        text = text.replace("\x00KEY\x00", "")
 
     def harbor(m: re.Match) -> str:
         return m.group(1) + _dial(m.group("svg"), m.group("kind"), variant, True, pointer) + m.group(3)
@@ -516,22 +488,25 @@ html[data-theme="dark"] .cr-sw-r path,html.dark .cr-sw-r path{fill:var(--wi-red,
 html[data-theme="dark"] .cr-sw-w path,html.dark .cr-sw-w path{fill:#F6F1E7;stroke:var(--brass)}
 """ % {"l0": ROSE_LIGHT[0], "l1": ROSE_LIGHT[1], "d0": ROSE_DARK[0], "d1": ROSE_DARK[1]}
 
-# Injected only when ?pointer=arrowA|arrowB is set. C.CSS stays byte-identical for the diamond fallback.
+# Injected only when an arrow pointer is set. C.CSS stays byte-identical for the diamond fallback.
 ARROW_CSS = """
-.cr-al{fill:var(--cr-af,#A3202B)}.cr-ar{fill:var(--cr-as,#7E1820)}
-.cr-ao{fill:none;stroke:var(--cr-ao);stroke-width:1.5;stroke-linejoin:miter;stroke-miterlimit:8}
-.cr-ai{fill:none;stroke:var(--cr-ai,#F6F1E7);stroke-width:.7;stroke-linejoin:miter;stroke-miterlimit:8}
-.cr-needle[data-pointer="arrowA"]{--cr-ao:#7A5C24;--cr-ai:#F6F1E7;--cr-af:#A3202B;--cr-as:#7E1820}
-.cr-needle[data-pointer="arrowB"]{--cr-ao:#0B2A3D;--cr-ai:#F6F1E7;--cr-af:#A3202B;--cr-as:#7E1820}
-.cr-needle[data-pointer="arrowB"] .cr-ao{stroke-width:1.15}
-html[data-theme="dark"] .cr-needle[data-pointer="arrowA"],html.dark .cr-needle[data-pointer="arrowA"]{--cr-ao:#E0C48A;--cr-af:#A3202B;--cr-as:#7E1820}
-html[data-theme="dark"] .cr-needle[data-pointer="arrowB"],html.dark .cr-needle[data-pointer="arrowB"]{--cr-ao:#F6F1E7;--cr-af:#E5524A;--cr-as:#BC3E37}
-html[data-theme="dark"] .cr-needle[data-pointer="arrowA"] .cr-ao,html.dark .cr-needle[data-pointer="arrowA"] .cr-ao{stroke-width:1.75}
-.cr-k-forecast .cr-al,.cr-k-forecast .cr-ar{fill-opacity:.25}
-.cr-k-forecast .cr-ao{stroke-dasharray:22 8;stroke-linecap:butt}
-.cr-key-arrow,.cr-conv{display:block;text-align:center;margin:6px 0 0;padding:0;font:600 13px/1.25 "Source Sans 3",sans-serif;color:var(--ink2)}
-.cr-conv{margin-top:2px;font-size:12px}
-@media (prefers-reduced-motion:reduce){.cr-needle,.cr-needle *{transition:none;animation:none}}
+.wi .cr-dial.cr-p-arrow1,.wi .cr-dial.cr-p-arrow2{--cr-ar-edge:#0B2A3D}
+html[data-theme="dark"] .wi .cr-dial.cr-p-arrow1,html[data-theme="dark"] .wi .cr-dial.cr-p-arrow2,html.dark .wi .cr-dial.cr-p-arrow1,html.dark .wi .cr-dial.cr-p-arrow2{--cr-ar-edge:#F6F1E7}
+html[data-theme="dark"] .wi .cr-dial.cr-p-arrow2,html.dark .wi .cr-dial.cr-p-arrow2{--cr-ar-lit:#F0645B;--cr-ar-shade:#D84F46}
+.cr-ar-fill{fill:var(--cr-ar-lit,var(--wi-red))}
+.cr-ar-shade{fill:var(--cr-ar-shade,var(--wi-red-shade))}
+.cr-ar-out{fill:none;stroke:var(--cr-ar-edge);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+.cr-ar-vane{fill:none;stroke:var(--cr-ar-edge);stroke-width:.75;stroke-linecap:round}
+.cr-compact .cr-ar-out{stroke-width:2.5}
+.cr-hub-ar{fill:var(--brass);stroke:var(--cr-ar-edge);stroke-width:1}
+.cr-k-forecast .cr-ar-fill,.cr-k-forecast .cr-ar-shade{fill-opacity:.25}
+.cr-k-forecast .cr-ar-out{stroke:var(--wi-red);stroke-width:2;stroke-dasharray:14 6}
+.cr-k-forecast .cr-ar-vane{opacity:.25}
+.cr-key-ar{white-space:nowrap;margin:8px 0 2px}
+.cr-key-ar > span:first-of-type{margin-right:0}
+.cr-sw-ar{width:16px;height:6px;margin-right:7px}
+.cr-sw-ar path{fill:var(--wi-red);stroke:var(--ink);stroke-width:.75;stroke-linejoin:round}
+html[data-theme="dark"] .cr-sw-ar path,html.dark .cr-sw-ar path{stroke:#F6F1E7}
 """
 
 
@@ -563,6 +538,8 @@ def apply(data: bytes, variant: str, pointer: str = "") -> bytes:
     tag = "Compass rose concept %s (Ed t667u%s)" % (
         "A, Classic Rose" if variant == "a" else "B, Mariner's Card",
         "" if variant == "a" else ", refined t671u")
+    if pointer:
+        tag += " · red arrow pointer %s (Ed t685u)" % ("V1 Classic" if pointer == "arrow1" else "V2 Fletched")
     if "Compass rose concept" not in text:
         text = re.sub(r'(<p class="hp1-flag[^"]*">)', lambda m: m.group(1) + "<b>%s</b> · " % html.escape(tag), text, count=1)
     return text.encode("utf-8")
