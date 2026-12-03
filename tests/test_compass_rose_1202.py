@@ -923,5 +923,146 @@ class ArrowPointerIsolation(unittest.TestCase):
         self.assertIn(b'data-pointer="arrow1"', arrow1)
 
 
+
+# ---------------------------------------------------------------------------------------------------------------
+# Ed t690u (3 Dec 2026): V1 Classic as the standard wind instrument across five private-preview surfaces.
+# New tests only. Public routes stay byte-identical; the diamond stays reachable as ?pointer=needle.
+
+def _lum(h):
+    h = h.lstrip("#")
+    c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    c = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+
+
+def _contrast(a, b):
+    la, lb = _lum(a), _lum(b)
+    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+
+
+class V1InstrumentSelector(unittest.TestCase):
+    def test_instrument_v1_resolves_to_compass_b_arrow1(self):
+        self.assertEqual(C.resolve({"instrument": ["v1"]}), ("b", "arrow1"))
+        self.assertEqual(C.resolve({"instrument": ["V1"]}), ("b", "arrow1"))
+        self.assertTrue(C.wants({"instrument": ["v1"]}))
+
+    def test_needle_fallback_keeps_the_diamond(self):
+        self.assertEqual(C.resolve({"instrument": ["v1"], "pointer": ["needle"]}), ("b", ""))
+
+    def test_existing_selectors_unchanged(self):
+        self.assertEqual(C.resolve({}), ("", ""))
+        self.assertEqual(C.resolve({"compass": ["b"]}), ("b", ""))
+        self.assertEqual(C.resolve({"instrument": ["v2"]}), C.resolve({}))
+        self.assertFalse(C.wants({}))
+
+    def test_v1_hero_and_harbor_use_the_adopted_arrow(self):
+        _, page = _page(OBS, harbor=HARBOR, variant="b")
+        self.assertNotIn("data-pointer=", page)  # no pointer -> diamond, as in production
+        html = "<html><head></head><body>%s</body></html>" % H.render_wind_instrument(OBS, harbor=HARBOR, title="Wind now")
+        v1 = C.apply(html.encode(), *C.resolve({"instrument": ["v1"]})).decode()
+        self.assertIn('data-pointer="arrow1"', v1)
+        self.assertIn("Arrow shows where the wind is blowing", v1)
+        self.assertIn("Arrow points where the wind is blowing", v1)
+
+
+class V1ClientOverlay(unittest.TestCase):
+    PAGE = b"<html><head></head><body><main>x</main></body></html>"
+
+    def test_injection_is_idempotent_and_kind_checked(self):
+        once = C.client_v1(self.PAGE, "dash")
+        self.assertIn(b'id="cr-v1-css"', once)
+        self.assertIn(b'id="cr-v1-js"', once)
+        self.assertEqual(C.client_v1(once, "dash"), once)
+        self.assertEqual(C.client_v1(self.PAGE, "other"), self.PAGE)
+        self.assertEqual(C.client_v1(b"<p>no body</p>", "wind"), b"<p>no body</p>")
+
+    def test_dashboard_flips_needle_and_states_downwind(self):
+        js = C._client_js("dash")
+        self.assertIn("rotate(180", js)  # outer FROM rotation + 180 = arrowhead downwind
+        self.assertIn("blowing toward", js)
+        self.assertIn("Arrow points where the wind is blowing", js)
+        self.assertIn("Arrow shows where the wind is blowing", js)
+        self.assertIn(".mini-compass > g", js)  # direct child only; nested match looped the observer
+
+    def test_wind_viewer_does_not_double_flip(self):
+        js = C._client_js("wind")
+        self.assertIn("arrow(PC,%.4f,32,false," % C.WV_SCALE, js)  # no flip: wind-viewer.js already rotates by (dirDeg + 180)
+        self.assertNotRegex(js, r"arrow\([^)]*,\s*true,")
+        self.assertIn("FORECAST", js)
+        self.assertIn("v1-fc", js)
+
+    def test_overlay_never_unhides_calm_or_unavailable(self):
+        for kind in ("dash", "wind"):
+            js = C._client_js(kind)
+            self.assertNotIn("is-hidden", js, kind)
+            self.assertNotIn(".hidden=", js.replace(" ", ""), kind)
+            self.assertNotIn("removeAttribute(\"hidden\")", js, kind)
+            self.assertNotIn("calm", js.lower(), kind)
+
+    def test_forecast_outline_is_dashed(self):
+        css = C._V1_CLIENT_CSS
+        self.assertRegex(css, r"\.v1-fc[^{]*\{[^}]*stroke-dasharray")
+
+    def test_v1_colours_and_contrast_both_themes(self):
+        self.assertEqual(C.V1_COLOURS["light"], {"fill": "#A3202B", "edge": "#0B2A3D"})
+        self.assertEqual(C.V1_COLOURS["dark"], {"fill": "#E5524A", "edge": "#F6F1E7"})
+        self.assertEqual(C.V1_COLOURS["hub"], "#C4A36A")
+        for face in ("#FFFFFF", "#F1EADC"):
+            self.assertGreaterEqual(_contrast(C.V1_COLOURS["light"]["edge"], face), 4.5, face)
+        for face in ("#143A52", "#0A2232", "#255A84", "#1A4466"):
+            self.assertGreaterEqual(_contrast(C.V1_COLOURS["dark"]["edge"], face), 4.5, face)
+        self.assertIn("#DCE6EC", C._V1_CLIENT_CSS)  # dark legend text
+        self.assertGreaterEqual(_contrast("#DCE6EC", "#143A52"), 4.5)
+
+    def test_dashboard_arrow_clears_the_numeral_ring(self):
+        nums = [float(v) for v in re.findall(r"-?\d+(?:\.\d+)?", C.V1_PATH)]
+        pts = list(zip(nums[0::2], nums[1::2]))
+        r = max(math.hypot(x, y) for x, y in pts) * C.DASH_SCALE
+        self.assertLess(r, 100.0)  # dashboard numerals at r106, cardinals at r104 (viewBox 300)
+
+
+class V1PreviewIsolation(ArrowPointerIsolation):
+    DASH = "/preview/helm-phase1/dashboard?region=crystal-coast&instrument=v1"
+    WIND = "/preview/helm-phase1/wind?instrument=v1"
+
+    def test_new_preview_paths_404_without_cookie(self):
+        for path in (self.DASH, self.WIND, "/preview/helm-phase1/dashboard", "/preview/helm-phase1/wind",
+                     "/preview/helm-phase1?region=crystal-coast&instrument=v1"):
+            self.assertEqual(self._get(path)[0], 404, path)
+
+    def test_preview_dashboard_and_wind_carry_overlay_with_cookie(self):
+        ck = self._cookie()
+        for path in (self.DASH, self.WIND):
+            st, body = self._get(path, ck)
+            self.assertEqual(st, 200, path)
+            self.assertIn(b'id="cr-v1-js"', body, path)
+            self.assertNotIn(b'content="index, follow"', body, path)
+
+    def test_preview_needle_fallback_and_plain_copy_have_no_overlay(self):
+        ck = self._cookie()
+        for path in (self.DASH + "&pointer=needle", self.WIND + "&pointer=needle", "/preview/helm-phase1/wind"):
+            st, body = self._get(path, ck)
+            self.assertEqual(st, 200, path)
+            self.assertNotIn(b"cr-v1-", body, path)
+
+    def test_unknown_region_is_404(self):
+        self.assertEqual(self._get("/preview/helm-phase1/dashboard?region=nowhere-xyz&instrument=v1", self._cookie())[0], 404)
+
+    def test_public_dashboard_and_wind_ignore_instrument(self):
+        ck = self._cookie()
+        for path in ("/dashboard?instrument=v1", "/wind?instrument=v1", "/?region=crystal-coast&instrument=v1",
+                     "/dashboard.js", "/wind/viewer.js"):
+            for cookie in (None, ck):
+                st, body = self._get(path, cookie)
+                self.assertIn(st, (200, 302, 301, 404), path)
+                self.assertNotIn(b"cr-v1-", body, path)
+                self.assertNotIn(b'data-pointer="arrow1"', body, path)
+
+    def test_public_wind_bytes_identical_with_and_without_instrument(self):
+        ck = self._cookie()
+        self.assertEqual(self._get("/wind?instrument=v1")[1], self._get("/wind")[1])
+        self.assertEqual(self._get("/wind?instrument=v1", ck)[1], self._get("/wind", ck)[1])
+
+
 if __name__ == "__main__":
     unittest.main()
