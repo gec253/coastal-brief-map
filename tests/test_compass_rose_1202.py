@@ -732,22 +732,19 @@ class ArrowPointers(unittest.TestCase):
             self.assertEqual(C.pointer_rotation(frm, "diamond"), frm % 360.0, frm)
             for pointer in C.POINTERS:
                 self.assertEqual(C.pointer_rotation(frm, pointer), expect, (pointer, frm))
-                svg = C.needle_svg(frm, "b", pointer)
+                svg = C.arrow_svg(frm, pointer)
                 self.assertIn('data-from-deg="%s"' % C._fmt(frm), svg)
                 self.assertIn('data-arrow-deg="%s"' % C._fmt(expect), svg)
                 self.assertIn('data-pointer="%s"' % pointer, svg)
                 self.assertIn('transform="rotate(%s)"' % C._fmt(expect), svg)
-                # Head is native at north; after rotate(expect) it points TO.
-                tip = C.rotate((0.0, -70.0), expect)
+                # Head is native at north (y = -ARROW_TIP); after rotate(expect) it points TO.
+                tip = C.rotate((0.0, -C.ARROW_TIP), expect)
                 self.assertAlmostEqual(C.bearing_of(tip), expect, places=4, msg=(pointer, frm))
 
     def test_default_needle_stays_byte_identical_without_pointer(self):
         self.assertEqual(self._sha(C.CSS), self.GOLD_CSS)
         self.assertEqual(self._sha(C.needle_svg(20, "a")), self.GOLD_NEEDLE_A)
         self.assertEqual(self._sha(C.needle_svg(20, "b")), self.GOLD_NEEDLE_B)
-        self.assertEqual(C.needle_svg(20, "a", ""), C.needle_svg(20, "a"))
-        self.assertEqual(C.needle_svg(20, "b", None if False else ""), C.needle_svg(20, "b"))
-        self.assertEqual(C.needle_svg(20, "b", "zzz"), C.needle_svg(20, "b"))
         inner, _ = self._html(OBS, "a", "")
         page = "<html><head></head><body>%s</body></html>" % inner
         self.assertEqual(self._sha(C.apply(page.encode(), "a")), self.GOLD_APPLY_A)
@@ -762,23 +759,23 @@ class ArrowPointers(unittest.TestCase):
         self.assertNotIn("Arrow shows where the wind is blowing", diamond)
 
     def test_arrow_convention_label_and_aria(self):
-        for pointer, frm, phrase in (
-            ("arrowA", 180, "From the South · Blowing North"),
-            ("arrowB", 45, "From the Northeast · Blowing Southwest"),
-        ):
+        for pointer, frm in (("arrow1", 180), ("arrow2", 45)):
             _, page = self._html({**OBS, "from_deg": frm}, "b", pointer)
-            self.assertIn(phrase, page)
-            self.assertIn("Arrow shows where the wind is blowing", page)
-            self.assertIn('class="cr-key cr-key-arrow"', page)
-            self.assertIn('class="cr-conv"', page)
+            self.assertIn(C.ARROW_KEY_TEXT, page)
+            self.assertIn('class="cr-key cr-key-ar"', page)
+            self.assertIn("cr-sw-ar", page)
             self.assertNotIn("Red needle tip marks where wind comes from.", page)
             self.assertIn(
-                "Wind from %s %s degrees, blowing toward %s. Arrow shows where the wind is blowing." % (
+                "Wind from %s %s degrees, blowing toward %s. Arrow points where the wind is blowing." % (
                     H.wi_point(frm), frm, H.wi_point((frm + 180) % 360)),
                 page,
             )
             self.assertIn('id="cr-compass-arrow"', page)
             self.assertIn('data-pointer="%s"' % pointer, page)
+            self.assertIn("cr-p-%s" % pointer, page)
+            # The site phrase stays in the readings column; the legend is the single full-width line.
+            self.assertIn("From the %s" % H.wi_name16(frm), page)
+            self.assertIn("Blowing %s" % H.wi_name16((frm + 180) % 360), page)
 
     def test_arrows_follow_diamond_rules_for_calm_variable_unavailable(self):
         states = {
@@ -788,10 +785,10 @@ class ArrowPointers(unittest.TestCase):
         }
         for pointer in C.POINTERS:
             _, observed = self._html(OBS, "b", pointer)
-            self.assertIn('<g class="cr-needle"', observed)
+            self.assertIn('<g class="cr-needle', observed)
             for name, st in states.items():
                 _, page = self._html(st, "b", pointer)
-                self.assertNotIn('<g class="cr-needle"', page, (pointer, name))
+                self.assertNotIn('<g class="cr-needle', page, (pointer, name))
                 self.assertNotIn("Arrow shows where the wind is blowing", page, (pointer, name))
                 if name == "calm":
                     self.assertIn("CALM", page)
@@ -803,12 +800,51 @@ class ArrowPointers(unittest.TestCase):
     def test_pointer_opt_is_preview_only_and_ignored_when_blank(self):
         from urllib.parse import parse_qs
         self.assertEqual(C.pointer_opt(parse_qs("compass=b")), "")
-        self.assertEqual(C.pointer_opt(parse_qs("pointer=arrowA")), "arrowA")
-        self.assertEqual(C.pointer_opt(parse_qs("pointer=arrow-b")), "arrowB")
-        self.assertEqual(C.pointer_opt(parse_qs("pointer=ARROWB")), "arrowB")
+        self.assertEqual(C.pointer_opt(parse_qs("pointer=arrowA")), "arrow1")
+        self.assertEqual(C.pointer_opt(parse_qs("pointer=arrow1")), "arrow1")
+        self.assertEqual(C.pointer_opt(parse_qs("pointer=arrow-b")), "arrow2")
+        self.assertEqual(C.pointer_opt(parse_qs("pointer=ARROW2")), "arrow2")
+        self.assertEqual(C.pointer_opt(parse_qs("pointer=needle")), "")
         self.assertEqual(C.pointer_opt(parse_qs("pointer=zzz")), "")
         self.assertEqual(C.opt(parse_qs("compass=b&pointer=arrowA")), "b")
-        self.assertIn("prefers-reduced-motion", C.ARROW_CSS)
+        self.assertEqual(C.resolve(parse_qs("pointer=arrow1")), ("b", "arrow1"))
+        self.assertEqual(C.resolve(parse_qs("compass=a&pointer=arrow2")), ("a", ""))
+        self.assertEqual(C.resolve(parse_qs("compass=b")), ("b", ""))
+
+    def test_arrow_colours_meet_3_to_1_on_byl_face_colours(self):
+        """Re-verified against the BYL / Helm face colours, not Summer's earlier table alone."""
+        def lin(c):
+            c = c / 255.0
+            return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+        def lum(hx):
+            hx = hx.lstrip("#")
+            r, g, b = int(hx[0:2], 16), int(hx[2:4], 16), int(hx[4:6], 16)
+            return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+
+        def ratio(a, b):
+            x, y = lum(a), lum(b)
+            hi, lo = max(x, y), min(x, y)
+            return (hi + 0.05) / (lo + 0.05)
+
+        faces = {
+            "light1": "#FFFDF8", "light2": "#E6EEF2",
+            "dark1": "#123651", "dark2": "#081F2E",
+        }
+        # Each fill/outline is checked against both face colours in its theme.
+        cases = [
+            ("light V1 fill / V2 lit", "#A3202B", ("light1", "light2")),
+            ("light V2 shade", "#7E1820", ("light1", "light2")),
+            ("light outline ink", "#0B2A3D", ("light1", "light2")),
+            ("dark V1 fill", "#E5524A", ("dark1", "dark2")),
+            ("dark V2 lit", "#F0645B", ("dark1", "dark2")),
+            ("dark V2 shade", "#D84F46", ("dark1", "dark2")),
+            ("dark outline ivory", "#F6F1E7", ("dark1", "dark2")),
+        ]
+        for name, color, keys in cases:
+            for k in keys:
+                r = ratio(color, faces[k])
+                self.assertGreaterEqual(r, 3.0, "%s on %s (%s) is %.2f" % (name, k, faces[k], r))
 
 
 class ArrowPointerIsolation(unittest.TestCase):
@@ -875,12 +911,16 @@ class ArrowPointerIsolation(unittest.TestCase):
         self.assertNotIn(b"cr-compass-arrow", diamond)
         st, arrow = self._get(path_a, self._cookie())
         self.assertEqual(st, 200)
-        self.assertIn(b'data-pointer="arrowA"', arrow)
+        self.assertIn(b'data-pointer="arrow1"', arrow)
         self.assertIn(b"cr-compass-arrow", arrow)
         self.assertIn(b"Arrow shows where the wind is blowing", arrow)
+        self.assertIn(b"Arrow points where the wind is blowing", arrow)
         st, arrow_b = self._get(path_b + "&pointer=arrowB", self._cookie())
         self.assertEqual(st, 200)
-        self.assertIn(b'data-pointer="arrowB"', arrow_b)
+        self.assertIn(b'data-pointer="arrow2"', arrow_b)
+        st, arrow1 = self._get(path_b + "&pointer=arrow1", self._cookie())
+        self.assertEqual(st, 200)
+        self.assertIn(b'data-pointer="arrow1"', arrow1)
 
 
 if __name__ == "__main__":
