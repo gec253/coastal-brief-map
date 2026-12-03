@@ -623,8 +623,8 @@ def select_preview_wind(site_id, primary, now, f=FETCH):
         src = "%s %s · %s, %.1f mi %s" % (sec["source"], sec["id"], sec["name"], cfg["distance_mi"], cfg["direction"])
         note = (
             "Measured at %s, %.1f mi %s of this ramp, at the east end of Bogue Sound. "
-            "Observed %s. %s (%s) last observed %s."
-            % (cfg["secondary_name"], cfg["distance_mi"], cfg["direction"], _fmt(st),
+            "%s (%s) last observed %s."
+            % (cfg["secondary_name"], cfg["distance_mi"], cfg["direction"],
                cfg["primary_name"], cfg["primary_id"], last_p)
         )
         q, note = _attach_wind_quality(sec, svals, st, note)
