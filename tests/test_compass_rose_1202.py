@@ -514,6 +514,77 @@ class Isolation(unittest.TestCase):
         return body
 
     def test_public_home_and_byl_stay_byte_identical_with_compass_query(self):
+        # Ed t699u: freeze the inputs of the two compared renders instead of normalising their
+        # output. (1) One fixed clock, shared by every application module that reads
+        # datetime.now(), so "8:49 AM ET" vs "8:50 AM ET" and the tide plot geometry (anchored to
+        # now) cannot differ between the two renders. (2) Every upstream HTTP fetch is recorded on
+        # first use and replayed afterwards, errors included, so both renders get identical
+        # readings, tides, alerts and photo lists. Nothing below touches the comparison or any
+        # assertion, and no application code changes. Patches reach the renders because the server
+        # runs in-process on a thread (see setUpClass).
+        import contextlib
+        import email.message
+        import io
+        import threading as _th
+        import urllib.error
+        import urllib.request
+        from unittest import mock
+        from tests._clock import _frozen
+
+        stack = contextlib.ExitStack()
+        self.addCleanup(stack.close)
+        fixed_now = datetime.now().astimezone()   # read once, before any patch, then held fixed
+        for mod_name in ("alert_status", "brief", "brief_format", "brief_preview", "byl_data",
+                         "conditions", "feedback", "freshwater", "helm_phase1", "homepage_boot",
+                         "photo_rotation", "photos", "preview_copy", "river_alerts", "river_gate",
+                         "server", "signature_helm", "sprint_home", "whats_biting", "wind_stations"):
+            stack.enter_context(mock.patch(mod_name + ".datetime", _frozen(fixed_now)))
+
+        real_urlopen = urllib.request.urlopen
+        recorded, lock = {}, _th.Lock()
+
+        class _Replay(io.BytesIO):
+            def __init__(self, url, status, headers, body):
+                super().__init__(body)
+                self.url, self.status, self.code, self.headers = url, status, status, headers
+
+            def getcode(self):
+                return self.status
+
+            def geturl(self):
+                return self.url
+
+            def info(self):
+                return self.headers
+
+        def replaying_urlopen(req, data=None, timeout=None, *a, **kw):
+            key = (getattr(req, "full_url", req), getattr(req, "data", None) or data,
+                   req.get_method() if hasattr(req, "get_method") else "GET")
+            with lock:
+                hit = recorded.get(key)
+            if hit is None:
+                try:
+                    with real_urlopen(req, data, timeout, *a, **kw) as r:
+                        hdrs = email.message.Message()
+                        for k, v in r.headers.items():
+                            hdrs[k] = v
+                        hit = ("ok", getattr(r, "status", 200), hdrs, r.read())
+                except urllib.error.HTTPError as e:
+                    hit = ("http", e.code, e.reason, e.headers, e.read() or b"")
+                except BaseException as e:   # timeouts, DNS, resets: replay the same failure
+                    hit = ("err", e)
+                with lock:
+                    hit = recorded.setdefault(key, hit)
+            if hit[0] == "ok":
+                return _Replay(key[0], hit[1], hit[2], hit[3])
+            if hit[0] == "http":
+                raise urllib.error.HTTPError(key[0], hit[1], hit[2], hit[3], io.BytesIO(hit[4]))
+            raise hit[1]
+
+        for target in ("urllib.request.urlopen", "server.urlopen", "wind_stations.urlopen",
+                       "photos.urlopen", "catch_wall_public.urlopen", "windgrid.urlopen"):
+            stack.enter_context(mock.patch(target, replaying_urlopen))
+
         saved = os.environ.get("PUBLIC_BYL")
         os.environ["PUBLIC_BYL"] = "1"
         try:
