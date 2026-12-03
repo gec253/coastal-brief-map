@@ -178,10 +178,42 @@ class WindReferenceSourceText(unittest.TestCase):
 
 
 class Isolation(unittest.TestCase):
+    def test_only_expected_application_files_differ_from_e5b4798(self):
+        """Whole-repo isolation against e5b4798 (restored, Ed t693u): tracked diffs and
+        untracked files must all be in the named set below. Nothing else may change."""
+        proc = subprocess.run(
+            ["git", "diff", "--name-only", BASE, "--", "."],
+            cwd=ROOT, capture_output=True, text=True, check=True,
+        )
+        untracked = subprocess.run(
+            ["git", "ls-files", "--others", "--exclude-standard"],
+            cwd=ROOT, capture_output=True, text=True, check=True,
+        )
+        changed = {x for x in proc.stdout.split() + untracked.stdout.split() if x != "data/ads.json"}
+        allowed = {
+            "byl_data.py",
+            "preview/before-you-launch/byl.css",
+            "tests/test_cosmetics_1203.py",
+            "docs/COSMETICS_1203.md",
+            "docs/BEFORE_YOU_LAUNCH.md",
+            # Clock/arrow branch integ/arrow-bylwave1-1203 (Ed t685u-t688u, preview only):
+            "compass_rose.py",                  # arrow pointer module, cookie-gated preview
+            "server.py",                        # three hunks, all inside cookie-gated preview routes
+            "tests/test_compass_rose_1202.py",  # clock fix and arrow tests
+            "docs/COMPASS_ROSE_1202.md",        # arrow/clock docs
+            # River coverage docs (Ed t689u):
+            "docs/RIVER_ALERTS_PREVIEW.md",
+            # Intermittent-test notes, in the already-allowlisted file (Ed t689u):
+            "docs/TESTING.md",
+            # Guard amendment approved by name (Ed t689u): cosmetics names only.
+            "tests/test_nav_v2.py",
+        }
+        self.assertTrue(changed <= allowed, changed - allowed)
+        self.assertIn("byl_data.py", changed)
+        self.assertIn("preview/before-you-launch/byl.css", changed)
+
     def test_only_expected_byl_files_differ_from_e5b4798(self):
-        """The cosmetics touch only byl_data.py and byl.css among the Before You Launch files.
-        (Scoped to BYL files so the check still holds when other units, such as the arrow
-        pointers in compass_rose.py and server.py, are integrated on top.)"""
+        """Within the Before You Launch files, exactly byl_data.py and byl.css differ."""
         proc = subprocess.run(
             ["git", "diff", "--name-only", BASE, "--", "."],
             cwd=ROOT, capture_output=True, text=True, check=True,
