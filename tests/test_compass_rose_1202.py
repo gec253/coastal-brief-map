@@ -705,5 +705,183 @@ class HubCompassLinksT675u(Isolation):
                 self.assertNotIn(b"cr-compass", body)
 
 
+class ArrowPointers(unittest.TestCase):
+    """Ed t685u: two preview-only arrow pointers. Existing diamond tests above are unchanged."""
+
+    GOLD_CSS = "93f3208dfab1ea1bed4966472a8dfc85f730e19ac80dc0fb56d9269035b9322e"
+    GOLD_NEEDLE_A = "a8c33764dad4fbb5cfc48edd010389143dc59bf9c0e11f1ad84dc5552a1e9b41"
+    GOLD_NEEDLE_B = "1d98e51f8feb305cb07cbdc4dcf4447dedf45d6650c82e82fe9715f281e408ee"
+    GOLD_APPLY_A = "7e3a0dbf100e52888f44e922d728d15fef0ef2a0a634211941f6615f130212fd"
+    GOLD_APPLY_B = "b2c7f21757bfe6c30581a7229527b3e804c8bba510688d311dab78721a925117"
+
+    def _html(self, state, variant="b", pointer=""):
+        inner = H.render_wind_instrument(state, title="Wind now")
+        page = "<html><head></head><body>%s</body></html>" % inner
+        return inner, C.apply(page.encode(), variant, pointer).decode()
+
+    def _sha(self, data):
+        import hashlib
+        return hashlib.sha256(data if isinstance(data, bytes) else data.encode()).hexdigest()
+
+    def test_pointer_rotation_for_cardinal_and_wrap_bearings(self):
+        cases = (0, 45, 90, 180, 270, 359)
+        for frm in cases:
+            expect = (frm + 180.0) % 360.0
+            self.assertEqual(C.blowing_toward(frm), expect, frm)
+            self.assertEqual(C.pointer_rotation(frm, ""), frm % 360.0, frm)
+            self.assertEqual(C.pointer_rotation(frm, "diamond"), frm % 360.0, frm)
+            for pointer in C.POINTERS:
+                self.assertEqual(C.pointer_rotation(frm, pointer), expect, (pointer, frm))
+                svg = C.needle_svg(frm, "b", pointer)
+                self.assertIn('data-from-deg="%s"' % C._fmt(frm), svg)
+                self.assertIn('data-arrow-deg="%s"' % C._fmt(expect), svg)
+                self.assertIn('data-pointer="%s"' % pointer, svg)
+                self.assertIn('transform="rotate(%s)"' % C._fmt(expect), svg)
+                # Head is native at north; after rotate(expect) it points TO.
+                tip = C.rotate((0.0, -70.0), expect)
+                self.assertAlmostEqual(C.bearing_of(tip), expect, places=4, msg=(pointer, frm))
+
+    def test_default_needle_stays_byte_identical_without_pointer(self):
+        self.assertEqual(self._sha(C.CSS), self.GOLD_CSS)
+        self.assertEqual(self._sha(C.needle_svg(20, "a")), self.GOLD_NEEDLE_A)
+        self.assertEqual(self._sha(C.needle_svg(20, "b")), self.GOLD_NEEDLE_B)
+        self.assertEqual(C.needle_svg(20, "a", ""), C.needle_svg(20, "a"))
+        self.assertEqual(C.needle_svg(20, "b", None if False else ""), C.needle_svg(20, "b"))
+        self.assertEqual(C.needle_svg(20, "b", "zzz"), C.needle_svg(20, "b"))
+        inner, _ = self._html(OBS, "a", "")
+        page = "<html><head></head><body>%s</body></html>" % inner
+        self.assertEqual(self._sha(C.apply(page.encode(), "a")), self.GOLD_APPLY_A)
+        self.assertEqual(self._sha(C.apply(page.encode(), "b")), self.GOLD_APPLY_B)
+        self.assertEqual(C.apply(page.encode(), "b", ""), C.apply(page.encode(), "b"))
+        self.assertEqual(C.apply(page.encode(), "b", "nope"), C.apply(page.encode(), "b"))
+        # Invalid or absent pointer leaves the accepted diamond markup.
+        _, diamond = self._html(OBS, "b", "")
+        self.assertNotIn("data-pointer=", diamond)
+        self.assertNotIn("cr-compass-arrow", diamond)
+        self.assertIn("Red needle tip marks where wind comes from.", diamond)
+        self.assertNotIn("Arrow shows where the wind is blowing", diamond)
+
+    def test_arrow_convention_label_and_aria(self):
+        for pointer, frm, phrase in (
+            ("arrowA", 180, "From the South · Blowing North"),
+            ("arrowB", 45, "From the Northeast · Blowing Southwest"),
+        ):
+            _, page = self._html({**OBS, "from_deg": frm}, "b", pointer)
+            self.assertIn(phrase, page)
+            self.assertIn("Arrow shows where the wind is blowing", page)
+            self.assertIn('class="cr-key cr-key-arrow"', page)
+            self.assertIn('class="cr-conv"', page)
+            self.assertNotIn("Red needle tip marks where wind comes from.", page)
+            self.assertIn(
+                "Wind from %s %s degrees, blowing toward %s. Arrow shows where the wind is blowing." % (
+                    H.wi_point(frm), frm, H.wi_point((frm + 180) % 360)),
+                page,
+            )
+            self.assertIn('id="cr-compass-arrow"', page)
+            self.assertIn('data-pointer="%s"' % pointer, page)
+
+    def test_arrows_follow_diamond_rules_for_calm_variable_unavailable(self):
+        states = {
+            "calm": {**OBS, "calm": True, "speed_kt": 0, "from_deg": 0},
+            "variable": {**OBS, "variable": True, "from_deg": None, "speed_kt": 4},
+            "unavailable": {"kind": "unavailable", "station_name": "Fixture"},
+        }
+        for pointer in C.POINTERS:
+            _, observed = self._html(OBS, "b", pointer)
+            self.assertIn('<g class="cr-needle"', observed)
+            for name, st in states.items():
+                _, page = self._html(st, "b", pointer)
+                self.assertNotIn('<g class="cr-needle"', page, (pointer, name))
+                self.assertNotIn("Arrow shows where the wind is blowing", page, (pointer, name))
+                if name == "calm":
+                    self.assertIn("CALM", page)
+                if name == "variable":
+                    self.assertIn("4", page)  # speed kept
+                if name == "unavailable":
+                    self.assertIn("cr-k-unavailable", page)
+
+    def test_pointer_opt_is_preview_only_and_ignored_when_blank(self):
+        from urllib.parse import parse_qs
+        self.assertEqual(C.pointer_opt(parse_qs("compass=b")), "")
+        self.assertEqual(C.pointer_opt(parse_qs("pointer=arrowA")), "arrowA")
+        self.assertEqual(C.pointer_opt(parse_qs("pointer=arrow-b")), "arrowB")
+        self.assertEqual(C.pointer_opt(parse_qs("pointer=ARROWB")), "arrowB")
+        self.assertEqual(C.pointer_opt(parse_qs("pointer=zzz")), "")
+        self.assertEqual(C.opt(parse_qs("compass=b&pointer=arrowA")), "b")
+        self.assertIn("prefers-reduced-motion", C.ARROW_CSS)
+
+
+class ArrowPointerIsolation(unittest.TestCase):
+    """HTTP isolation for the pointer selector. Public routes stay unchanged."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.httpd = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+        threading.Thread(target=cls.httpd.serve_forever, daemon=True).start()
+        cls.port = cls.httpd.server_address[1]
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.httpd.shutdown()
+        cls.httpd.server_close()
+
+    def _get(self, path, cookie=None):
+        saved = os.environ.get("PREVIEW_KEY")
+        os.environ["PREVIEW_KEY"] = KEY
+        try:
+            conn = HTTPConnection("127.0.0.1", self.port, timeout=90)
+            headers = {"Cookie": cookie} if cookie else {}
+            conn.request("GET", path, headers=headers)
+            r = conn.getresponse()
+            body = r.read()
+            conn.close()
+            return r.status, body
+        finally:
+            if saved is None:
+                os.environ.pop("PREVIEW_KEY", None)
+            else:
+                os.environ["PREVIEW_KEY"] = saved
+
+    def _cookie(self):
+        return "%s=%s" % (server.PREVIEW_COOKIE, server._preview_cookie_value(KEY))
+
+    def test_public_routes_ignore_pointer_and_compass_queries(self):
+        ck = self._cookie()
+        for path in (
+            "/?region=crystal-coast&compass=b&pointer=arrowA",
+            "/wind?pointer=arrowA",
+            "/wind?compass=b&pointer=arrowB",
+        ):
+            st, body = self._get(path)
+            self.assertEqual(st, 200, path)
+            self.assertNotIn(b"data-pointer=", body, path)
+            self.assertNotIn(b"cr-compass-arrow", body, path)
+            self.assertNotIn(b"Arrow shows where the wind is blowing", body, path)
+            self.assertNotIn(b'class="cr-needle"', body, path)
+            # Cookie must not unlock public routes into the preview rewrite.
+            st2, body2 = self._get(path, ck)
+            self.assertEqual(st2, 200, path)
+            self.assertNotIn(b"data-pointer=", body2, path)
+            self.assertNotIn(b"cr-compass-arrow", body2, path)
+
+    def test_preview_pointer_requires_cookie_and_leaves_default_diamond(self):
+        path_b = "/preview/helm-phase1?region=crystal-coast&compass=b"
+        path_a = path_b + "&pointer=arrowA"
+        self.assertEqual(self._get(path_a)[0], 404)
+        st, diamond = self._get(path_b, self._cookie())
+        self.assertEqual(st, 200)
+        self.assertIn(b'class="cr-needle"', diamond)
+        self.assertNotIn(b"data-pointer=", diamond)
+        self.assertNotIn(b"cr-compass-arrow", diamond)
+        st, arrow = self._get(path_a, self._cookie())
+        self.assertEqual(st, 200)
+        self.assertIn(b'data-pointer="arrowA"', arrow)
+        self.assertIn(b"cr-compass-arrow", arrow)
+        self.assertIn(b"Arrow shows where the wind is blowing", arrow)
+        st, arrow_b = self._get(path_b + "&pointer=arrowB", self._cookie())
+        self.assertEqual(st, 200)
+        self.assertIn(b'data-pointer="arrowB"', arrow_b)
+
+
 if __name__ == "__main__":
     unittest.main()
