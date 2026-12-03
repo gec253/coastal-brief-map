@@ -65,3 +65,21 @@ Times are formatted from the ISO value, so the weekday is computed, never typed.
 `tests/test_nav_v2.py` `Budget.test_only_preview_files_changed_from_production` lists the files a preview branch may change. New files
 (`river_alerts.py`, `tests/test_river_alerts_preview.py`, `docs/RIVER_ALERTS_PREVIEW.md`) are not on it.
 That guard is not edited here; it needs Ed's named approval to add them before any merge.
+
+## Geographic coverage notes (Ed t692u, 3 Dec 2026)
+
+These notes document existing behavior. They do not change `REGION_SCOPE`, alert queries, tests, or public pages. Step 3 (upstream notice) remains on hold.
+
+### Wilmington and Rices Creek
+
+Wilmington and Carolina/Kure regional pages keep their existing scope: New Hanover County only (`NCC129`), plus Inland New Hanover `NCZ107` and the marine and coastal zones `AMZ250` and `NCZ108`. That scope is intentional and is unchanged. It does not query Brunswick `NCC019` or Inland Brunswick `NCZ109`.
+
+Rices Creek (`baa-rices-creek`, Winnabow) is a published Wilmington-area ramp. The official NWS point `https://api.weather.gov/points/34.1467,-78.0687` is Brunswick County `NCC019` and Inland Brunswick `NCZ109` (office ILM). A Before You Launch preview card does not use the regional page scope. It queries alerts at the ramp's own coordinates and the ramp's listed county zone (`river_alerts.byl_card`). For Rices Creek that county is already Brunswick, so the card checks `NCC019` and names Brunswick County in the Clear wording. A Brunswick product is not shown as in effect on the Wilmington regional page.
+
+### Neuse River region and the Neuse River ramp directory
+
+The preview region `neuse-river` is "Neuse River (Falls Dam to Goldsboro)." Its `REGION_SCOPE` is Wake, Johnston and Wayne only. Greene, Lenoir and Pitt (Contentnea Creek / Hookerton) remain in no region, so a Contentnea warning cannot attach to the Neuse regional page.
+
+The Before You Launch / ramp-directory area labeled "Neuse River" is a broader grouping of 25 published pilot ramps. It includes ramps downstream of Goldsboro whose official counties are Craven, Jones, Lenoir or Pamlico. Those counties are not added to `neuse-river` `REGION_SCOPE`. Each ramp's preview BYL card still checks that ramp's own listed county and coordinates, independently of the regional page. Binding a BYL card to the regional scope would be a regression.
+
+A narrowly scoped Falls Lake Durham County regional-scope correction is documented separately as evidence and is not implemented here.
