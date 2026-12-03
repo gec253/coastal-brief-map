@@ -1649,3 +1649,328 @@ class PublicV1ReleaseCandidateT704u(ArrowPointerIsolation):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# ============================================================================================
+# CBS-107 / Ed t707u + t708u: V1 failure handling and the full region coverage. New tests only.
+# ============================================================================================
+class _V1Base(unittest.TestCase):
+    """Shared harness for the t707u classes: the same server thread, request helper and flag setUp as
+    PublicV1ReleaseCandidateT704u, without re-running that class's tests."""
+    FLAG = "PUBLIC_V1_INSTRUMENT"
+    SWAP = PublicV1ReleaseCandidateT704u.SWAP
+    OFF_VALUES = ("", "0", "false", "garbage")
+    SALT = ("crystal-coast", "hatteras", "wilmington", "nags-head", "emerald-isle", "topsail")
+    FRESH = ("falls-lake", "jordan-lake", "neuse-river")
+    setUpClass = ArrowPointerIsolation.__dict__["setUpClass"]
+    tearDownClass = ArrowPointerIsolation.__dict__["tearDownClass"]
+    _get = ArrowPointerIsolation._get
+    _cookie = ArrowPointerIsolation._cookie
+    setUp = PublicV1ReleaseCandidateT704u.setUp
+    _flag = PublicV1ReleaseCandidateT704u._flag
+    _zone = PublicV1ReleaseCandidateT704u.__dict__["_zone"]
+
+    def _capture(self, path, cookie=None):
+        """One request with stderr captured. Returns (status_body_or_None, exception_or_None, V1_FALLBACK lines, all stderr)."""
+        import contextlib
+        import io
+        buf = io.StringIO()
+        res = exc = None
+        with contextlib.redirect_stderr(buf):
+            try:
+                res = self._get(path, cookie)
+            except Exception as e:   # a dropped connection is how an unhandled server exception shows
+                exc = e
+        text = buf.getvalue()
+        return res, exc, [l for l in text.splitlines() if l.startswith("V1_FALLBACK")], text
+
+
+class V1FallbackLogLimitsT707u(unittest.TestCase):
+    """The logger itself, with an injectable clock (no sleeps): first failure always logged, repeats suppressed
+    inside FALLBACK_LOG_WINDOW_S, a persistent failure logged again after the window with the suppressed count."""
+
+    def setUp(self):
+        from unittest import mock
+        self.t = [1000.0]
+        for patch in (mock.patch.object(C, "_fb_clock", lambda: self.t[0]), mock.patch.dict(C._FB_STATE, clear=True)):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def _log(self, surface, exc=None):
+        import contextlib
+        import io
+        buf = io.StringIO()
+        with contextlib.redirect_stderr(buf):
+            wrote = C.log_fallback(surface, exc or RuntimeError("boom"))
+        return wrote, buf.getvalue()
+
+    def test_window_is_documented_and_five_minutes(self):
+        self.assertEqual(C.FALLBACK_LOG_WINDOW_S, 300.0)
+        self.assertIn("FALLBACK_LOG_WINDOW_S", (ROOT / "docs" / "COMPASS_ROSE_1202.md").read_text())
+
+    def test_first_failure_is_always_logged_in_the_fixed_format(self):
+        wrote, out = self._log("home")
+        self.assertTrue(wrote)
+        self.assertEqual(out, "V1_FALLBACK surface=home err=RuntimeError\n")
+
+    def test_repeats_inside_the_window_are_suppressed_and_counted(self):
+        self.assertTrue(self._log("home")[0])
+        for dt in (0.0, 1.0, 120.0, 299.9):
+            self.t[0] = 1000.0 + dt
+            wrote, out = self._log("home")
+            self.assertEqual((wrote, out), (False, ""), dt)
+        self.assertEqual(C._FB_STATE["home"][1], 4)
+
+    def test_persistent_failure_is_logged_again_after_the_window_with_the_suppressed_count(self):
+        self._log("wind")
+        for _ in range(7):
+            self._log("wind")
+        self.t[0] = 1000.0 + 300.0
+        wrote, out = self._log("wind")
+        self.assertTrue(wrote)
+        self.assertEqual(out, "V1_FALLBACK surface=wind err=RuntimeError suppressed=7\n")
+        wrote, out = self._log("wind")      # a new window has started
+        self.assertEqual((wrote, out), (False, ""))
+        self.t[0] += 300.0
+        self.assertEqual(self._log("wind")[1], "V1_FALLBACK surface=wind err=RuntimeError suppressed=1\n")
+        self.t[0] += 300.0
+        self.assertEqual(self._log("wind")[1], "V1_FALLBACK surface=wind err=RuntimeError\n")   # nothing was held back
+
+    def test_surfaces_are_limited_independently(self):
+        for s in ("home", "freshwater", "dashboard", "wind", "byl"):
+            self.assertTrue(self._log(s)[0], s)
+            self.assertFalse(self._log(s)[0], s)
+
+    def test_line_names_the_surface_and_class_only_never_the_message_or_a_traceback(self):
+        secret = "PREVIEW_KEY=localtest-000000000000000000 /?key=abc Cookie: cb_x=1"
+        wrote, out = self._log("byl", ValueError(secret))
+        self.assertEqual(out, "V1_FALLBACK surface=byl err=ValueError\n")
+        for bad in ("localtest", "abc", "Cookie", "Traceback", "File "):
+            self.assertNotIn(bad, out)
+        self.assertEqual(self._log("home", type("Bad name!<x>", (Exception,), {})("m"))[1],
+                         "V1_FALLBACK surface=home err=Badnamex\n")
+
+    def test_concurrent_failures_write_exactly_one_line(self):
+        import contextlib
+        import io
+        buf = io.StringIO()
+        results = []
+        with contextlib.redirect_stderr(buf):
+            ts = [threading.Thread(target=lambda: results.append(C.log_fallback("home", RuntimeError("x")))) for _ in range(40)]
+            [t.start() for t in ts]
+            [t.join() for t in ts]
+        self.assertEqual(results.count(True), 1)
+        self.assertEqual(buf.getvalue().count("V1_FALLBACK"), 1)
+        self.t[0] += 300.0
+        self.assertEqual(self._log("home")[1], "V1_FALLBACK surface=home err=RuntimeError suppressed=39\n")
+
+    def test_the_logger_never_raises(self):
+        from unittest import mock
+        class Broken:
+            def write(self, _):
+                raise OSError("stderr closed")
+        with mock.patch.object(sys, "stderr", Broken()):
+            self.assertFalse(C.log_fallback("home", RuntimeError("x")))
+
+
+class V1FallbackSurfacesT707u(_V1Base):
+    """A V1-only failure on each public surface: the established (flag-off) bytes are served, status 200, no
+    technical text for the visitor, exactly one concise log line, repeats suppressed, one more line after the
+    window, and V1 is back on the next request once the fault is gone (no restart, no cache flush). A failure
+    in the base render is not V1's: it propagates exactly as it does with the flag off."""
+
+    FAIL_SURFACES = (
+        ("home", "/?region=crystal-coast", "apply", b"cr-p-arrow1"),
+        ("freshwater", "/?region=falls-lake", "apply", b"cr-p-arrow1"),
+        ("dashboard", "/dashboard?region=crystal-coast", "client_v1", b'id="cr-v1-js"'),
+        ("wind", "/wind", "client_v1", b'id="cr-v1-js"'),
+        ("byl", "/before-you-launch/baa-beaufort", "apply", b'id="cr-byl-wi"'),
+        ("byl", "/before-you-launch/baa-beaufort.json", "json", None),
+    )
+
+    def setUp(self):
+        super().setUp()
+        self.t = [5000.0]
+        for patch in (self._mock.patch.object(C, "_fb_clock", lambda: self.t[0]), self._mock.patch.dict(C._FB_STATE, clear=True)):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def _induce(self, how):
+        import types
+        def boom(*a, **k):
+            raise RuntimeError("induced V1 failure SECRET-TOKEN-123")
+        if how == "json":   # compass_rose's own json reference only; the server and the base render keep the real module
+            return self._mock.patch.object(C, "json", types.SimpleNamespace(loads=boom, dumps=json.dumps))
+        return self._mock.patch.object(C, how, boom)
+
+    def test_each_surface_serves_the_established_instrument_logs_once_and_recovers(self):
+        _freeze_clock_and_replay_upstream(self)
+        for surface, path, how, marker in self.FAIL_SURFACES:
+            with self.subTest(surface=surface, path=path):
+                C._FB_STATE.clear()
+                self._flag(None)
+                st, established = self._get(path)
+                self._flag("1")
+                st_on, v1_page = self._get(path)
+                self.assertEqual(st_on, 200)
+                if marker:
+                    self.assertIn(marker, self._zone(v1_page) if marker == b"cr-p-arrow1" else v1_page)
+                    self.assertNotEqual(v1_page, established)
+                # 1. the V1 transform fails: established bytes, 200, one line
+                with self._induce(how):
+                    (res, exc, lines, text) = self._capture(path)
+                    self.assertIsNone(exc)
+                    self.assertEqual(res[0], 200)
+                    self.assertEqual(res[1], established)                      # rest of the page and its functions untouched
+                    self.assertGreater(len(res[1]), 1000)
+                    for bad in (b"Traceback", b"RuntimeError", b"SECRET-TOKEN", b"induced", b"V1_FALLBACK"):
+                        self.assertNotIn(bad, res[1])                          # nothing technical for the visitor
+                    self.assertEqual(lines, ["V1_FALLBACK surface=%s err=RuntimeError" % surface])
+                    for bad in ("SECRET-TOKEN", "induced", "localtest", "Traceback", path):
+                        self.assertNotIn(bad, text)                            # no message, request data or traceback in the logs
+                    # 2. the same fault again: still served, no new line
+                    for _ in range(3):
+                        (res, exc, lines, text) = self._capture(path)
+                        self.assertEqual((res, lines), ((200, established), []))
+                    self.assertEqual(C._FB_STATE[surface][1], 3)
+                    # 3. after the window the persistent fault is logged again with the suppressed count
+                    self.t[0] += C.FALLBACK_LOG_WINDOW_S
+                    (res, exc, lines, text) = self._capture(path)
+                    self.assertEqual(res, (200, established))
+                    self.assertEqual(lines, ["V1_FALLBACK surface=%s err=RuntimeError suppressed=3" % surface])
+                # 4. recovery: the fault is gone, V1 renders again on the very next request, nothing logged
+                (res, exc, lines, text) = self._capture(path)
+                self.assertEqual(res, (200, v1_page))
+                self.assertEqual(lines, [])
+        self._flag(None)
+
+    def test_a_failure_on_one_surface_does_not_affect_the_others(self):
+        _freeze_clock_and_replay_upstream(self)
+        self._flag("1")
+        _, v1_dash = self._get("/dashboard?region=crystal-coast")
+        with self._induce("apply"):
+            st, home = self._get("/?region=crystal-coast")
+            st_d, dash = self._get("/dashboard?region=crystal-coast")   # dashboard uses client_v1, not apply
+        self.assertIn(b'class="wi-arrow"', self._zone(home))
+        self.assertEqual(dash, v1_dash)
+        self._flag(None)
+
+    def test_flag_off_never_runs_the_v1_code_so_a_v1_fault_cannot_touch_it(self):
+        _freeze_clock_and_replay_upstream(self)
+        self._flag(None)
+        base = {p: self._get(p) for _, p, _, _ in self.FAIL_SURFACES}
+        for how in ("apply", "client_v1", "json"):
+            with self._induce(how):
+                for _, p, _, _ in self.FAIL_SURFACES:
+                    res, exc, lines, _ = self._capture(p)
+                    self.assertEqual((res, lines), (base[p], []), p)
+
+    def _outcome(self, path, flag):
+        self._flag(flag)
+        res, exc, lines, text = self._capture(path)
+        return (None if res is None else res[0]), (None if exc is None else type(exc).__name__), lines, text
+
+    def test_a_base_render_failure_is_not_swallowed_and_behaves_the_same_with_the_flag_on(self):
+        _freeze_clock_and_replay_upstream(self)
+        def boom(*a, **k):
+            raise ValueError("base render failure")
+        cases = (
+            # dashboard: the shared page builder fails -> unhandled, connection dropped, as today
+            ("/dashboard?region=crystal-coast", self._mock.patch.object(server, "_public_home_html", boom), None),
+            # wind: the shared sender fails -> unhandled, as today
+            ("/wind", self._mock.patch.object(server.Handler, "_send_public_view", boom), None),
+            # public BYL: the base resolver fails -> the existing 503 and its own log line
+            ("/before-you-launch/baa-beaufort", self._mock.patch.object(__import__("byl_page"), "resolve_request", boom), "byl public error"),
+            # home: the Helm render fails -> the existing fallback chain and its own log line
+            ("/?region=crystal-coast", self._mock.patch.object(H, "home_page", boom), "helm public home failed"),
+        )
+        for path, patch, own_line in cases:
+            with self.subTest(path=path):
+                import byl_public
+                byl_public.CACHE.clear()
+                with patch:
+                    off = self._outcome(path, None)
+                    byl_public.CACHE.clear()
+                    on = self._outcome(path, "1")
+                self.assertEqual(off[:2], on[:2])                     # same status / same dropped connection
+                self.assertEqual(on[2], [])                           # not logged as a V1 fallback
+                self.assertEqual(off[2], [])
+                if own_line:
+                    self.assertIn(own_line, on[3])                    # the established log line still appears
+                else:
+                    self.assertIn("ValueError", on[3])                # the traceback of the base failure still reaches the log
+        self._flag(None)
+
+
+class PublicV1RegionCoverageT707u(_V1Base):
+    """Permanent flag-off and flag-on coverage for every public region (Ed t707u item 4): the six saltwater
+    homes, the three freshwater homes with the swap, and Cape Fear (public 404, preview only). Frozen clock and
+    replayed upstream data; the comparisons stay byte-for-byte."""
+
+    def test_six_saltwater_regions_flag_off_identical_and_flag_on_v1(self):
+        _freeze_clock_and_replay_upstream(self)
+        for rid in self.SALT:
+            with self.subTest(region=rid):
+                self._flag(None)
+                st, base = self._get("/?region=" + rid)
+                self.assertEqual(st, 200)
+                self.assertIn(b'class="wi-arrow"', self._zone(base))
+                self.assertNotIn(b"cr-dial", base)
+                for v in self.OFF_VALUES:
+                    self._flag(v)
+                    self.assertEqual(self._get("/?region=" + rid), (200, base), (rid, v))
+                self._flag("1")
+                st, v1 = self._get("/?region=" + rid)
+                z = self._zone(v1)
+                self.assertEqual(st, 200)
+                self.assertIn(b"cr-p-arrow1", z)
+                self.assertIn(b"Arrow shows where the wind is blowing", z)
+                self.assertNotIn(b'class="wi-arrow"', z)
+                self.assertIn(b"cr-dial", z)
+                self.assertNotIn(b"&compass=", v1.split(b"function swap", 1)[-1][:300])
+                self._flag(None)
+                self.assertEqual(self._get("/?region=" + rid), (200, base), rid)   # rollback: identical again
+
+    def test_three_freshwater_regions_flag_off_identical_flag_on_v1_and_the_swap_keeps_it(self):
+        _freeze_clock_and_replay_upstream(self)
+        for rid in self.FRESH:
+            with self.subTest(region=rid):
+                self._flag(None)
+                st, base = self._get("/?region=" + rid)
+                self.assertEqual(st, 200)
+                self.assertIn(self.SWAP, base)
+                for v in self.OFF_VALUES:
+                    self._flag(v)
+                    self.assertEqual(self._get("/?region=" + rid), (200, base), (rid, v))
+                self._flag("1")
+                st, first = self._get("/?region=" + rid)
+                self.assertEqual(st, 200)
+                self.assertIn(self.SWAP, first)               # the public swap URL is the plain one
+                for cycle in range(2):
+                    st, again = self._get("/?region=" + rid)  # what FRESH_JS re-fetches
+                    self.assertEqual(st, 200)
+                    self.assertIn(b"cr-p-arrow1", self._zone(again), (rid, cycle))
+                    self.assertNotIn(b'class="wi-arrow"', self._zone(again), (rid, cycle))
+                self._flag(None)
+                self.assertEqual(self._get("/?region=" + rid), (200, base), rid)
+
+    def test_cape_fear_is_404_publicly_flag_on_and_off_and_still_preview_only(self):
+        _freeze_clock_and_replay_upstream(self)
+        ck = self._cookie()
+        for flag in (None, "", "0", "1", "true"):
+            self._flag(flag)
+            for path in ("/?region=cape-fear-river", "/lake?region=cape-fear-river", "/brief?region=cape-fear-river",
+                         "/dashboard?region=cape-fear-river", "/?region=cape-fear-river&instrument=v1",
+                         "/preview/helm-phase1?region=cape-fear-river"):
+                st, _ = self._get(path)
+                self.assertEqual(st, 404, (flag, path))
+            st, page = self._get("/preview/helm-phase1?region=cape-fear-river", ck)   # the cookie still opens the preview
+            self.assertEqual(st, 200, flag)
+            self.assertNotIn(b"cr-p-arrow1", page)            # the flag never reaches private preview pages
+        self._flag(None)
+
+    def test_disabled_regions_stay_404_with_the_flag_on(self):
+        self._flag("1")
+        for rid in ("carolina-kure", "corolla-duck", "atlantic-beach", "cape-lookout", "new-bern"):
+            self.assertEqual(self._get("/?region=" + rid)[0], 404, rid)
+        self._flag(None)
