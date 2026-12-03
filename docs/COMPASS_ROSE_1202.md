@@ -362,3 +362,11 @@ Preview only. No public file changed.
 - **Regional Dashboard.** Same method on the full dial (viewBox 300, tip r88, paint r88.95, conservative text boxes taken from `getBBox`, which include font descent): minimum clearance 1.05 units at the N bearing, then 2.05 at S, 6.78 at W, 9.84 at E and 20+ at every diagonal numeral. 0 bearings collide, so no dashboard change was needed.
 - **Tests (appended to `tests/test_compass_rose_1202.py`, none changed).** `WindViewerArrowClearanceT694u` (clearance at least 0.5 at every bearing; the old r24 scale really did collide; the tip is pinned and the rotation stays unflipped) and `DashboardArrowClearanceT694u` (clearance at least 1.0 at every bearing, generous boxes).
 - **Not verified here.** Real iOS Safari rendering (WebKit is unavailable on this box); the Chrome measurements and screenshots are the evidence.
+
+## Freshwater swap kept the old instrument (CBS-107, Ed t701u / t703u)
+
+Preview only. No public file changed.
+
+- **Finding.** `/preview/helm-phase1?region=falls-lake&instrument=v1` (and jordan-lake, neuse-river, cape-fear-river) sent V1 HTML, but a few seconds later the freshwater fill script (`FRESH_JS` in `signature_helm.py`) re-fetched the page as `?region=<id>` only and swapped `#helm`. The preview query was dropped, so the swapped card was the old Concept B instrument. Saltwater has no swap, so it was unaffected.
+- **Smallest fix.** `compass_rose.apply()` rewrites that one fetch URL in preview HTML to append the resolved, fixed `&compass=<a|b>[&pointer=<arrow1|arrow2>]`. `signature_helm.py` (shared with public) is untouched, and `apply()` only runs when the preview URL asks for compass, pointer or instrument, so public HTML is byte-identical.
+- **Tests (appended to `tests/test_compass_rose_1202.py`, none changed).** `FreshSwapV1T703u`: patched URL for all four lakes; unchanged without `instrument`; public pages carry no patch; the re-fetch URL renders V1 (no `wi-arrow`, no "Blowing to") when the wind zone is present.
