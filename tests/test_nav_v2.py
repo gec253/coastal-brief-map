@@ -364,6 +364,9 @@ class Budget(unittest.TestCase):
             "river_alerts.py",
             "tests/test_river_alerts_preview.py",
             "docs/RIVER_ALERTS_PREVIEW.md",
+            # Ed t689u (Dec 3, 2026): exactly these two cosmetics files, named one by one.
+            "tests/test_cosmetics_1203.py",
+            "docs/COSMETICS_1203.md",
         }
         self.assertLessEqual(changed, authorized, changed - authorized)
 
