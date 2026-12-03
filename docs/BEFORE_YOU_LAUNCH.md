@@ -105,3 +105,10 @@ Authorized 29 Nov 2026. Public on exactly two ramps: Emerald Isle (`baa-emerald-
   - Sentinel ordering.
   - All upstreams down gives "unavailable" cards, never an all-clear.
   - An injected failure is a 503 that is not cached, and the next request returns 200.
+
+## Cosmetic corrections (3 December 2026; Ed t687u)
+
+Recorded in `docs/COSMETICS_1203.md`. Local branch `fix/cosmetics-1203` only; not pushed.
+
+- **Dark-mode Access Source link.** `a.lk2s` on the Access card uses `#B3DDF5` in dark mode (9.60:1 on the card surface `#0F2F47`, up from 7.68:1). Light mode is unchanged.
+- **Regional Wind Reference source line.** The note no longer restates the observation time already shown on the source line. Station distance stays prominent in the note, the time stays on the source line, and “This reading was not measured at the ramp.” stays in the banner.
