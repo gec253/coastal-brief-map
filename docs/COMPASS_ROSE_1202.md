@@ -398,3 +398,19 @@ Only the V1 transform is guarded, never the base render. `compass_rose.public_ho
 **Rate limit.** `FALLBACK_LOG_WINDOW_S = 300` seconds, per surface, thread-safe (one lock), monotonic clock (`_fb_clock`, injectable in tests), standard library only. The first failure on a surface is always logged. Repeats inside the window are counted, not logged. The first failure after the window is logged with `suppressed=<count since the last line>`, and a new window starts. A different surface has its own window. `log_fallback` never raises.
 
 **Recovery.** There is no sticky state in the fallback: once the fault is gone the very next request renders V1 again, with no restart or cache flush (the public BYL cache holds the untouched response).
+
+### Named test correction: preview ramp needle-angle tests (CBS-107, Ed t709u)
+
+Two existing tests compared the needle tip bearing with the live wind-from bearing using a linear comparison on unfrozen live data. When the live wind was exactly north the needle tip evaluated to 360.0 while the card said 0.0, so they failed (`360.0 != 0.0`) on any day the wind was north, on 47fc38b as well. Each test runs in two classes (`Isolation`, `HubCompassLinksT675u`). No production code changed.
+
+Authorized tests (`tests/test_compass_rose_1202.py`):
+1. `test_helm_byl_shell_and_json_opt_in_with_cookie_and_flag`
+2. `test_byl_json_honors_compass_on_the_page_referer`
+
+| | Before | After |
+|---|---|---|
+| Inputs | live wind, unfrozen clock | first line of each test: `_freeze_clock_and_replay_upstream(self)` (fixed clock, upstream replayed) |
+| Red tip | `self.assertAlmostEqual(C.bearing_of(red), frm, places=1)` | `_assert_bearing(self, C.bearing_of(red), frm)` |
+| White tip | `self.assertAlmostEqual(C.bearing_of(white), (frm + 180) % 360, places=1)` | `_assert_bearing(self, C.bearing_of(white), (frm + 180) % 360)` |
+
+`_assert_bearing` is `assertAlmostEqual(_circ_diff(actual, expected), 0.0, places=1)` with `_circ_diff(a, b) = ((a - b + 180) % 360) - 180`: the SAME tolerance (under 0.05 degrees), measured as the minimal angle so 0 and 360 are equal. Every other assertion in both tests is unchanged. New tests in `NeedleNorthBoundaryT709u`: wind-from 359, 0, 1 and 360 for both variants checked against the expected needle angle; the circular difference itself; and a negative test showing that opposite (180), quarter turns (90, -90), 2x the tolerance (0.1 degree), 2 degrees, and a needle drawn for the wrong wind all still fail the comparison at each of those bearings.
