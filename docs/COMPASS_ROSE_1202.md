@@ -351,3 +351,14 @@ Outline contrast is at least 6.4:1 on every dial face. The dark legend text #DCE
 
 **Guards.** No guard or existing test edited. `server.py` still has exactly two lazy `import compass_rose`
 statements: the dashboard/wind copies share the Helm route block and its gated import.
+
+## Compact Wind Viewer arrow clearance and full-rotation checks (Ed t694u, 3 Dec 2026)
+
+Preview only. No public file changed.
+
+- **Finding.** In the V1 Classic Wind Viewer compass (viewBox 64, ring r28) the arrow tip painted to r24.4. The N/E/S/W letters (7 px bold, inner ink edge about r20) were inside that reach, so the arrow painted over a letter whenever the wind was within about 15° of a cardinal (83 of 360 whole-degree bearings in the measurement).
+- **Smallest fix.** `WV_TIP = 18.8` (was 24): only the scale of the compact arrow changes (`WV_SCALE = 18.8 / 69.5`). Shape, outline, hub, red/white colours, forecast dashing, the rotation (`from + 180`) and the "arrow shows where the wind is blowing" key are unchanged, so direction is exactly as accurate as before. The arrow is about 22% shorter; the tail (0.75 of the head length) is 14 units.
+- **Result (measured in Chrome, ink boxes, 0 to 359 in 1° steps).** Minimum clearance 0.86 units (at the N bearing); 0 bearings collide. The earlier scale gave −0.43 (overlap).
+- **Regional Dashboard.** Same method on the full dial (viewBox 300, tip r88, paint r88.95, conservative text boxes taken from `getBBox`, which include font descent): minimum clearance 1.05 units at the N bearing, then 2.05 at S, 6.78 at W, 9.84 at E and 20+ at every diagonal numeral. 0 bearings collide, so no dashboard change was needed.
+- **Tests (appended to `tests/test_compass_rose_1202.py`, none changed).** `WindViewerArrowClearanceT694u` (clearance at least 0.5 at every bearing; the old r24 scale really did collide; the tip is pinned and the rotation stays unflipped) and `DashboardArrowClearanceT694u` (clearance at least 1.0 at every bearing, generous boxes).
+- **Not verified here.** Real iOS Safari rendering (WebKit is unavailable on this box); the Chrome measurements and screenshots are the evidence.
