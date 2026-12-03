@@ -4817,20 +4817,38 @@ class Handler(SimpleHTTPRequestHandler):
         path = parsed.path
         if path == helm_phase1.CSS_HREF or path == helm_phase1.CSS_HREF + "/":
             return self._send_private(helm_phase1.CSS_FILE, "text/css; charset=utf-8", extra=extra)
-        if path == helm_phase1.ROUTE or path == helm_phase1.ROUTE + "/":
+        if path in (helm_phase1.ROUTE, helm_phase1.ROUTE + "/", helm_phase1.ROUTE + "/dashboard", helm_phase1.ROUTE + "/wind"):
             q = parse_qs(parsed.query or "")
-            rid = (q.get("region") or [""])[0].strip()[:40] or None
-            try:
-                data = helm_phase1.home_page(rid, showcase_v=showcase.variant(q, rid), radar_meta=handle_radar_meta)  # Phase 2: same showcase as "/"
-                ro = helm_phase1.rf_preview_opts(q)   # Ed t667u: approved candidate (A + headings + footer Feedback) is the gated preview default
-                if ro["seas"] or ro["refine"]:
-                    data = helm_phase1.rf_apply(data, rid or "", ro)
-            except Exception as e:
-                sys.stderr.write("helm phase1 home failed: %s\n" % e)
-                return self.send_error(500, "preview failed")
-            if "compass" in q or "pointer" in q:   # Ed t667u / t685u: private compass rose, only when asked
+            # Ed t690u: /dashboard and /wind under the preview route are cookie-gated copies of the
+            # production pages. With ?instrument=v1 the V1 Classic arrow is drawn over the page's own dial
+            # (rotation, spring, reduced-motion and particle code stay in the unchanged public scripts);
+            # ?pointer=needle keeps the old pointer. Public /dashboard and /wind are not touched.
+            kind = "dash" if path.endswith("/dashboard") else "wind" if path.endswith("/wind") else "home"
+            if kind == "home":
+                rid = (q.get("region") or [""])[0].strip()[:40] or None
+                try:
+                    data = helm_phase1.home_page(rid, showcase_v=showcase.variant(q, rid), radar_meta=handle_radar_meta)  # Phase 2: same showcase as "/"
+                    ro = helm_phase1.rf_preview_opts(q)   # Ed t667u: approved candidate (A + headings + footer Feedback) is the gated preview default
+                    if ro["seas"] or ro["refine"]:
+                        data = helm_phase1.rf_apply(data, rid or "", ro)
+                except Exception as e:
+                    sys.stderr.write("helm phase1 home failed: %s\n" % e)
+                    return self.send_error(500, "preview failed")
+            else:
+                if kind == "dash":
+                    rid = (q.get("region") or [""])[0].strip()[:40]
+                    if rid and rid not in sprint_home.public_salt_ids():
+                        return self.send_error(404, "not found")
+                    data = _brief_nav_for(_public_home_html(rid or None), rid or None)
+                else:
+                    data = (ROOT / "wind.html").read_bytes()
+                data = data.replace(b'content="index, follow"', b'content="noindex, nofollow"')
+            if "compass" in q or "pointer" in q or "instrument" in q:   # Ed t667u / t685u / t690u: private compass rose, only when asked
                 import compass_rose
-                data = compass_rose.apply(data, *compass_rose.resolve(q))
+                if kind == "home":
+                    data = compass_rose.apply(data, *compass_rose.resolve(q))
+                elif compass_rose.resolve(q) == ("b", "arrow1"):
+                    data = compass_rose.client_v1(data, kind)
             return self._send_private(None, "text/html; charset=utf-8", data, extra=extra)
         if path == helm_phase1.BYL_PREFIX or path.startswith(helm_phase1.BYL_PREFIX + "/"):
             q = parse_qs(parsed.query or "")
@@ -4855,7 +4873,7 @@ class Handler(SimpleHTTPRequestHandler):
             rewrite_wind = None
             variant = ""
             pointer = ""
-            if "compass" in q or "pointer" in q:   # Ed t676u / t685u: same hook as the homepage, BYL JSON + shell
+            if "compass" in q or "pointer" in q or "instrument" in q:   # Ed t676u / t685u / t690u: same hook as the homepage, BYL JSON + shell
                 import compass_rose
                 variant, pointer = compass_rose.resolve(q)
                 if variant:

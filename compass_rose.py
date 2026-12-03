@@ -73,9 +73,26 @@ def pointer_opt(q: dict) -> str:
     return ""
 
 
+def instrument_opt(q: dict) -> str:
+    """Ed t690u: ?instrument=v1 selects the approved standard instrument (Mariner's Card B with the
+    V1 Classic arrow) on the cookie-gated preview surfaces. Anything else is ignored."""
+    v = (((q or {}).get("instrument") or [""])[0] or "").strip().lower()
+    return "v1" if v == "v1" else ""
+
+
+def wants(q: dict) -> bool:
+    """True when a preview query asks for any compass rewrite (compass, pointer or instrument)."""
+    return bool(q) and ("compass" in q or "pointer" in q or "instrument" in q)
+
+
 def resolve(q: dict) -> tuple[str, str]:
-    """(variant, pointer) for a preview query. An arrow pointer implies B and is ignored by A."""
+    """(variant, pointer) for a preview query. An arrow pointer implies B and is ignored by A.
+
+    ?instrument=v1 means B + V1 Classic; ?instrument=v1&pointer=needle keeps the private diamond fallback."""
     variant, pointer = opt(q), pointer_opt(q)
+    if instrument_opt(q):
+        raw = (((q or {}).get("pointer") or [""])[0] or "").strip().lower()
+        return "b", ("" if raw == "needle" else (pointer or "arrow1"))
     if pointer and not variant:
         variant = "b"
     if variant != "b":
@@ -543,3 +560,122 @@ def apply(data: bytes, variant: str, pointer: str = "") -> bytes:
     if "Compass rose concept" not in text:
         text = re.sub(r'(<p class="hp1-flag[^"]*">)', lambda m: m.group(1) + "<b>%s</b> · " % html.escape(tag), text, count=1)
     return text.encode("utf-8")
+
+
+# ============================================================================================
+# Ed t690u: V1 Classic as the standard instrument on the two client-rendered surfaces
+# (Regional Dashboard dial + its Harbor mini-compass, and the compact Wind Viewer compass).
+# Injected ONLY into cookie-gated /preview/helm-phase1/dashboard and /preview/helm-phase1/wind
+# copies of the production pages. Public /dashboard, /wind, dashboard.js and wind-viewer.js are
+# not touched. Rotation stays in the page scripts (spring and reduced-motion rules unchanged);
+# only the drawn pointer changes, oriented so its head always points where the wind is blowing.
+# ============================================================================================
+
+V1_PATH = arrow_paths("arrow1")["out"]
+V1_COMPACT = arrow_paths("arrow1", compact=True)["out"]
+V1_COLOURS = {  # same tokens as ARROW_CSS / the adopted V1 (both themes)
+    "light": {"fill": "#A3202B", "edge": "#0B2A3D"},
+    "dark": {"fill": "#E5524A", "edge": "#F6F1E7"},
+    "hub": "#C4A36A", "pin": "#0B2A3D",
+}
+# Dashboard dial: viewBox 300, centre 150. The diamond-era head tip sat at r88 (R-52); keep it there.
+DASH_SCALE = 88.0 / ARROW_TIP
+# Wind Viewer compact rose: viewBox 64, centre 32, ring r28. Tip at r24.
+WV_SCALE = 24.0 / ARROW_TIP
+# Dashboard harbor mini-compass: viewBox 60, centre 30, ring r26. Tip at r23.
+MC_SCALE = 23.0 / ARROW_TIP
+
+_V1_CLIENT_CSS = """
+.v1-fill{fill:#A3202B}.v1-out{fill:none;stroke:#0B2A3D;stroke-linejoin:round;stroke-linecap:round}
+.v1-hub{fill:#C4A36A;stroke:#0B2A3D}.v1-pin{fill:#0B2A3D}
+html[data-theme="dark"] .v1-fill{fill:#E5524A}
+html[data-theme="dark"] .v1-out,html[data-theme="dark"] .v1-hub{stroke:#F6F1E7}
+.v1-fc .v1-fill{fill-opacity:.25}.v1-fc .v1-out{stroke:#A3202B;stroke-dasharray:14 6}
+html[data-theme="dark"] .v1-fc .v1-out{stroke:#E5524A}
+.v1-key{display:flex;align-items:center;gap:7px;margin:8px 0 2px;font:600 13px/1.3 "Source Sans 3",system-ui,sans-serif;color:var(--ink-2,#3E5868);white-space:nowrap}
+.v1-key svg{width:16px;height:6px;flex:none}.v1-key path{fill:#A3202B;stroke:#0B2A3D;stroke-width:.75;stroke-linejoin:round}
+html[data-theme="dark"] .v1-key path{fill:#E5524A;stroke:#F6F1E7}
+html[data-theme="dark"] .v1-key{color:#DCE6EC}
+.v1-dial .dial-center{z-index:1}
+.v1-dial .wind-speed,.v1-dial .wind-unit,.v1-dial .wind-gust{text-shadow:0 0 3px #FFFFFF,0 0 6px #FFFFFF,0 0 10px #FFFFFF}
+html[data-theme="dark"] .v1-dial .wind-speed,html[data-theme="dark"] .v1-dial .wind-unit,html[data-theme="dark"] .v1-dial .wind-gust{text-shadow:0 0 3px #143A52,0 0 6px #143A52,0 0 10px #143A52}
+.v1-to{display:block;font-size:.82em;font-weight:600;opacity:.9}
+.v1-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+"""
+
+_V1_KEY_SVG = '<svg viewBox="0 0 16 6" aria-hidden="true"><path d="M15.5 3 L11 0.5 L11 2.2 L0.5 2.2 L0.5 3.8 L11 3.8 L11 5.5 Z"/></svg>'
+
+# 16-point names, same sectors as conditions.compass.
+_C16 = "N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW".split()
+
+
+def _client_js(kind: str) -> str:
+    """kind = 'dash' or 'wind'. Plain ES5, no network, no timers beyond a MutationObserver."""
+    return ("""(function(){
+var P=%(p)s,PC=%(pc)s,C16=%(c16)s,KEY=%(key)s,TXT="Arrow shows where the wind is blowing";
+function to16(d){return C16[Math.round(((d+180)%%360)/22.5)%%16];}
+function arrow(path,scale,cx,flip,sw,hubR,pinR){
+ return '<g class="v1-arrow" transform="translate('+cx+' '+cx+') scale('+scale.toFixed(4)+')'+(flip?' rotate(180)':'')+'">'+
+ '<path class="v1-fill" d="'+path+'"/><path class="v1-out" stroke-width="'+sw+'" d="'+path+'"/>'+
+ (hubR?'<circle class="v1-hub" r="'+hubR+'" stroke-width="1"/><circle class="v1-pin" r="'+pinR+'"/>':'')+'</g>';}
+""" % {"p": _js(V1_PATH), "pc": _js(V1_COMPACT), "c16": _js(_C16), "key": _js(_V1_KEY_SVG)}) + (
+    _DASH_JS if kind == "dash" else _WIND_JS) + "})();"
+
+
+def _js(v) -> str:
+    import json as _json
+    return _json.dumps(v).replace("</", "<\\/")
+
+
+# Dashboard: dashboard.js draws a copper head at north and rotates #wind-needle by FROM (the old
+# "pointer sits on the side the wind is blowing from" convention). V1 is drawn head-up and given a
+# fixed inner rotate(180), so outer rotate(from) + 180 = blowing TOWARD. Hub r6 in arrow units.
+_DASH_JS = r"""
+function dash(){
+ var n=document.getElementById("wind-needle");
+ if(n&&!n.getAttribute("data-v1")){n.setAttribute("data-v1","arrow1");n.innerHTML=arrow(P,%(ds)s,150,true,1.5,6,2);}
+ if(n){var dw=n.closest(".dial-wrap");if(dw&&!dw.classList.contains("v1-dial"))dw.classList.add("v1-dial");}
+ var w=document.getElementById("i-wind");if(!w)return;
+ var dial=w.querySelector(".dial");
+ if(dial){var a=dial.getAttribute("aria-label")||"",m=a.match(/^Wind from ([A-Z]+), (\d+) degrees, (.*)$/);
+  if(m){dial.setAttribute("aria-label","Wind from "+m[1]+" "+m[2]+" degrees, blowing toward "+to16(+m[2])+". Arrow points where the wind is blowing. "+m[3].charAt(0).toUpperCase()+m[3].slice(1)+".");}}
+ var f=document.getElementById("wind-from");
+ if(f&&!f.querySelector(".v1-to")){var d=f.querySelector(".from-d");var deg=d?parseFloat(d.textContent):NaN;
+  if(!isNaN(deg)){var s=document.createElement("span");s.className="v1-to";s.textContent="Blowing toward "+to16(deg);f.appendChild(s);}}
+ var src=document.getElementById("wind-src");
+ if(src&&src.innerHTML.indexOf("The pointer sits on the side the wind is blowing from. ")>=0)
+  src.innerHTML=src.innerHTML.replace("The pointer sits on the side the wind is blowing from. ","");
+ var body=w.querySelector(".wind-body");
+ if(body&&!w.querySelector(".v1-key")){var k=document.createElement("p");k.className="v1-key";k.setAttribute("aria-hidden","true");k.innerHTML=KEY+"<span>"+TXT+"</span>";body.parentNode.insertBefore(k,body.nextSibling);}
+ var hs=w.querySelectorAll(".mini-compass > g");
+ for(var i=0;i<hs.length;i++){if(!hs[i].getAttribute("data-v1")){hs[i].setAttribute("data-v1","arrow1");hs[i].innerHTML=arrow(PC,%(ms)s,30,false,2.5,4.5,1.75);}}
+}
+dash();
+new MutationObserver(function(){dash();}).observe(document.body,{childList:true,subtree:true,characterData:true});
+""".replace("%(ds)s", "%.4f" % DASH_SCALE).replace("%(ms)s", "%.4f" % MC_SCALE)
+
+# Wind Viewer: wind-viewer.js already rotates #w-cmp-needle by (from + 180) % 360 around (32,32),
+# so V1 compact is drawn head-up with no extra flip. Model wind is FORECAST: dashed outline, 25% fill.
+_WIND_JS = r"""
+function wv(){
+ var n=document.getElementById("w-cmp-needle");
+ if(n&&!n.getAttribute("data-v1")){n.setAttribute("data-v1","arrow1");n.innerHTML=arrow(PC,%(ws)s,32,false,2.5,4.5,1.75);}
+ var k=document.getElementById("w-cmp-k");
+ if(n&&k){var fc=/FORECAST/i.test(k.textContent||"");if(n.classList.contains("v1-fc")!==fc)n.classList.toggle("v1-fc",fc);}
+ var c=document.getElementById("w-cmp");
+ if(c&&!c.querySelector(".v1-sr")){c.setAttribute("title",TXT);var s=document.createElement("span");s.className="v1-sr";s.textContent=TXT+". Direction readings are where the wind comes from.";c.appendChild(s);}
+}
+wv();
+new MutationObserver(function(){wv();}).observe(document.body,{childList:true,subtree:true,characterData:true});
+""".replace("%(ws)s", "%.4f" % WV_SCALE)
+
+
+def client_v1(data: bytes, kind: str) -> bytes:
+    """Inject the V1 style + overlay script before </body>. kind is 'dash' or 'wind'. Idempotent."""
+    if kind not in ("dash", "wind") or b"</body>" not in data or b'id="cr-v1-' in data:
+        return data
+    block = ('<style id="cr-v1-css">%s</style><script id="cr-v1-js">%s</script>' % (
+        _V1_CLIENT_CSS, _client_js(kind))).encode("utf-8")
+    i = data.rfind(b"</body>")
+    return data[:i] + block + data[i:]
+
