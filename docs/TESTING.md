@@ -118,3 +118,29 @@ Missing credits, empty credits, or invented wording still fail. This does
 not manufacture metadata and does not waive the requirement that every
 shown photograph have a real stored credit. A live audit of production
 pages was not re-run as part of this note.
+
+## Intermittent tests seen on 2–3 Dec 2026 (Ed t689u)
+
+
+Documentation only. **No test was changed and no assertion was weakened.** Both failures are real assertions about real output; they are recorded so a rare red run is classified quickly and never "fixed" by loosening the test.
+
+### 1. Tide label x-coordinate (`8.2` vs `8.1`)
+
+- **Tests:** `tests/test_compass_rose_1202.py` `Isolation.test_public_home_and_byl_stay_byte_identical_with_compass_query`, and the same method as run again by the subclass `HubCompassLinksT675u`.
+- **Symptom:** the plain public page and the `?compass=b` page differ in one byte: the `x` attribute of the tide **H** label, `x="8.2"` against `x="8.1"`.
+- **Cause (hypothesis, consistent with the code, not proven by a captured failure):** `byl_page.tide_svg` draws the curve over a window anchored on the render time (6 hours back to 18 hours ahead), so every x position, including the clamped label `x`, is a function of "now". The test fetches the two URLs back to back. If the two renders straddle a boundary where the scaled position rounds to a different tenth, one label moves by 0.1. The compass code does not touch tide markup (the compass-on and compass-off output are identical when rendered at the same instant).
+- **Why it is not a regression:** it appeared on the tide-curve-digit flake already known before Dec 2, it is one tenth of a unit on one label, and it did not recur in the full runs on `integ/accept-1203`.
+- **Rerun policy:** rerun only the named test (`python3 -m unittest tests.test_compass_rose_1202.Isolation.test_public_home_and_byl_stay_byte_identical_with_compass_query` and the `HubCompassLinksT675u` equivalent), up to two times. Pass on a rerun: record it as the known flake and continue. Fail three times in a row, or any difference other than that label `x`: treat as a real regression and stop.
+- **Proper fix, not done here (needs Ed's named approval to touch a test):** give both fetches one frozen clock, as `BylWave1` now does (Ed t688u).
+
+### 2. Freshwater first paint: `fresh-retry` missing
+
+- **Test:** `tests/test_freshwater_first_paint.py` `NavAndWaterSwitch.test_water_switch_stays_above_conditions_with_nav_on_or_off`.
+- **Symptom:** `AssertionError: 'id="fresh-retry"' not found` in the rendered fresh-water homepage during a full-suite run (seen on `fix/cosmetics-1203` before its commits). On unmodified `e5b4798` and on the branch it passes when run alone.
+- **Cause (hypothesis, not proven):** the retry control is only rendered when the freshwater payload is in its "upstream failed" state. In a full run the upstream fetches are stubbed to fail (`freshwater upstream ... error TypeError` in the log), but the payload cache and background fetch threads are shared across the suite. An earlier test can leave a warm or partially filled cache, so the page renders the loaded state and omits the retry link. That makes it order- and timing-dependent, independent of the cosmetics, arrow or river changes.
+- **Rerun policy:** rerun that single test up to two times, alone. Pass: record it as the known flake and continue. Fails three times alone: real regression; stop.
+- **Proper fix, not done here:** reset the freshwater cache in the test's `setUp`. That edits an existing test, so it needs Ed's named authorization.
+
+### Release gate
+
+The suite must be 0 failures and 0 errors with 2 skips. A run that is red only on the tests above is accepted after the reruns above pass, and the rerun results are written into the release report. Any other red result blocks the push.
