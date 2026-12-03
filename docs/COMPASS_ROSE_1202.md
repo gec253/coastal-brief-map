@@ -198,3 +198,18 @@ frozen B geometry, cookie-gated hooks that leave public `/dashboard` and
 `/wind` byte-identical to `322e5b6`, named allowlist additions, and isolation
 plus geometry-parity tests. Estimate a half-day to a day; it can follow once
 usage and approval allow.
+
+## BylWave1 fixture clock (Ed t688u, 3 Dec 2026)
+
+Four Before You Launch Compass B tests in `tests/test_compass_rose_1202.py`
+(`BylWave1`) used a fixed sample observation time of 2 Dec 2026, 6:48 AM ET.
+`helm_phase1` passes `datetime.now()` into `wind_instrument.from_byl_card`, which
+treats a reading older than `conditions.MAX_AGE_H` (12 hours) as unavailable.
+Once the real clock moved past that window, the four tests failed even though
+the instrument itself was unchanged.
+
+Those tests now freeze `helm_phase1.datetime.now` at 2 Dec 2026, 7:00 AM ET
+(twelve minutes after the fixture, well inside the 12-hour window) via the
+existing `tests/_clock.freeze_modules` helper. Assertions, `MAX_AGE_H`, and
+production code are unchanged. The freeze is independent of the real date, so
+the same tests will not age out again tomorrow.
