@@ -388,3 +388,13 @@ Preview only. No public file changed.
 Not touched: ads, ad pause (`ADS_FORCE_OFF`), alert states, data, routes, preview auth. Cape Fear is not a public region, so no public path reaches it. Private preview behaves as before whether the flag is on or off.
 
 Tests (new only): `PublicV1ReleaseCandidateT704u`.
+
+### V1 failure handling and logging (CBS-107, Ed t707u / t708u)
+
+Only the V1 transform is guarded, never the base render. `compass_rose.public_home` (home and freshwater home), `public_view` (`/dashboard`, `/wind`) and `public_byl` (BYL HTML and JSON, and its stylesheet extraction) catch any exception, return the bytes they were given (the established, flag-off page: status 200, rest of the page and its scripts untouched) and call `log_fallback`. V1 markup is never served without its stylesheet (an empty BYL stylesheet counts as a failure and is not cached). A failure in the base render (the page builders, `resolve_request`, the senders) is not caught by any of this and behaves exactly as with the flag off. Visitors see no technical text.
+
+**Log line** (stderr, so it appears in Render logs): `V1_FALLBACK surface=<home|freshwater|dashboard|wind|byl> err=<ExceptionClassName>[ suppressed=<N>]`. It carries the surface and the exception class name only, never the message, URL, query, headers, cookies or traceback.
+
+**Rate limit.** `FALLBACK_LOG_WINDOW_S = 300` seconds, per surface, thread-safe (one lock), monotonic clock (`_fb_clock`, injectable in tests), standard library only. The first failure on a surface is always logged. Repeats inside the window are counted, not logged. The first failure after the window is logged with `suppressed=<count since the last line>`, and a new window starts. A different surface has its own window. `log_fallback` never raises.
+
+**Recovery.** There is no sticky state in the fallback: once the fault is gone the very next request renders V1 again, with no restart or cache flush (the public BYL cache holds the untouched response).
