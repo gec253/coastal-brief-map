@@ -80,7 +80,7 @@ REGION_SCOPE = {
     "topsail": {"counties": ["Pender", "Onslow"], "extra": ["NCZ105", "NCZ198"]},
     "carolina-kure": {"counties": ["New Hanover"], "extra": ["NCZ107"]},
     "corolla-duck": {"counties": ["Currituck", "Dare"], "extra": []},
-    "falls-lake": {"counties": ["Wake"], "extra": []},
+    "falls-lake": {"counties": ["Wake", "Durham"], "extra": ["NCZ025"]},
     "neuse-river": {"counties": ["Wake", "Johnston", "Wayne"], "extra": []},
     "jordan-lake": {"counties": ["Chatham", "Durham"], "extra": []},
     "cape-fear-river": {"counties": ["Harnett", "Cumberland", "Bladen"], "extra": []},
