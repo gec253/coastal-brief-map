@@ -1217,5 +1217,68 @@ class DashboardArrowClearanceT694u(unittest.TestCase):
         self.assertGreaterEqual(best, 1.0)
 
 
+class FreshSwapV1T703u(ArrowPointerIsolation):
+    """Freshwater homes fill in after load: FRESH_JS re-fetches the page and swaps #helm. With the preview
+    query the re-fetch must carry the resolved compass/pointer, or the swapped card is the old instrument."""
+
+    LAKES = ("falls-lake", "jordan-lake", "neuse-river", "cape-fear-river")
+    SWAP = b'fetch(location.pathname+"?region="+encodeURIComponent(rid),'
+    PAGE = ('<html><head></head><body><script>' + SWAP.decode() + '{credentials:"same-origin"})</script></body></html>').encode()
+
+    def test_apply_patches_the_swap_url_with_fixed_params(self):
+        for q, want in (({"instrument": ["v1"]}, b'+"&compass=b&pointer=arrow1",{credentials'),
+                        ({"instrument": ["v1"], "pointer": ["needle"]}, b'+"&compass=b",{credentials'),
+                        ({"compass": ["a"]}, b'+"&compass=a",{credentials'),
+                        ({"compass": ["b"], "pointer": ["arrowB"]}, b'+"&compass=b&pointer=arrow2",{credentials')):
+            out = C.apply(self.PAGE, *C.resolve(q))
+            self.assertIn(b'encodeURIComponent(rid)' + want, out, q)
+            self.assertEqual(out.count(b"&compass="), 1, q)
+
+    def test_apply_leaves_the_swap_alone_without_a_query_or_a_swap(self):
+        self.assertEqual(C.apply(self.PAGE, *C.resolve({})), self.PAGE)
+        plain = b"<html><head></head><body><main>x</main></body></html>"
+        self.assertNotIn(b"&compass=", C.apply(plain, "b", "arrow1"))
+
+    def test_preview_swap_url_carries_v1_for_every_lake(self):
+        ck = self._cookie()
+        for rid in self.LAKES:
+            st, body = self._get("/preview/helm-phase1?region=%s&instrument=v1" % rid, ck)
+            self.assertEqual(st, 200, rid)
+            self.assertIn(b'encodeURIComponent(rid)+"&compass=b&pointer=arrow1",{credentials', body, rid)
+
+    def test_preview_swap_url_is_unchanged_without_instrument(self):
+        ck = self._cookie()
+        for rid in self.LAKES:
+            st, body = self._get("/preview/helm-phase1?region=%s" % rid, ck)
+            self.assertEqual(st, 200, rid)
+            self.assertIn(self.SWAP, body, rid)
+            self.assertNotIn(b"&compass=", body.split(b"function swap", 1)[1][:200], rid)
+
+    def test_swap_refetch_url_renders_v1_not_the_old_instrument(self):
+        ck = self._cookie()
+        for rid in ("falls-lake", "jordan-lake"):
+            st, body = self._get("/preview/helm-phase1?region=%s&instrument=v1" % rid, ck)
+            self.assertEqual(st, 200, rid)
+            sfx = re.search(rb'encodeURIComponent\(rid\)\+"(&compass=[a-z]&pointer=[a-z0-9]+)",\{credentials', body).group(1).decode()
+            st, again = self._get("/preview/helm-phase1?region=%s%s" % (rid, sfx), ck)
+            self.assertEqual(st, 200, rid)
+            zone = re.search(rb'<article class="hp3-zone hp3-wind.*?</article>', again, re.S)
+            if zone:  # the wind zone is data-dependent; when present it must be V1 and not the old arrow
+                self.assertIn(b"cr-p-arrow1", zone.group(0), rid)
+                self.assertNotIn(b'class="wi-arrow"', zone.group(0), rid)
+                self.assertNotIn(b"Blowing to", zone.group(0), rid)
+
+    def test_public_home_has_no_swap_patch_and_ignores_the_query(self):
+        for rid in ("falls-lake", "jordan-lake", "neuse-river"):
+            for q in ("", "&instrument=v1", "&compass=b&pointer=arrow1"):
+                for cookie in (None, self._cookie()):
+                    st, body = self._get("/?region=%s%s" % (rid, q), cookie)
+                    self.assertEqual(st, 200, (rid, q))
+                    self.assertIn(self.SWAP, body, (rid, q))
+                    self.assertNotIn(b"&compass=", body.split(b"function swap", 1)[1][:200], (rid, q))
+                    self.assertNotIn(b"cr-p-arrow1", body, (rid, q))
+                    self.assertNotIn(b'id="cr-compass"', body, (rid, q))
+
+
 if __name__ == "__main__":
     unittest.main()
