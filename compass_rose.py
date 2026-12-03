@@ -30,6 +30,9 @@ import html
 import json
 import math
 import re
+import sys
+import threading
+import time
 
 import helm_phase1 as _h
 
@@ -738,14 +741,64 @@ def v1_public_on() -> bool:
         return False
 
 
+# V1 failure handling (Ed t707u). Every public entry point wraps ONLY its V1 transform: on any exception the
+# established (flag-off) bytes are served untouched, and one concise line goes to stderr, e.g.
+#   V1_FALLBACK surface=home err=RuntimeError
+# Fixed prefix, surface, exception CLASS NAME only (never the message, request, URL, headers or traceback), so
+# nothing sensitive can reach the logs. At most one line per surface per FALLBACK_LOG_WINDOW_S seconds; the
+# failures held back are counted and reported on the next line as " suppressed=N". Standard library only.
+FALLBACK_LOG_WINDOW_S = 300.0
+_FB_LOCK = threading.Lock()
+_FB_STATE: dict = {}          # surface -> [monotonic time of the last line written, failures suppressed since]
+
+
+def _fb_clock() -> float:
+    return time.monotonic()
+
+
+def log_fallback(surface: str, exc: BaseException) -> bool:
+    """Record a V1 failure. Returns True when a line was written, False when it was rate-limited. Never raises."""
+    try:
+        now = _fb_clock()
+        with _FB_LOCK:
+            st = _FB_STATE.get(surface)
+            if st is not None and now - st[0] < FALLBACK_LOG_WINDOW_S:
+                st[1] += 1
+                return False
+            held = st[1] if st else 0
+            _FB_STATE[surface] = [now, 0]
+        name = re.sub(r"[^A-Za-z0-9_]", "", type(exc).__name__)[:60] or "Error"
+        line = "V1_FALLBACK surface=%s err=%s%s\n" % (surface, name, (" suppressed=%d" % held) if held else "")
+        sys.stderr.write(line)
+        return True
+    except Exception:
+        return False
+
+
 def public_home(data: bytes) -> bytes:
-    """Public Helm home (saltwater and freshwater). Public URLs are not given preview query params."""
-    return apply(data, "b", "arrow1", carry=False)
+    """Public Helm home (saltwater and freshwater). Public URLs are not given preview query params.
+    Only the V1 transform is guarded; the page was already rendered by the established path."""
+    surface = "freshwater" if b'data-water="fresh"' in data[:4000] else "home"
+    try:
+        out = apply(data, "b", "arrow1", carry=False)
+        if not isinstance(out, (bytes, bytearray)) or not out:
+            raise TypeError("empty V1 result")
+        return bytes(out)
+    except Exception as exc:
+        log_fallback(surface, exc)
+        return data
 
 
 def public_view(data: bytes, kind: str) -> bytes:
     """Public /dashboard ("dash") and /wind ("wind"): the same client-side V1 overlay the preview uses."""
-    return client_v1(data, kind)
+    try:
+        out = client_v1(data, kind)
+        if not isinstance(out, (bytes, bytearray)) or not out:
+            raise TypeError("empty V1 result")
+        return bytes(out)
+    except Exception as exc:
+        log_fallback("dashboard" if kind == "dash" else "wind", exc)
+        return data
 
 
 _WI_SEL = re.compile(r"\.wi(?![A-Za-z0-9_])|\.wi-")
@@ -783,9 +836,13 @@ def byl_wi_css() -> str:
                         keep.append(raw)
                 elif _WI_SEL.search(head):
                     keep.append(raw)
-        except Exception:
+        except Exception as exc:
+            log_fallback("byl", exc)
             keep = []
-        _BYL_WI_CSS.append("".join(keep))
+        css = "".join(keep)
+        if not css:
+            return ""   # never cache a failed or empty extraction; the caller serves the established page
+        _BYL_WI_CSS.append(css)
     return _BYL_WI_CSS[0]
 
 
@@ -799,7 +856,9 @@ def public_byl(path: str, ctype: str, data: bytes) -> bytes:
                 return data
             out = apply(data, "b", "arrow1", carry=False)
             css = byl_wi_css()
-            if css and b'id="cr-byl-wi"' not in out and b"</head>" in out:
+            if not css:
+                raise RuntimeError("V1 stylesheet unavailable")   # V1 markup without its CSS is never served
+            if b'id="cr-byl-wi"' not in out and b"</head>" in out:
                 out = out.replace(b"</head>", b'<style id="cr-byl-wi">' + css.encode("utf-8") + b"</style>\n</head>", 1)
             return out
         if str(ctype).startswith("application/json") and path.endswith(".json"):
@@ -813,6 +872,7 @@ def public_byl(path: str, ctype: str, data: bytes) -> bytes:
                 return data
             fr["wind_obs"] = new
             return json.dumps(d, default=str).encode("utf-8")
-    except Exception:
+    except Exception as exc:
+        log_fallback("byl", exc)
         return data
     return data
