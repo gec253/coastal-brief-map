@@ -17,6 +17,11 @@ existing instrument already rendered. The face is stationary; only the needle is
 
 Sitewide direction rule (unchanged): graphics point where the air is going. The RED tip marks where the
 wind comes FROM (from_deg, meteorological); the WHITE tip is at arrow_deg = (from_deg + 180) % 360.
+
+A preview-only pointer selector (?pointer=arrowA or ?pointer=arrowB, with ?compass=a|b) swaps that
+diamond for a monochrome maritime-red arrow that points where the wind is blowing (rotation
+(from_deg + 180) % 360). The numeric FROM reading is unchanged. Without the pointer parameter the
+diamond, CSS, labels and markup are byte-identical to the accepted 2 Dec design.
 """
 from __future__ import annotations
 
@@ -27,6 +32,7 @@ import re
 import helm_phase1 as _h
 
 VARIANTS = ("a", "b")
+POINTERS = ("arrowA", "arrowB")
 TIP_R = 70.0
 HALF_W = {"a": 9.0, "b": 10.0}   # 18 and 20 wide at the centre
 CARDINAL_R = 81.5
@@ -46,6 +52,35 @@ ROSE_DARK = ("#294960", "#405B6F")
 def opt(q: dict) -> str:
     v = (((q or {}).get("compass") or [""])[0] or "").strip().lower()[:4]
     return v if v in VARIANTS else ""
+
+
+def pointer_opt(q: dict) -> str:
+    """Preview-only pointer selector. Empty means the accepted diamond needle."""
+    v = (((q or {}).get("pointer") or [""])[0] or "").strip()
+    key = v.replace("-", "").replace("_", "").lower()
+    if key == "arrowa":
+        return "arrowA"
+    if key == "arrowb":
+        return "arrowB"
+    return ""
+
+
+def blowing_toward(from_deg: float) -> float:
+    """Meteorological TO bearing: where the wind is blowing, (from + 180) % 360."""
+    return (from_deg + 180.0) % 360.0
+
+
+def pointer_rotation(from_deg: float, pointer: str = "") -> float:
+    """SVG rotate() for the needle, accounting for native graphic orientation.
+
+    The diamond is drawn with its red (FROM) tip at north, so it is rotated by from_deg.
+    The arrows are drawn with the head at north (pointing TO), so they are rotated by
+    (from_deg + 180) % 360.
+    """
+    d = from_deg % 360.0
+    if pointer in POINTERS:
+        return blowing_toward(d)
+    return d
 
 
 def _f(v: float) -> str:
@@ -75,7 +110,9 @@ def bearing_of(p: tuple[float, float]) -> float:
     return math.degrees(math.atan2(p[0], -p[1])) % 360
 
 
-def needle_svg(from_deg: float, variant: str = "a") -> str:
+def needle_svg(from_deg: float, variant: str = "a", pointer: str = "") -> str:
+    if pointer in POINTERS:
+        return arrow_needle_svg(from_deg, pointer)
     g = needle_points(variant)
     (rx, ry), (wx, wy), (lx, ly), (qx, qy) = g["red_tip"], g["white_tip"], g["left"], g["right"]
     arrow = (from_deg + 180.0) % 360.0
@@ -95,6 +132,85 @@ def needle_svg(from_deg: float, variant: str = "a") -> str:
         _f(wx), _f(wy), _f(lx), _f(ly), _f(qx), _f(qy),
         spine,
     )
+
+
+def _poly_d(pts: list[tuple[float, float]]) -> str:
+    return "M" + " L".join("%s %s" % (_f(x), _f(y)) for x, y in pts) + " Z"
+
+
+def arrow_poly(pointer: str) -> list[tuple[float, float]]:
+    """Native arrow outline, head at north (0, -70), before rotate(blowing_toward)."""
+    if pointer == "arrowB":
+        # Slightly bolder tapered arrow, no fletching.
+        return [
+            (0.0, -70.0), (8.8, -43.0), (2.6, -43.0), (2.1, 64.0),
+            (0.0, 68.0), (-2.1, 64.0), (-2.6, -43.0), (-8.8, -43.0),
+        ]
+    # A: slim classic, narrow shaft, sharp head, small swallow-tail fletching.
+    return [
+        (0.0, -70.0), (6.2, -46.0), (1.55, -46.0), (1.55, 44.0),
+        (7.2, 61.0), (1.55, 55.0), (0.0, 67.0), (-1.55, 55.0),
+        (-7.2, 61.0), (-1.55, 44.0), (-1.55, -46.0), (-6.2, -46.0),
+    ]
+
+
+def _arrow_halves(pts: list[tuple[float, float]]) -> tuple[list, list]:
+    """Split a symmetric arrow on the y-axis into lit (left) and shaded (right) fills."""
+    left = [(0.0, y) if x > 0 else (x, y) for x, y in pts]
+    right = [(0.0, y) if x < 0 else (x, y) for x, y in pts]
+    def dedupe(seq):
+        out = []
+        for p in seq:
+            if not out or out[-1] != p:
+                out.append(p)
+        if len(out) > 1 and out[0] == out[-1]:
+            out.pop()
+        return out
+    return dedupe(left), dedupe(right)
+
+
+def _inset_closed(pts: list[tuple[float, float]], amt: float) -> list[tuple[float, float]]:
+    """Inset a closed polyline by amt (positive = inward)."""
+    n = len(pts)
+    area = 0.0
+    for i in range(n):
+        x1, y1 = pts[i]
+        x2, y2 = pts[(i + 1) % n]
+        area += x1 * y2 - x2 * y1
+    out = []
+    for i in range(n):
+        p0, p1, p2 = pts[(i - 1) % n], pts[i], pts[(i + 1) % n]
+        e0 = (p1[0] - p0[0], p1[1] - p0[1])
+        e1 = (p2[0] - p1[0], p2[1] - p1[1])
+
+        def left_n(e):
+            length = math.hypot(e[0], e[1]) or 1.0
+            return (-e[1] / length, e[0] / length)
+
+        n0, n1 = left_n(e0), left_n(e1)
+        nx, ny = n0[0] + n1[0], n0[1] + n1[1]
+        length = math.hypot(nx, ny) or 1.0
+        nx, ny = nx / length, ny / length
+        # CCW (area > 0): left normal is inward. Clockwise: reverse.
+        if area < 0:
+            nx, ny = -nx, -ny
+        out.append((p1[0] + amt * nx, p1[1] + amt * ny))
+    return out
+
+
+def arrow_needle_svg(from_deg: float, pointer: str) -> str:
+    pts = arrow_poly(pointer)
+    left, right = _arrow_halves(pts)
+    inset = _inset_closed(pts, 1.15)
+    arrow = blowing_toward(from_deg)
+    rot = pointer_rotation(from_deg, pointer)
+    return (
+        '<g class="cr-needle" data-from-deg="%s" data-arrow-deg="%s" data-pointer="%s" transform="rotate(%s)">'
+        '<path class="cr-al" d="%s"/><path class="cr-ar" d="%s"/>'
+        '<path class="cr-ao" d="%s"/><path class="cr-ai" d="%s"/>'
+        '</g>'
+    ) % (_fmt(from_deg), _fmt(arrow), pointer, _fmt(rot),
+         _poly_d(left), _poly_d(right), _poly_d(pts), _poly_d(inset))
 
 
 def _fmt(v: float) -> str:
@@ -259,20 +375,36 @@ KEY_HTML = ('<p class="cr-key" aria-hidden="true">%s<span>From</span>'
             '%s<span>Blowing to</span></p>') % (_SW_RED, _SW_WHITE)
 
 
-def _aria(old: str, frm: float | None) -> str:
+def _aria(old: str, frm: float | None, pointer: str = "") -> str:
     if frm is None:
         return old
     to = (frm + 180.0) % 360.0
     head = re.match(r"(Wind compass, [^.]*\.)", old)
     kt = re.search(r"(\d+ knots[^.]*\.)", old)
+    if pointer in POINTERS:
+        mid = "Wind from %s %s degrees, blowing toward %s. Arrow shows where the wind is blowing." % (
+            _h.wi_point(frm), int(round(frm)), _h.wi_point(to))
+    else:
+        mid = "Wind from %s %s degrees, blowing toward %s. Red needle tip marks where wind comes from." % (
+            _h.wi_point(frm), int(round(frm)), _h.wi_point(to))
     return " ".join(b for b in (
         head.group(1) if head else "Wind compass.",
-        "Wind from %s %s degrees, blowing toward %s. Red needle tip marks where wind comes from." % (
-            _h.wi_point(frm), int(round(frm)), _h.wi_point(to)),
+        mid,
         kt.group(1) if kt else "") if b)
 
 
-def _dial(svg: str, kind: str, variant: str, compact: bool) -> str:
+def arrow_key_html(from_deg: float) -> str:
+    """Visible convention label under the dial, in the site phrase style."""
+    frm = from_deg % 360.0
+    to = blowing_toward(frm)
+    phrase = "From the %s · Blowing %s" % (_h.wi_name16(frm), _h.wi_name16(to))
+    return (
+        '<p class="cr-key cr-key-arrow" aria-hidden="true">%s</p>'
+        '<p class="cr-conv" aria-hidden="true">Arrow shows where the wind is blowing</p>'
+    ) % html.escape(phrase, False)
+
+
+def _dial(svg: str, kind: str, variant: str, compact: bool, pointer: str = "") -> str:
     """Rebuild one wi-dial svg: same bezel, face and ticks; preview letters, needle, rose and hub."""
     m = _FROM_DEG.search(svg)
     frm = float(m.group(1)) % 360 if m else None
@@ -289,32 +421,41 @@ def _dial(svg: str, kind: str, variant: str, compact: bool) -> str:
     if not compact and not unavailable:
         extra += _ROSES[variant]
     if frm is not None:
-        extra += needle_svg(frm, variant) + _HUB
+        extra += needle_svg(frm, variant, pointer) + _HUB
     elif calm:
         extra += '<circle class="cr-mid-ring cr-calm-ring" r="26"/><text class="cr-mid" y="1">CALM</text>'
     elif vrb:
         extra += '<circle class="cr-mid-ring cr-vrb-ring" r="30"/><text class="cr-mid" y="1">VRB</text>'
     else:
         extra += '<text class="cr-mid cr-mid-off" y="1">\u2014</text>'
-    label = _aria(aria_old, frm)
+    label = _aria(aria_old, frm, pointer)
     title = '<title>%s</title>' % html.escape(label, False) if frm is not None else ""
     cls = "wi-dial cr-dial cr-%s cr-k-%s%s" % (variant, kind, " cr-compact" if compact else "")
     return '<svg class="%s" viewBox="-100 -100 200 200" role="img" aria-label="%s" focusable="false">%s%s%s</svg>' % (
         cls, html.escape(label, True), title, inner, extra)
 
 
-def rewrite(text: str, variant: str) -> str:
+def rewrite(text: str, variant: str, pointer: str = "") -> str:
+    if pointer not in POINTERS:
+        pointer = ""
+
     def hero(m: re.Match) -> str:
         compact = m.group("size") == "compact"
-        svg = _dial(m.group("svg"), m.group("kind"), variant, compact)
+        svg = _dial(m.group("svg"), m.group("kind"), variant, compact, pointer)
         has_dir = 'data-from-deg="' in m.group("svg")
-        key = "" if (compact or not has_dir) else KEY_HTML
+        if compact or not has_dir:
+            key = ""
+        elif pointer:
+            md = _FROM_DEG.search(m.group("svg"))
+            key = arrow_key_html(float(md.group(1))) if md else ""
+        else:
+            key = KEY_HTML
         return m.group(1) + svg + key
 
     text = _HERO.sub(hero, text)
 
     def harbor(m: re.Match) -> str:
-        return m.group(1) + _dial(m.group("svg"), m.group("kind"), variant, True) + m.group(3)
+        return m.group(1) + _dial(m.group("svg"), m.group("kind"), variant, True, pointer) + m.group(3)
 
     return _HARBOR.sub(harbor, text)
 
@@ -375,24 +516,47 @@ html[data-theme="dark"] .cr-sw-r path,html.dark .cr-sw-r path{fill:var(--wi-red,
 html[data-theme="dark"] .cr-sw-w path,html.dark .cr-sw-w path{fill:#F6F1E7;stroke:var(--brass)}
 """ % {"l0": ROSE_LIGHT[0], "l1": ROSE_LIGHT[1], "d0": ROSE_DARK[0], "d1": ROSE_DARK[1]}
 
+# Injected only when ?pointer=arrowA|arrowB is set. C.CSS stays byte-identical for the diamond fallback.
+ARROW_CSS = """
+.cr-al{fill:var(--cr-af,#A3202B)}.cr-ar{fill:var(--cr-as,#7E1820)}
+.cr-ao{fill:none;stroke:var(--cr-ao);stroke-width:1.5;stroke-linejoin:miter;stroke-miterlimit:8}
+.cr-ai{fill:none;stroke:var(--cr-ai,#F6F1E7);stroke-width:.7;stroke-linejoin:miter;stroke-miterlimit:8}
+.cr-needle[data-pointer="arrowA"]{--cr-ao:#7A5C24;--cr-ai:#F6F1E7;--cr-af:#A3202B;--cr-as:#7E1820}
+.cr-needle[data-pointer="arrowB"]{--cr-ao:#0B2A3D;--cr-ai:#F6F1E7;--cr-af:#A3202B;--cr-as:#7E1820}
+.cr-needle[data-pointer="arrowB"] .cr-ao{stroke-width:1.15}
+html[data-theme="dark"] .cr-needle[data-pointer="arrowA"],html.dark .cr-needle[data-pointer="arrowA"]{--cr-ao:#E0C48A;--cr-af:#A3202B;--cr-as:#7E1820}
+html[data-theme="dark"] .cr-needle[data-pointer="arrowB"],html.dark .cr-needle[data-pointer="arrowB"]{--cr-ao:#F6F1E7;--cr-af:#E5524A;--cr-as:#BC3E37}
+html[data-theme="dark"] .cr-needle[data-pointer="arrowA"] .cr-ao,html.dark .cr-needle[data-pointer="arrowA"] .cr-ao{stroke-width:1.75}
+.cr-k-forecast .cr-al,.cr-k-forecast .cr-ar{fill-opacity:.25}
+.cr-k-forecast .cr-ao{stroke-dasharray:22 8;stroke-linecap:butt}
+.cr-key-arrow,.cr-conv{display:block;text-align:center;margin:6px 0 0;padding:0;font:600 13px/1.25 "Source Sans 3",sans-serif;color:var(--ink2)}
+.cr-conv{margin-top:2px;font-size:12px}
+@media (prefers-reduced-motion:reduce){.cr-needle,.cr-needle *{transition:none;animation:none}}
+"""
 
-def apply(data: bytes, variant: str) -> bytes:
+
+def apply(data: bytes, variant: str, pointer: str = "") -> bytes:
     """Rewrite any wi-dial already in the page, and inject the preview CSS into <head>
     even when the shell has no dial yet (Helm Before You Launch loads the card from JSON)."""
     if variant not in VARIANTS:
         return data
+    if pointer not in POINTERS:
+        pointer = ""
     try:
         text = data.decode("utf-8")
     except UnicodeDecodeError:
         return data
     changed = False
     if 'class="wi-dial"' in text:
-        new = rewrite(text, variant)
+        new = rewrite(text, variant, pointer)
         if new != text:
             text = new
         changed = True
     if "</head>" in text and 'id="cr-compass"' not in text:
         text = text.replace("</head>", '<style id="cr-compass">%s</style>\n</head>' % CSS, 1)
+        changed = True
+    if pointer and "</head>" in text and 'id="cr-compass-arrow"' not in text:
+        text = text.replace("</head>", '<style id="cr-compass-arrow">%s</style>\n</head>' % ARROW_CSS, 1)
         changed = True
     if not changed:
         return data
