@@ -1064,5 +1064,87 @@ class V1PreviewIsolation(ArrowPointerIsolation):
         self.assertEqual(self._get("/wind?instrument=v1", ck)[1], self._get("/wind", ck)[1])
 
 
+class WindViewerArrowClearanceT694u(unittest.TestCase):
+    """Ed t694u: the compact Wind Viewer arrow must not paint over the N/E/S/W letters at any bearing.
+
+    Letter geometry is from wind.html (viewBox 64, 7px bold caps, baselines/anchors below); ink boxes
+    use a 0.72 em cap height and a conservative 3.6-unit half width (the widest letter, W).
+    """
+    LETTERS = {"N": (32.0, 12.0), "S": (32.0, 58.0), "W": (8.0, 35.0), "E": (56.0, 35.0)}
+    CAP, HALF_W = 0.72 * 7.0, 3.6
+    STROKE = 2.5  # compact outline width in arrow units (see the client script)
+
+    def _min_clearance(self, scale: float) -> float:
+        pts = [tuple(float(v) for v in m) for m in re.findall(r"(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)", C.arrow_paths("arrow1", compact=True)["out"])]
+        poly = []
+        for i, a in enumerate(pts):
+            b = pts[(i + 1) % len(pts)]
+            n = max(1, int(math.hypot(b[0] - a[0], b[1] - a[1]) * scale / 0.25) + 1)
+            poly += [((a[0] + (b[0] - a[0]) * k / n) * scale, (a[1] + (b[1] - a[1]) * k / n) * scale) for k in range(n)]
+        half = self.STROKE * scale / 2
+        best = 1e9
+        for deg in range(360):
+            r = math.radians(deg)
+            cs, sn = math.cos(r), math.sin(r)
+            for px, py in poly:
+                x, y = 32 + px * cs - py * sn, 32 + px * sn + py * cs
+                for lx, ly in self.LETTERS.values():
+                    dx = max(lx - self.HALF_W - x, 0, x - (lx + self.HALF_W))
+                    dy = max(ly - self.CAP - y, 0, y - ly)
+                    best = min(best, math.hypot(dx, dy) - half)
+        return best
+
+    def test_current_scale_clears_every_letter_at_every_bearing(self):
+        self.assertGreaterEqual(self._min_clearance(C.WV_SCALE), 0.5)
+
+    def test_previous_r24_scale_did_collide(self):
+        # Guards the test itself: the old tip radius is a real collision under the same geometry.
+        self.assertLess(self._min_clearance(24.0 / C.ARROW_TIP), 0.0)
+
+    def test_tip_radius_is_pinned_and_scale_is_a_pure_size_change(self):
+        self.assertAlmostEqual(C.WV_SCALE * C.ARROW_TIP, 18.8, places=6)
+        js = C.client_v1(b"<html><body></body></html>", "wind").decode()
+        self.assertIn("arrow(PC,%.4f,32,false," % C.WV_SCALE, js)  # still no flip: viewer rotates by (from + 180)
+
+
+class DashboardArrowClearanceT694u(unittest.TestCase):
+    """Ed t694u: the Regional Dashboard V1 arrow stays clear of the numeral ring through a full turn.
+
+    Geometry from dashboard.js windDialSvg(): centre 150, cardinals at r104 (baseline y+6, 19px max),
+    numerals at r106 (baseline y+3.5, 12px max, three digits). Boxes are deliberately generous
+    (cap height 0.72 em; half widths 10 for the cardinals and 11 for the numerals).
+    """
+    def _boxes(self):
+        def pol(r, deg):
+            a = math.radians(deg - 90)
+            return 150 + r * math.cos(a), 150 + r * math.sin(a)
+        out = []
+        for deg in (0, 90, 180, 270):
+            x, y = pol(104, deg)
+            out.append((x - 10, y + 6 - 0.72 * 19, x + 10, y + 6))
+        for deg in (30, 60, 120, 150, 210, 240, 300, 330):
+            x, y = pol(106, deg)
+            out.append((x - 11, y + 3.5 - 0.72 * 12, x + 11, y + 3.5))
+        return out
+
+    def test_clearance_every_degree(self):
+        scale = C.DASH_SCALE
+        pts = [tuple(float(v) for v in m) for m in re.findall(r"(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)", C.V1_PATH)]
+        poly = []
+        for i, a in enumerate(pts):
+            b = pts[(i + 1) % len(pts)]
+            n = max(1, int(math.hypot(b[0] - a[0], b[1] - a[1]) * scale / 0.25) + 1)
+            poly += [((a[0] + (b[0] - a[0]) * k / n) * scale, (a[1] + (b[1] - a[1]) * k / n) * scale) for k in range(n)]
+        half, best, boxes = 1.5 * scale / 2, 1e9, self._boxes()
+        for deg in range(360):
+            r = math.radians(deg)
+            cs, sn = math.cos(r), math.sin(r)
+            for px, py in poly:
+                x, y = 150 + px * cs - py * sn, 150 + px * sn + py * cs
+                for x0, y0, x1, y1 in boxes:
+                    best = min(best, math.hypot(max(x0 - x, 0, x - x1), max(y0 - y, 0, y - y1)) - half)
+        self.assertGreaterEqual(best, 1.0)
+
+
 if __name__ == "__main__":
     unittest.main()
