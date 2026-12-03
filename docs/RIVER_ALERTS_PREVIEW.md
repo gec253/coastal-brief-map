@@ -43,7 +43,7 @@ failed feed with nothing active is Unavailable, never Clear. Every product carri
 ## Geography
 
 Counties per region are explicit in `REGION_SCOPE`. Wilmington and Carolina/Kure use New Hanover only; Topsail uses Pender and Onslow; Falls Lake
-is Wake only; the Neuse region is Wake, Johnston and Wayne. Greene, Lenoir and Pitt (Contentnea Creek / Hookerton) are in no region, so the
+is Wake and Durham (not Granville); the Neuse region is Wake, Johnston and Wayne. Greene, Lenoir and Pitt (Contentnea Creek / Hookerton) are in no region, so the
 Contentnea warning cannot attach to a Neuse page. A ramp asks for its own county only (Castle Hayne = New Hanover `NCC129`), so the Burgaw
 (Pender `NCC141`) advisory is never shown as in effect at Castle Hayne. It appears on Topsail and Holly Shelter, labelled River, with its WHERE line.
 
@@ -82,4 +82,13 @@ The preview region `neuse-river` is "Neuse River (Falls Dam to Goldsboro)." Its 
 
 The Before You Launch / ramp-directory area labeled "Neuse River" is a broader grouping of 25 published pilot ramps. It includes ramps downstream of Goldsboro whose official counties are Craven, Jones, Lenoir or Pamlico. Those counties are not added to `neuse-river` `REGION_SCOPE`. Each ramp's preview BYL card still checks that ramp's own listed county and coordinates, independently of the regional page. Binding a BYL card to the regional scope would be a regression.
 
-A narrowly scoped Falls Lake Durham County regional-scope correction is documented separately as evidence and is not implemented here.
+### Falls Lake Durham County (Ed t695u, 3 Dec 2026)
+
+`REGION_SCOPE["falls-lake"]` is now `{"counties": ["Wake", "Durham"], "extra": ["NCZ025"]}`. The regional Helm and preview Brief query the dam point (`35.9411,-78.5833`), Wake `NCC183`, Durham `NCC063`, Wake forecast zone `NCZ041` (existing `alertZones`), and Durham forecast zone `NCZ025`. Granville (`NCC077`, `NCZ008`) is not in the alert scope.
+
+USACE states that the main body of the lake is in Wake and Durham counties and that some embayments extend into Granville County. The region area string in `data/regions.json` ("Neuse River basin · Wake, Durham & Granville counties") describes that geography and was not edited. Preview Clear and Unavailable wording names only the monitored counties, for example:
+
+* Clear: "Checked: alerts at the Falls Lake Dam (USGS 02087182); and land and river-flood products for Wake and Durham counties. River flood products for gauges in other counties, including upstream of this area, are not part of this check."
+* Unavailable (county feed down): "Could not read: Wake and Durham counties (land and river-flood products). This page cannot say whether any marine, land or river-flood products are in effect."
+
+Granville is not presented as alert coverage. Jordan Lake's scope is unchanged (Chatham and Durham). `data/regions.json` was not edited. Step 3 remains on hold.
