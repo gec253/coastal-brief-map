@@ -62,6 +62,133 @@ Times are formatted from the ISO value, so the weekday is computed, never typed.
 
 ## Allowlist guard
 
-`tests/test_nav_v2.py` `Budget.test_only_preview_files_changed_from_production` lists the files a preview branch may change. New files
-(`river_alerts.py`, `tests/test_river_alerts_preview.py`, `docs/RIVER_ALERTS_PREVIEW.md`) are not on it.
-That guard is not edited here; it needs Ed's named approval to add them before any merge.
+`tests/test_nav_v2.py` `Budget.test_only_preview_files_changed_from_production` names these three river-alert files
+(Ed t674u): `river_alerts.py`, `tests/test_river_alerts_preview.py`, and `docs/RIVER_ALERTS_PREVIEW.md`. They are in
+production `e5b4798`. This geography review does not amend the guard and does not change the two code and test files.
+
+## Geographic verification (Ed t687u, 3 Dec 2026)
+
+Reconciled against official NWS sources on Thursday, December 3, 2026 (America/New_York). No zone, county, forecast
+point or gauge was invented. Step 3 (an “upstream on this river, not in effect here” notice) remains on **HOLD**.
+`REGION_SCOPE` was not changed: every Wilmington and Pender assignment already matches the official geography below.
+
+### The discrepancy
+
+The Northeast Cape Fear flows from Pender County into New Hanover County and joins the Cape Fear at Wilmington.
+Castle Hayne (Wilmington region, New Hanover) is downstream of the official Burgaw forecast point (Pender). Holly
+Shelter, Sawpit Landing and Shelter Creek sit in Pender on the same river. A Pender-only river product is therefore
+in effect at the Pender ramps and on the Topsail region page, and is **not** in effect at Castle Hayne or on the
+Wilmington region page, unless NWS also codes New Hanover.
+
+The 2 Dec 2026 acceptance PDF said “Wilmington and Carolina/Kure Helm or brief pages also carry the Pender County
+check.” That sentence is incorrect. The code, the tests (`test_wilmington_region_never_asks_for_pender`,
+`test_castle_hayne_checks_new_hanover_not_pender`, `test_burgaw_product_reaches_pender_pages_not_new_hanover_pages`)
+and the official UGC all agree: Wilmington and Carolina/Kure query New Hanover only. A Burgaw (Pender `NCC141`)
+product must not be shown as in effect there. The Clear wording already says that gauges in other counties, including
+upstream, are not part of this check. The optional upstream notice is Step 3 and stays on hold.
+
+### Official identifiers (checked 3 Dec 2026)
+
+County zones (`https://api.weather.gov/zones?type=county&area=NC`, 100 of 100 names and IDs match `NC_COUNTY_ZONE`):
+
+| Place | County UGC | Official name | Forecast office | Source |
+|---|---|---|---|---|
+| New Hanover | `NCC129` | New Hanover | ILM | `https://api.weather.gov/zones/county/NCC129` |
+| Pender | `NCC141` | Pender | ILM | `https://api.weather.gov/zones/county/NCC141` |
+| Onslow | `NCC133` | Onslow | MHX | `https://api.weather.gov/zones/county/NCC133` |
+| Brunswick | `NCC019` | Brunswick | ILM | `https://api.weather.gov/zones/county/NCC019` |
+| Bladen | `NCC017` | Bladen | ILM | `https://api.weather.gov/zones/county/NCC017` |
+| Sampson | `NCC163` | Sampson | RAH | `https://api.weather.gov/zones/county/NCC163` |
+| Duplin | `NCC061` | Duplin | (county zone; forecast office MHX at Chinquapin) | `https://api.weather.gov/zones/county/NCC061` |
+
+Public and marine forecast zones (`https://api.weather.gov/zones/forecast/{id}`):
+
+| UGC | Official name | CWA | Used on |
+|---|---|---|---|
+| `NCZ107` | Inland New Hanover | ILM | Wilmington and Carolina/Kure extra |
+| `NCZ108` | Coastal New Hanover | ILM | Wilmington and Carolina/Kure `alertZones` |
+| `NCZ105` | Inland Pender | ILM | Topsail extra |
+| `NCZ106` | Coastal Pender | ILM | Topsail `alertZones` |
+| `NCZ198` | Inland Onslow | MHX | Topsail extra |
+| `NCZ199` | Coastal Onslow | MHX | Topsail `alertZones` |
+| `AMZ250` | Coastal waters from Surf City to Cape Fear NC out 20 nm | ILM | Wilmington, Carolina/Kure, Topsail `alertZones` |
+| `AMZ158` | S of Cape Lookout NC to Surf City NC out to 20 NM | MHX | Topsail `alertZones` |
+
+NWS Wilmington office coverage: `https://api.weather.gov/offices/ILM` and `https://www.weather.gov/ilm/`. ILM
+responsible North Carolina counties are Bladen `NCC017`, Brunswick `NCC019`, Columbus `NCC047`, New Hanover
+`NCC129`, Pender `NCC141` and Robeson `NCC155`. Onslow is MHX, not ILM. ILM being the office for both New Hanover
+and Pender does not put Pender products in effect on a New Hanover page.
+
+### Forecast points and gauges (NWPS / AHPS)
+
+Metadata from `https://api.water.noaa.gov/nwps/v1/gauges/{LID}` and the public pages `https://water.noaa.gov/gauges/{LID}`:
+
+| LID | Official name | County | WFO | USGS | Upstream / downstream | Public page |
+|---|---|---|---|---|---|---|
+| `CHIN7` | N.E. Cape Fear River near Chinquapin | Duplin | MHX | 02108000 | (none) / `BGWN7` | `https://water.noaa.gov/gauges/CHIN7` |
+| `BGWN7` | N.E. Cape Fear River near Burgaw | Pender | ILM | 02108566 | `CHIN7` / `WLON7` | `https://water.noaa.gov/gauges/BGWN7` |
+| `WLON7` | Cape Fear River at Wilmington (IN MLLW) | New Hanover | ILM | (tidal MLLW site) | `CPFN7` / `STHN7` | `https://water.noaa.gov/gauges/WLON7` |
+| `CPFN7` | Cape Fear River at Lock 1 | Bladen | ILM | 02105769 | `CFEN7` / `WLON7` | `https://water.noaa.gov/gauges/CPFN7` |
+| `STHN7` | Cape Fear River at Southport | Brunswick | ILM | | `WLON7` / (none) | `https://water.noaa.gov/gauges/STHN7` |
+| `TOMN7` | Black River near Tomahawk | Sampson | RAH | 02106500 | (none listed) | `https://water.noaa.gov/gauges/TOMN7` |
+
+NWPS lists `BGWN7` downstream as `WLON7`. That is a reach-network fact, not a reason to treat a Pender flood product
+as in effect at Wilmington, or a Wilmington tide reading as a Burgaw flood reading. `TOMN7` is Sampson County,
+office RAH, forecast zone `NCZ089` Sampson (`https://api.weather.gov/zones/forecast/NCZ089`). It is not in the
+Wilmington, Topsail or Cape Fear River (Lillington to Lock 1) scopes, and it was not added.
+
+The Cape Fear River preview region stays Harnett, Cumberland and Bladen (Lillington to Lock 1). That matches the
+main-stem points `LLLN7`–`CPFN7`. It does not include Wilmington, Pender, the Northeast Cape Fear, or the Black River.
+
+### Point lookups (`https://api.weather.gov/points/{lat},{lon}`)
+
+| Location | Coordinates | County zone | Forecast zone | CWA |
+|---|---|---|---|---|
+| Castle Hayne ramp | 34.3635, −77.8966 | `NCC129` | `NCZ107` Inland New Hanover | ILM |
+| Dram Tree Park | 34.2275, −77.9503 | `NCC129` | `NCZ107` Inland New Hanover | ILM |
+| Cape Fear at Wilmington (`WLON7`) | 34.2267, −77.9533 | `NCC129` | `NCZ107` Inland New Hanover | ILM |
+| Wrightsville Beach ramp | 34.2184, −77.8112 | `NCC129` | `NCZ108` Coastal New Hanover | ILM |
+| Carolina Beach / Kure anchor | 34.0317, −77.8933 | `NCC129` | `NCZ108` Coastal New Hanover | ILM |
+| Burgaw gauge (`BGWN7`) | 34.5983, −77.8753 | `NCC141` | `NCZ105` Inland Pender | ILM |
+| Holly Shelter ramp | 34.5486, −77.8163 | `NCC141` | `NCZ105` Inland Pender | ILM |
+| Sawpit Landing | 34.5865, −77.8218 | `NCC141` | `NCZ105` Inland Pender | ILM |
+| Shelter Creek | 34.6124, −77.8032 | `NCC141` | `NCZ105` Inland Pender | ILM |
+| Hampstead ramp | 34.4063, −77.6060 | `NCC141` | `NCZ106` Coastal Pender | ILM |
+| Surf City ramp | 34.4287, −77.5500 | `NCC141` | `NCZ106` Coastal Pender | ILM |
+| Black River near Tomahawk (`TOMN7`) | 34.7547, −78.2892 | `NCC163` | `NCZ089` Sampson | RAH |
+
+A BYL card uses the ramp’s listed county only. Those listing counties match the point lookups above.
+
+### Related finding, not changed
+
+Rices Creek (`baa-rices-creek`, Winnabow) is a published Wilmington-area ramp in Brunswick County. The official
+point is `NCC019`, `NCZ109` Inland Brunswick (`https://api.weather.gov/zones/forecast/NCZ109`), office ILM. Wilmington
+`REGION_SCOPE` does not query Brunswick. This review did not add it: the authorized question was Wilmington and
+Pender, and adding a county would imply broader coverage than is queried today. Flagged for a later named decision.
+
+## Steps 1 and 2 — owner acceptance checklist
+
+Private preview only. Step 3 remains on hold. Public activation needs a separate authorization.
+
+1. **Clear wording (Step 1).** On Wilmington Helm and the Castle Hayne card, a Clear names the areas actually
+   checked (marine and coastal zones; New Hanover County land and river-flood products) and states that river flood
+   products for gauges in other counties, including upstream, are not part of this check. It does not read as an
+   all-clear for Pender or for the Northeast Cape Fear at Burgaw.
+2. **Wilmington and Carolina/Kure geography (Step 2).** Those pages query `AMZ250`, `NCZ108`, `NCZ107` and
+   `NCC129` only. They do not query Pender `NCC141` or Inland Pender `NCZ105`. A fixture or live Pender-only product
+   leaves these pages Clear (or Unavailable if a required New Hanover or marine feed failed), never Active for that
+   product.
+3. **Topsail geography (Step 2).** The Topsail page queries `NCZ199`, `NCZ106`, `AMZ158`, `AMZ250`, plus `NCZ105`,
+   `NCZ198`, `NCC141` and `NCC133`. A Pender (`NCC141`) river product appears here, labelled **River**, with the
+   official WHERE line (for example “Northeast Cape Fear River near Burgaw”), office, issued and expires times, and
+   its own “NWS alert text” link.
+4. **Ramp cards.** Castle Hayne asks for New Hanover `NCC129` only and does not show a Pender-only product as in
+   effect. Holly Shelter (and Sawpit Landing / Shelter Creek, when opened) ask for Pender `NCC141` and do show that
+   product, labelled River, with the WHERE line. No card implies coverage of a county it did not query.
+5. **Four states stay distinct.** **Active** shows the official product. **Incomplete** still shows a known active
+   product and names the feed that could not be read (“Coverage incomplete: … Other products may be in effect; check
+   weather.gov.”). **Unavailable** is used when a required feed failed and nothing active is known; it never reads as
+   Clear. **Clear** is used only when every required check succeeded and returned nothing.
+6. **Safeguards preserved.** Marine / land / river labels remain distinct. Active warnings are never suppressed
+   because another feed is down. Official source links remain. Incomplete coverage is named. No public route
+   changes. No advertising, domain, DNS, or environment changes. Step 3 is not started.
