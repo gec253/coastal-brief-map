@@ -371,3 +371,20 @@ Preview only. No public file changed.
 - **Smallest fix.** `compass_rose.apply()` rewrites that one fetch URL in preview HTML to append the resolved, fixed `&compass=<a|b>[&pointer=<arrow1|arrow2>]`. `signature_helm.py` (shared with public) is untouched, and `apply()` only runs when the preview URL asks for compass, pointer or instrument, so public HTML is byte-identical.
 - **Tests (appended to `tests/test_compass_rose_1202.py`, none changed).** `FreshSwapV1T703u`: patched URL for all four lakes; unchanged without `instrument`; public pages carry no patch; the re-fetch URL renders V1 (no `wi-arrow`, no "Blowing to") when the wind zone is present.
 - **Region picker (Ed t702u).** The same fix also covers the region picker (both `change` handlers that navigate with `?region=` and the no-script form, via two hidden `compass`/`pointer` inputs), so switching region in the preview keeps V1. Reload and theme toggle already kept it (the URL query stays; the toggle is script-only). Tests: `FreshAsyncRefreshKeepsInstrumentT703u` pins the freshwater first paint to the loading shell (the only state that carries `FRESH_JS`) so it does not depend on a warm cache.
+
+## Public V1 release candidate: PUBLIC_V1_INSTRUMENT (CBS-107, Ed t704u / t705u)
+
+**One setting.** `PUBLIC_V1_INSTRUMENT` on the Render service. On = `1`, `true`, `on` or `yes` (any letter case, spaces ignored). Absent, empty, `0`, `false`, `off` or any other value = off. It is read from the environment on every request (`launch_flags.flag_on`), never cached at import. Off is byte-identical to the previous release.
+
+**On renders what `?instrument=v1` renders in the private preview** (Mariner's Card B plus the V1 Classic arrow) on:
+
+| Public surface | How |
+|---|---|
+| `/` and `/?region=` (all public saltwater regions, falls-lake, jordan-lake, neuse-river), including the freshwater `FRESH_JS` swap | `compass_rose.public_home()` in `_send_public_home`; the swap re-fetches the plain public URL, which the flag renders as V1, so it persists through every refresh |
+| `/dashboard` | `compass_rose.public_view(…, "dash")` in `_send_html` (the same client overlay as the preview) |
+| `/wind` | `compass_rose.public_view(…, "wind")` |
+| `/before-you-launch/<ramp>` (shell and `.json`) | `compass_rose.public_byl()` after the public cache: shell gets the V1 and instrument styles, JSON gets only the `wind_obs` fragment (shared Concept B card plus V1, same builder as the preview). The public cache keeps the untouched response, so a flag flip needs no flush |
+
+Not touched: ads, ad pause (`ADS_FORCE_OFF`), alert states, data, routes, preview auth. Cape Fear is not a public region, so no public path reaches it. Private preview behaves as before whether the flag is on or off.
+
+Tests (new only): `PublicV1ReleaseCandidateT704u`.
