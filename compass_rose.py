@@ -527,6 +527,14 @@ html[data-theme="dark"] .cr-sw-ar path,html.dark .cr-sw-ar path{stroke:#F6F1E7}
 """
 
 
+_FRESH_SWAP = 'fetch(location.pathname+"?region="+encodeURIComponent(rid),'
+
+
+def _swap_params(variant: str, pointer: str) -> str:
+    """Fixed query suffix for the freshwater swap re-fetch; both values are validated constants."""
+    return "&compass=%s" % variant + ("&pointer=%s" % pointer if pointer else "")
+
+
 def apply(data: bytes, variant: str, pointer: str = "") -> bytes:
     """Rewrite any wi-dial already in the page, and inject the preview CSS into <head>
     even when the shell has no dial yet (Helm Before You Launch loads the card from JSON)."""
@@ -543,6 +551,12 @@ def apply(data: bytes, variant: str, pointer: str = "") -> bytes:
         new = rewrite(text, variant, pointer)
         if new != text:
             text = new
+        changed = True
+    # Freshwater homes fill in after load: FRESH_JS re-fetches the page with only ?region= and swaps #helm,
+    # which dropped the preview query and put the old instrument back. Carry the resolved (fixed, not
+    # user-supplied) compass/pointer on that re-fetch so the swapped card is rewritten the same way.
+    if _FRESH_SWAP in text:
+        text = text.replace(_FRESH_SWAP, _FRESH_SWAP.replace('(rid)', '(rid)+"%s"' % _swap_params(variant, pointer), 1), 1)
         changed = True
     if "</head>" in text and 'id="cr-compass"' not in text:
         text = text.replace("</head>", '<style id="cr-compass">%s</style>\n</head>' % CSS, 1)
