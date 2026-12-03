@@ -199,6 +199,85 @@ frozen B geometry, cookie-gated hooks that leave public `/dashboard` and
 plus geometry-parity tests. Estimate a half-day to a day; it can follow once
 usage and approval allow.
 
+## Pointer revision, two arrow variations (Ed t685u, 3 Dec 2026)
+
+Private preview only. Yesterday’s accepted Mariner’s Card (Concept B) and Classic
+Rose (Concept A) diamond needle is preserved as the default and the fallback.
+
+A preview-only query parameter selects a replacement pointer on the same
+cookie-gated Helm preview routes already used for `?compass=a|b`:
+
+* `?compass=b&pointer=arrowA` — Arrow A, slim classic
+* `?compass=b&pointer=arrowB` — Arrow B, tapered
+* `?compass=b` (no `pointer`, or an unrecognized value) — accepted red-and-white
+  diamond, byte-identical to production tip `e5b4798`
+
+Dashboard and Wind Viewer compass work remains on hold until a pointer is
+accepted.
+
+### What is unchanged
+
+The face, traditional nautical rose, brass detailing, cardinal lettering,
+typography, proportions and Light/Dark styling are the same. Wind calculations,
+source lines, timestamps and data-quality states are untouched. Calm and
+variable still show no pointer (calm is never drawn as zero-with-direction;
+variable keeps its speed). Unavailable still shows no pointer and no rose.
+Public `/`, `/before-you-launch`, `/wind` and `/dashboard` ignore both
+`compass` and `pointer`.
+
+The existing `CSS` constant, diamond `needle_svg()`, and `apply(..., variant)`
+output without a pointer are byte-identical to the accepted 2 Dec design.
+
+### Convention
+
+Graphics point where the air is going. The numerical reading remains the
+meteorological FROM bearing. For the arrows, the head is drawn at north in
+native coordinates and the group is rotated by `(from_deg + 180) % 360`, so
+the head points TO. A south wind (from 180°) points the arrow north; a
+northeast wind (from 45°) points it southwest.
+
+The diamond is unchanged: it is still rotated by `from_deg` because its red tip
+is drawn at north (FROM) and its white tip already sits at the TO bearing.
+
+Under the hero dial the arrows replace the red/white swatch key with the site
+phrase style and an explicit convention line, for example:
+
+> From the South · Blowing North
+> Arrow shows where the wind is blowing
+
+The svg `aria-label` states the FROM bearing, the blowing-toward direction, and
+“Arrow shows where the wind is blowing.” `prefers-reduced-motion: reduce`
+cancels any transition or animation on the needle (none is added).
+
+### The two variations
+
+Both arrows are a rich maritime red (`#A3202B` in light; the same deep red on
+Arrow A in dark, and the existing preview red `#E5524A` on Arrow B in dark),
+with a slight lit/shaded split down the shaft. Tips reach r70, inside the
+letter ring, matching the accepted diamond length.
+
+* **Arrow A, slim classic.** Narrow shaft, sharp head, a small swallow-tail
+  fletching cue, brass outline (brass-ink `#7A5C24` in light, bright brass
+  `#E0C48A` in dark) and a thin ivory hairline so the edge stays readable
+  against the fill. The darker fill in dark mode is intentional: a bright red
+  cannot also sit 3:1 from a brass outline, so the brass stroke carries the
+  shape against the dark face (`#E0C48A` vs `#123651` is 7.43:1; vs `#A3202B`
+  is 4.44:1).
+* **Arrow B, tapered.** Slightly bolder head and shaft, no fletching, a fine
+  ink outline in light (`#0B2A3D`) and ivory outline in dark (`#F6F1E7`). Dark
+  fill `#E5524A` vs the ivory outline is 3.31:1 and vs the face is 3.37:1.
+
+### Wiring
+
+`compass_rose.pointer_opt(q)` reads `pointer`. `apply()` and `rewrite()` take
+an optional third argument that defaults to `""`. `server.py` passes it on the
+same lazy, cookie-gated `/preview/helm-phase1` home and Before You Launch
+routes (including the path-scoped `cb_pointer` cookie, next to `cb_compass`,
+so the BYL JSON fragment stays in sync when the page script fetches without
+the query string). No public handler imports this module. No new files were
+added; the allowlisted files touched are `compass_rose.py`, `server.py`, this
+document and `tests/test_compass_rose_1202.py`.
+
 ## BylWave1 fixture clock (Ed t688u, 3 Dec 2026)
 
 Four Before You Launch Compass B tests in `tests/test_compass_rose_1202.py`
