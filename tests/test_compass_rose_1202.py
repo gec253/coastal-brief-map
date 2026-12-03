@@ -1435,5 +1435,217 @@ class FreshAsyncRefreshKeepsInstrumentT703u(ArrowPointerIsolation):
 
 
 
+class PublicV1ReleaseCandidateT704u(ArrowPointerIsolation):
+    """CBS-107 (Ed t704u / t705u): V1 on the public surfaces behind ONE setting, PUBLIC_V1_INSTRUMENT.
+    OFF (absent, empty, 0, false, garbage) is byte-identical to the previous release; ON renders what the
+    private preview renders with ?instrument=v1. New tests only; every existing test and guard is untouched."""
+
+    FLAG = "PUBLIC_V1_INSTRUMENT"
+    SWAP = b'fetch(location.pathname+"?region="+encodeURIComponent(rid),'
+    HOMES = ("crystal-coast", "emerald-isle", "falls-lake", "jordan-lake", "neuse-river")
+    OFF_VALUES = ("", "0", "false", "off", "no", "garbage", "2", "y", "enabled", "v1")
+    ON_VALUES = ("1", "true", "on", "yes", "On", "TRUE", "Yes", " on ")
+
+    def setUp(self):
+        import byl_public
+        from unittest import mock
+        self._mock = mock
+        byl_public.CACHE.clear()
+        self.addCleanup(byl_public.CACHE.clear)
+        env = mock.patch.dict(os.environ, {"PUBLIC_BYL": "1"})
+        env.start()
+        self.addCleanup(env.stop)
+        os.environ.pop(self.FLAG, None)
+        patcher = mock.patch("signature_helm._fresh_state", lambda rid, *a, **k: (None, True))
+        patcher.start()   # freshwater first paint = loading shell (the only state that carries FRESH_JS)
+        self.addCleanup(patcher.stop)
+
+    def _flag(self, value):
+        if value is None:
+            os.environ.pop(self.FLAG, None)
+        else:
+            os.environ[self.FLAG] = value
+
+    def _surfaces(self):
+        slug = "baa-beaufort"
+        return (["/?region=" + h for h in self.HOMES] + ["/", "/dashboard?region=crystal-coast", "/wind",
+                "/before-you-launch/" + slug, "/before-you-launch/%s.json" % slug, "/before-you-launch"])
+
+    @staticmethod
+    def _zone(body):
+        m = re.search(rb'<article class="hp3-zone hp3-wind.*?</article>', body, re.S)
+        return m.group(0) if m else b""
+
+    def test_flag_parsing_absent_empty_zero_false_garbage_and_mixed_case(self):
+        self._flag(None)
+        self.assertFalse(C.v1_public_on())
+        for v in self.OFF_VALUES:
+            self._flag(v)
+            self.assertFalse(C.v1_public_on(), repr(v))
+        for v in self.ON_VALUES:
+            self._flag(v)
+            self.assertTrue(C.v1_public_on(), repr(v))
+        self._flag(None)
+        self.assertFalse(C.v1_public_on())
+
+    def test_off_values_are_byte_identical_to_unset_on_every_public_surface(self):
+        _freeze_clock_and_replay_upstream(self)
+        base = {p: self._get(p) for p in self._surfaces()}
+        for v in self.OFF_VALUES:
+            self._flag(v)
+            for p, (st, body) in base.items():
+                st2, body2 = self._get(p)
+                self.assertEqual((st2, body2), (st, body), (v, p))
+        self._flag(None)
+
+    def test_on_renders_v1_on_every_public_surface(self):
+        _freeze_clock_and_replay_upstream(self)
+        for v in self.ON_VALUES:
+            self._flag(v)
+            st, body = self._get("/?region=crystal-coast")
+            self.assertIn(b"cr-p-arrow1", self._zone(body), v)
+        self._flag("1")
+        for rid in self.HOMES:
+            st, body = self._get("/?region=" + rid)
+            self.assertEqual(st, 200, rid)
+            z = self._zone(body)
+            self.assertIn(b"cr-p-arrow1", z, rid)
+            self.assertIn(b"Arrow shows where the wind is blowing", z, rid)
+            self.assertNotIn(b'class="wi-arrow"', z, rid)
+            self.assertNotIn(b"Blowing to", z, rid)
+            self.assertNotIn(b"&compass=", body.split(b"function swap", 1)[-1][:300], rid)   # public URLs carry no preview params
+        for path in ("/dashboard?region=crystal-coast", "/wind"):
+            st, body = self._get(path)
+            self.assertEqual(st, 200, path)
+            self.assertIn(b'id="cr-v1-js"', body, path)
+        st, shell = self._get("/before-you-launch/baa-beaufort")
+        self.assertIn(b'id="cr-byl-wi"', shell)
+        self.assertIn(b'id="cr-compass"', shell)
+        self.assertIn(b".wi-dial", shell)
+        st, raw = self._get("/before-you-launch/baa-beaufort.json")
+        self.assertEqual(st, 200)
+        frag = json.loads(raw)["fragments"].get("wind_obs", "")
+        if "wi-dial" in frag:   # live card present: it must be V1, never the old instrument
+            self.assertIn("cr-p-arrow1", frag) if 'data-from-deg=' in frag else self.assertIn("cr-dial", frag)
+            self.assertNotIn('class="wi-arrow"', frag)
+        st, idx = self._get("/before-you-launch")
+        self.assertNotIn(b'id="cr-byl-wi"', idx)
+
+    def test_public_byl_json_equals_the_preview_card_and_keeps_every_convention(self):
+        from tests._clock import freeze_modules as _fm
+        _fm(self, _BYL_FIXTURE_NOW, "helm_phase1")
+        cards = {
+            "observed": _byl_card(kind="obs"),
+            "related": _byl_card(),
+            "calm": _byl_card(kt=0, mph=0, gust_kt=None, gust_mph=None, deg=None, dir="", calm=True),
+            "variable": _byl_card(deg=None, dir="VRB"),
+            "stale": _byl_card(time="2026-11-30T06:48:00-05:00", when="Nov 30"),
+            "regional": _byl_card(role="regional_wind_reference", station_name="Beaufort, Duke Marine Lab",
+                                  source="NOAA CO-OPS 8656483", note="Local wind is unavailable."),
+        }
+        for name, card in cards.items():
+            raw = json.dumps({"id": "x", "cards": {"wind_obs": card}, "fragments": {"wind_obs": "<section>old</section>"}}).encode()
+            pub = json.loads(C.public_byl("/before-you-launch/x.json", "application/json", raw))
+            pre = json.loads(H.upgrade_byl_json(raw, rewrite_wind=lambda h: C.rewrite(h, "b", "arrow1")))
+            self.assertEqual(pub["fragments"]["wind_obs"], pre["fragments"]["wind_obs"], name)   # exactly the preview card
+            self.assertEqual(pub["cards"], {"wind_obs": card}, name)                            # data untouched
+            frag = pub["fragments"]["wind_obs"]
+            self.assertNotIn('class="wi-arrow"', frag, name)
+            self.assertIn("cr-dial", frag, name)                                                  # a ring or an arrow, always V1 markup
+            if card.get("source"):
+                self.assertIn(str(card["source"]).split()[0], frag, name)                         # source attribution kept
+            if "data-from-deg=" in frag:                                                          # arrow downwind, number is FROM
+                frm = float(re.search(r'data-from-deg="([-\d.]+)"', frag).group(1))
+                arr = float(re.search(r'data-arrow-deg="([-\d.]+)"', frag).group(1))
+                self.assertEqual(arr, (frm + 180) % 360, name)
+        regional = json.loads(C.public_byl("/before-you-launch/x.json", "application/json", json.dumps(
+            {"id": "x", "cards": {"wind_obs": cards["regional"]}, "fragments": {"wind_obs": "x"}}).encode()))["fragments"]["wind_obs"]
+        self.assertIn("Regional Wind Reference", regional)
+        self.assertIn("wi-card-ref", regional)
+        # untouched when there is no wind card, and on any non-ramp path or content type
+        nowind = json.dumps({"id": "x", "cards": {}, "fragments": {"wind_obs": "<section>old</section>"}}).encode()
+        self.assertEqual(C.public_byl("/before-you-launch/x.json", "application/json", nowind), nowind)
+        self.assertEqual(C.public_byl("/before-you-launch/byl.css", "text/css", b"a{}"), b"a{}")
+        self.assertEqual(C.public_byl("/before-you-launch", "text/html", b"<html><head></head></html>"), b"<html><head></head></html>")
+        self.assertEqual(C.public_byl("/before-you-launch/x.json", "application/json", b"not json"), b"not json")
+
+    def test_cape_fear_stays_preview_only_with_the_flag_on_or_off(self):
+        for v in (None, "1"):
+            self._flag(v)
+            for path in ("/?region=cape-fear-river", "/lake?region=cape-fear-river", "/dashboard?region=cape-fear-river",
+                         "/?region=cape-fear-river&instrument=v1"):
+                self.assertEqual(self._get(path)[0], 404, (v, path))
+            for path in ("/preview/helm-phase1?region=cape-fear-river&instrument=v1", "/lake?region=cape-fear-river&instrument=v1&x=1"):
+                self.assertIn(self._get(path)[0], (404,), (v, path))   # no cookie: not found
+            st, body = self._get("/preview/helm-phase1?region=cape-fear-river&instrument=v1", self._cookie())
+            self.assertEqual(st, 200, v)
+            self.assertIn(b"cr-p-arrow1", self._zone(body), v)
+
+    def test_preview_auth_and_preview_default_are_unchanged_by_the_flag(self):
+        self._flag("1")
+        for path in ("/preview/helm-phase1?region=falls-lake&instrument=v1", "/preview/helm-phase1/dashboard?region=crystal-coast&instrument=v1",
+                     "/preview/helm-phase1/wind?instrument=v1", "/preview/helm-phase1/before-you-launch/baa-beaufort?instrument=v1"):
+            self.assertEqual(self._get(path)[0], 404, path)
+        ck = self._cookie()
+        st, plain = self._get("/preview/helm-phase1?region=crystal-coast", ck)
+        self.assertEqual(st, 200)
+        self.assertIn(b'class="wi-arrow"', self._zone(plain))     # the preview default is still the current instrument
+        self.assertNotIn(b"cr-p-arrow1", self._zone(plain))
+        st, v1 = self._get("/preview/helm-phase1?region=crystal-coast&instrument=v1", ck)
+        self.assertIn(b"cr-p-arrow1", self._zone(v1))
+
+    def test_ads_and_safety_safeguards_are_not_touched_by_the_flag(self):
+        ads = ROOT / "data" / "ads.json"
+        before = ads.read_bytes() if ads.exists() else b""
+        src = (ROOT / "compass_rose.py").read_text()
+        for word in ("ads_force_off", "ADS_FORCE_OFF", "get_ads", "ads.json", "alert_status", "river_alerts"):
+            self.assertNotIn(word, src, word)
+        _freeze_clock_and_replay_upstream(self)
+        tag = re.compile(rb'<[^>]*(?:data-ad|class="[^"]*\bad(?:-|\b)|id="[^"]*\bad(?:-|\b))[^>]*>')
+        for path in ("/", "/?region=falls-lake", "/dashboard?region=crystal-coast"):
+            self._flag(None)
+            off = self._get(path)[1]
+            self._flag("1")
+            on = self._get(path)[1]
+            self.assertEqual(tag.findall(off), tag.findall(on), path)
+        with self._mock.patch.dict(os.environ, {"ADS_FORCE_OFF": "1"}):
+            self._flag(None)
+            off = server.ads_force_off()
+            self._flag("1")
+            self.assertEqual(server.ads_force_off(), off)
+            self.assertTrue(off)
+        self.assertEqual(ads.read_bytes() if ads.exists() else b"", before)
+
+    def test_freshwater_swap_keeps_v1_under_the_flag_through_repeated_refreshes(self):
+        ck = self._cookie()
+        for rid in ("falls-lake", "jordan-lake", "neuse-river"):
+            self._flag("1")
+            st, body = self._get("/?region=" + rid)
+            self.assertEqual(st, 200, rid)
+            self.assertIn(self.SWAP, body, rid)   # the public swap URL is the plain one: the flag, not the query, decides
+            for cycle in range(3):
+                st, again = self._get("/?region=" + rid)   # what FRESH_JS re-fetches
+                z = self._zone(again)
+                self.assertEqual(st, 200, (rid, cycle))
+                self.assertIn(b"cr-p-arrow1", z, (rid, cycle))
+                self.assertNotIn(b'class="wi-arrow"', z, (rid, cycle))
+            self._flag(None)
+            st, off = self._get("/?region=" + rid)
+            self.assertIn(b'class="wi-arrow"', self._zone(off), rid)   # flag off: the previous instrument again
+
+    def test_rollback_restores_the_previous_bytes_without_a_cache_flush(self):
+        _freeze_clock_and_replay_upstream(self)
+        paths = ["/?region=crystal-coast", "/wind", "/before-you-launch/baa-beaufort", "/before-you-launch/baa-beaufort.json"]
+        self._flag(None)
+        base = {p: self._get(p) for p in paths}
+        self._flag("1")
+        on = {p: self._get(p) for p in paths}
+        for p in ("/?region=crystal-coast", "/wind", "/before-you-launch/baa-beaufort"):
+            self.assertNotEqual(on[p][1], base[p][1], p)
+        self._flag("0")
+        for p in paths:
+            self.assertEqual(self._get(p), base[p], p)   # flipped off: identical to before, same process, no restart
+
+
 if __name__ == "__main__":
     unittest.main()
