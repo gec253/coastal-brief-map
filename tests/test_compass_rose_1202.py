@@ -13,6 +13,7 @@ import re
 import sys
 import threading
 import unittest
+from datetime import datetime
 from http.client import HTTPConnection
 from pathlib import Path
 
@@ -21,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import compass_rose as C  # noqa: E402
 import helm_phase1 as H  # noqa: E402
 import server  # noqa: E402
+from tests._clock import freeze_modules  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 KEY = "localtest-000000000000000000"
@@ -286,7 +288,18 @@ def _byl_json(card, variant="b"):
     return json.loads(H.upgrade_byl_json(raw, rewrite_wind=rw))
 
 
+# Fixture card time is 2026-12-02T06:48:00-05:00 (displayed as "6:48 AM ET").
+# helm_phase1.wi_byl_fragment / wi_byl_wind_fragment pass datetime.now(timezone.utc)
+# into wind_instrument.from_byl_card, which marks a reading unavailable once its
+# age exceeds conditions.MAX_AGE_H (12 hours). Freeze that now() so these tests
+# stay within the window regardless of the real date (Ed t688u).
+_BYL_FIXTURE_NOW = datetime.fromisoformat("2026-12-02T07:00:00-05:00")
+
+
 class BylWave1(unittest.TestCase):
+    def setUp(self):
+        freeze_modules(self, _BYL_FIXTURE_NOW, "helm_phase1")
+
     def test_upgrade_rewrites_wind_obs_before_dumps_and_keeps_source_and_time(self):
         card = _byl_card()
         out = _byl_json(card, "b")
