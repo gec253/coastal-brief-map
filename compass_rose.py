@@ -580,8 +580,12 @@ V1_COLOURS = {  # same tokens as ARROW_CSS / the adopted V1 (both themes)
 }
 # Dashboard dial: viewBox 300, centre 150. The diamond-era head tip sat at r88 (R-52); keep it there.
 DASH_SCALE = 88.0 / ARROW_TIP
-# Wind Viewer compact rose: viewBox 64, centre 32, ring r28. Tip at r24.
-WV_SCALE = 24.0 / ARROW_TIP
+# Wind Viewer compact rose: viewBox 64, centre 32, ring r28. The N/E/S/W letters (7px, baselines
+# 12/58/35, x 8/56) have their inner ink edge at r20, so a tip at r24 painted over them whenever
+# the wind was within about 15 degrees of a cardinal (Ed t694u). Tip at r18.8 paints to r19.2 and keeps
+# at least 0.8 unit clear of the letters at every bearing (measured 0-359 in 1-degree steps).
+WV_TIP = 18.8
+WV_SCALE = WV_TIP / ARROW_TIP
 # Dashboard harbor mini-compass: viewBox 60, centre 30, ring r26. Tip at r23.
 MC_SCALE = 23.0 / ARROW_TIP
 
