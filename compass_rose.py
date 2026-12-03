@@ -527,6 +527,7 @@ html[data-theme="dark"] .cr-sw-ar path,html.dark .cr-sw-ar path{stroke:#F6F1E7}
 """
 
 
+_PICK_NAV = '?region="+encodeURIComponent(s.value)'
 _FRESH_SWAP = 'fetch(location.pathname+"?region="+encodeURIComponent(rid),'
 
 
@@ -555,8 +556,18 @@ def apply(data: bytes, variant: str, pointer: str = "") -> bytes:
     # Freshwater homes fill in after load: FRESH_JS re-fetches the page with only ?region= and swaps #helm,
     # which dropped the preview query and put the old instrument back. Carry the resolved (fixed, not
     # user-supplied) compass/pointer on that re-fetch so the swapped card is rewritten the same way.
+    sfx = _swap_params(variant, pointer)
     if _FRESH_SWAP in text:
-        text = text.replace(_FRESH_SWAP, _FRESH_SWAP.replace('(rid)', '(rid)+"%s"' % _swap_params(variant, pointer), 1), 1)
+        text = text.replace(_FRESH_SWAP, _FRESH_SWAP.replace('(rid)', '(rid)+"%s"' % sfx, 1), 1)
+        changed = True
+    # The region picker (select change handlers and the no-script form) also navigated with ?region= only.
+    if _PICK_NAV in text and (_PICK_NAV + '+"&compass=') not in text:
+        text = text.replace(_PICK_NAV, _PICK_NAV + '+"%s"' % sfx)
+        changed = True
+    if '<form class="picker"' in text and 'name="compass"' not in text:
+        hidden = '<input type="hidden" name="compass" value="%s">' % variant + (
+            '<input type="hidden" name="pointer" value="%s">' % pointer if pointer else "")
+        text = re.sub(r'(<form class="picker"[^>]*>)', lambda m: m.group(1) + hidden, text)
         changed = True
     if "</head>" in text and 'id="cr-compass"' not in text:
         text = text.replace("</head>", '<style id="cr-compass">%s</style>\n</head>' % CSS, 1)
