@@ -178,26 +178,17 @@ class WindReferenceSourceText(unittest.TestCase):
 
 
 class Isolation(unittest.TestCase):
-    def test_only_expected_application_files_differ_from_e5b4798(self):
+    def test_only_expected_byl_files_differ_from_e5b4798(self):
+        """The cosmetics touch only byl_data.py and byl.css among the Before You Launch files.
+        (Scoped to BYL files so the check still holds when other units, such as the arrow
+        pointers in compass_rose.py and server.py, are integrated on top.)"""
         proc = subprocess.run(
             ["git", "diff", "--name-only", BASE, "--", "."],
             cwd=ROOT, capture_output=True, text=True, check=True,
         )
-        untracked = subprocess.run(
-            ["git", "ls-files", "--others", "--exclude-standard"],
-            cwd=ROOT, capture_output=True, text=True, check=True,
-        )
-        changed = {x for x in proc.stdout.split() + untracked.stdout.split() if x != "data/ads.json"}
-        allowed = {
-            "byl_data.py",
-            "preview/before-you-launch/byl.css",
-            "tests/test_cosmetics_1203.py",
-            "docs/COSMETICS_1203.md",
-            "docs/BEFORE_YOU_LAUNCH.md",
-        }
-        self.assertTrue(changed <= allowed, changed - allowed)
-        self.assertIn("byl_data.py", changed)
-        self.assertIn("preview/before-you-launch/byl.css", changed)
+        changed = {x for x in proc.stdout.split()
+                   if x.startswith(("byl_", "preview/before-you-launch/", "stations/byl_"))}
+        self.assertEqual(changed, {"byl_data.py", "preview/before-you-launch/byl.css"})
 
     def test_byl_data_diff_is_only_the_reference_note(self):
         base = _git_show(BASE, "byl_data.py")
