@@ -1,62 +1,62 @@
 {
  "astro": {
-  "date": "2026-12-02",
+  "date": "2026-12-03",
   "label": "Cape Hatteras",
   "lat": 35.2515,
   "lon": -75.5288,
   "moon": {
    "calculatedFor": "local noon ET",
-   "fraction": 0.3418,
-   "illuminationPct": 34,
+   "fraction": 0.248,
+   "illuminationPct": 25,
    "name": "Waning Crescent",
    "waxing": false
   },
   "regionId": "hatteras",
   "source": "Computed locally from the NOAA Solar Calculator equations and Meeus (Astronomical Algorithms, ch. 48). Not a live USNO fetch.",
   "status": "ok",
-  "sunrise": "2026-12-02T06:53:17.331055-05:00",
-  "sunriseEt": "6:53 AM",
-  "sunset": "2026-12-02T16:49:42.802033-05:00",
+  "sunrise": "2026-12-03T06:54:09.905720-05:00",
+  "sunriseEt": "6:54 AM",
+  "sunset": "2026-12-03T16:49:38.098263-05:00",
   "sunsetEt": "4:49 PM",
   "tz": "America/New_York"
  },
- "forecastUpdated": "2026-12-02T08:43:26+00:00",
+ "forecastUpdated": "2026-12-03T08:25:13+00:00",
  "freshness": [
   {
    "label": "Wind (coastal backup)",
    "stale": false,
    "station": "8654467",
-   "time": "5:18 AM ET"
+   "time": "5:54 AM ET"
   },
   {
    "label": "Seas",
    "stale": false,
    "station": "41120",
-   "time": "4:56 AM ET"
+   "time": "5:26 AM ET"
   },
   {
    "label": "Swell",
    "stale": false,
    "station": "41120",
-   "time": "4:56 AM ET"
+   "time": "5:26 AM ET"
   },
   {
    "label": "Barometer",
    "stale": false,
    "station": "8654467",
-   "time": "5:18 AM ET"
+   "time": "5:54 AM ET"
   },
   {
    "label": "Water level",
    "stale": false,
    "station": "8654467",
-   "time": "5:18 AM ET"
+   "time": "5:54 AM ET"
   },
   {
    "label": "Water temp",
    "stale": false,
    "station": "8654467",
-   "time": "5:18 AM ET"
+   "time": "5:54 AM ET"
   }
  ],
  "hazards": {
@@ -65,9 +65,9 @@
   "status": "clear",
   "upcoming": []
  },
- "issueDate": "2026-12-02",
- "issuedAt": "2026-12-02T10:27:03.110930+00:00",
- "issuedEt": "Wed Dec 2, 5:27 AM ET",
+ "issueDate": "2026-12-03",
+ "issuedAt": "2026-12-03T11:02:47.554098+00:00",
+ "issuedEt": "Thu Dec 3, 6:02 AM ET",
  "items": [
   [
    "Advisories",
@@ -75,42 +75,42 @@
   ],
   [
    "Wind",
-   "Coastal backup, USCG Station Hatteras (shore station at Hatteras Inlet), observed 5:18 AM ET: 12 kt from the NNE, gusting 15. Offshore buoy 41025 not reporting, not used. Shore wind usually reads lighter than offshore."
+   "Coastal backup, USCG Station Hatteras (shore station at Hatteras Inlet), observed 5:54 AM ET: 11 kt from the N, gusting 12. Offshore buoy 41025 not reporting, not used. Shore wind usually reads lighter than offshore."
   ],
   [
    "Seas",
-   "3.6 ft every 8 s from the ENE at Cape Hatteras East (CDIP 250); little changed from 3.9 ft 10 h earlier. Offshore buoy observation, not a beach surf height."
+   "3.6 ft every 5 s from the ESE at Cape Hatteras East (CDIP 250); building from 3.0 ft 10 h earlier. Offshore buoy observation, not a beach surf height."
   ],
   [
    "Swell",
-   "0.3 ft at 10.5 s from the ESE (split from the buoy spectrum). Offshore buoy observation, not a beach surf height."
+   "0.3 ft at 11.1 s from the E (split from the buoy spectrum). Offshore buoy observation, not a beach surf height."
   ],
   [
    "Pressure",
-   "30.24 inHg, steady."
+   "30.28 inHg, rising."
   ],
   [
    "Marine forecast",
-   "Today: N winds 10 to 15 kt. (NWS AMZ154)"
+   "Today: N winds 5 to 10 kt, becoming W this afternoon. (NWS AMZ154)"
   ],
   [
    "Outlook",
-   "Tonight: NE winds 5 to 10 kt. Seas 2 to 3 ft. Thu: N winds 5 to 10 kt, becoming E in the afternoon. Seas 2 to 3 ft. (NWS AMZ154, issued Wed 3:35 AM ET)."
+   "Tonight: W winds around 5 kt. Seas 2 to 3 ft. Fri: NE winds around 5 kt, becoming SE in the afternoon. Seas 2 to 3 ft. (NWS AMZ154, issued Thu 3:23 AM ET)."
   ],
   [
    "Rain",
-   "21% chance through tonight; slight chance rain showers then mostly sunny, high 61°F."
+   "21% chance through tonight; slight chance rain showers then partly sunny, high 64°F."
   ],
   [
    "Tides",
-   "high 2:55 AM ET (0.6 ft), low 9:52 AM ET (0.3 ft), high 3:04 PM ET (0.5 ft), low 10:01 PM ET (0.2 ft) at USCG Station Hatteras, MLLW."
+   "high 3:53 AM ET (0.6 ft), low 11:00 AM ET (0.3 ft), high 4:10 PM ET (0.5 ft), low 10:58 PM ET (0.2 ft) at USCG Station Hatteras, MLLW."
   ],
   [
    "Water temp",
-   "58°F inshore (USCG Station Hatteras), 70°F offshore (buoy 41120)."
+   "58°F inshore (USCG Station Hatteras), 67°F offshore (buoy 41120)."
   ]
  ],
- "marineUpdated": "2026-12-02T03:35:00-05:00",
+ "marineUpdated": "2026-12-03T03:23:00-05:00",
  "marineZone": "AMZ154",
  "missing": [
   "offshore wind, offshore buoy 41025 (not reporting, not used; coastal backup shown)"
@@ -120,16 +120,16 @@
   "periods": [
    {
     "name": "Tonight",
-    "text": "NE winds 5 to 10 kt. Seas 2 to 3 ft."
+    "text": "W winds around 5 kt. Seas 2 to 3 ft."
    },
    {
-    "name": "Thu",
-    "text": "N winds 5 to 10 kt, becoming E in the afternoon. Seas 2 to 3 ft."
+    "name": "Fri",
+    "text": "NE winds around 5 kt, becoming SE in the afternoon. Seas 2 to 3 ft."
    }
   ],
-  "source": "NWS AMZ154, issued Wed 3:35 AM ET"
+  "source": "NWS AMZ154, issued Thu 3:23 AM ET"
  },
- "reason": "scheduled",
+ "reason": "on-request",
  "region": {
   "anchor": {
    "label": "Cape Hatteras",
@@ -150,10 +150,11 @@
  "regionId": "hatteras",
  "sources": "NOAA NDBC, NOAA CO-OPS, NWS (api.weather.gov)",
  "take": [
-  "Offshore water is 13°F warmer than inshore."
+  "Seas are short-period wind chop, so expect a steep, close-together ride.",
+  "Offshore water is 9°F warmer than inshore."
  ],
  "validation": {
-  "checkedAt": "2026-12-02T10:27:03.110930+00:00",
+  "checkedAt": "2026-12-03T11:02:47.554098+00:00",
   "checks": [
    "region",
    "location",
@@ -169,7 +170,7 @@
  "waterType": "saltwater",
  "windSource": {
   "name": "USCG Station Hatteras",
-  "observed": "2026-12-02T10:18:00Z",
+  "observed": "2026-12-03T10:54:00Z",
   "primary": {
    "lastReport": null,
    "state": "not reporting",
@@ -179,5 +180,5 @@
   "station": "8654467",
   "type": "coastal"
  },
- "words": 199
+ "words": 211
 }
