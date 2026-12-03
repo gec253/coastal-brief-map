@@ -201,28 +201,34 @@ usage and approval allow.
 
 ## Pointer revision, two arrow variations (Ed t685u, 3 Dec 2026)
 
-Private preview only. Yesterday’s accepted Mariner’s Card (Concept B) and Classic
-Rose (Concept A) diamond needle is preserved as the default and the fallback.
+Private preview only. Yesterday’s accepted Mariner’s Card diamond needle is
+preserved as the default and the fallback. Dashboard and Wind Viewer compass
+work remains on hold until a pointer is accepted.
 
-A preview-only query parameter selects a replacement pointer on the same
-cookie-gated Helm preview routes already used for `?compass=a|b`:
+The two variations are Summer’s homepage-concept prototype (branch
+`design/compass-arrow`, `b8ee96e`, based on `6f9c2bf` — not production),
+adopted onto production tip `e5b4798` without inventing new geometry. Her
+lean toward V1 Classic is design input only, not owner approval.
 
-* `?compass=b&pointer=arrowA` — Arrow A, slim classic
-* `?compass=b&pointer=arrowB` — Arrow B, tapered
-* `?compass=b` (no `pointer`, or an unrecognized value) — accepted red-and-white
-  diamond, byte-identical to production tip `e5b4798`
+A preview-only query parameter selects the pointer on the same cookie-gated
+Helm preview routes already used for `?compass=a|b`. `?pointer=arrow1` alone
+implies Concept B.
 
-Dashboard and Wind Viewer compass work remains on hold until a pointer is
-accepted.
+* `?compass=b&pointer=arrowA` or `?pointer=arrow1` — **V1 Classic**
+* `?compass=b&pointer=arrowB` or `?pointer=arrow2` — **V2 Fletched / mariner’s arrow**
+* `?compass=b` (no `pointer`, or `pointer=needle`, or an unrecognized value) —
+  accepted red-and-white diamond, byte-identical to production tip `e5b4798`
+
+Arrows are B only; `?compass=a&pointer=...` ignores the pointer.
 
 ### What is unchanged
 
 The face, traditional nautical rose, brass detailing, cardinal lettering,
 typography, proportions and Light/Dark styling are the same. Wind calculations,
 source lines, timestamps and data-quality states are untouched. Calm and
-variable still show no pointer (calm is never drawn as zero-with-direction;
-variable keeps its speed). Unavailable still shows no pointer and no rose.
-Public `/`, `/before-you-launch`, `/wind` and `/dashboard` ignore both
+variable still show no pointer and no hub (calm is never drawn as
+zero-with-direction; variable keeps its speed). Unavailable still shows no
+pointer and no rose. Public `/`, `/wind` and `/dashboard` ignore both
 `compass` and `pointer`.
 
 The existing `CSS` constant, diamond `needle_svg()`, and `apply(..., variant)`
@@ -234,49 +240,65 @@ Graphics point where the air is going. The numerical reading remains the
 meteorological FROM bearing. For the arrows, the head is drawn at north in
 native coordinates and the group is rotated by `(from_deg + 180) % 360`, so
 the head points TO. A south wind (from 180°) points the arrow north; a
-northeast wind (from 45°) points it southwest.
+northeast wind (from 45°) points it southwest; a 30° wind points it at 210° (SSW).
 
-The diamond is unchanged: it is still rotated by `from_deg` because its red tip
-is drawn at north (FROM) and its white tip already sits at the TO bearing.
+Under the hero dial the red/white swatch key is replaced by one 13 px
+full-width row (Source Sans 3 / 600 / `--ink2`, a 16×6 mini arrow swatch, no
+separator glyphs), sitting between the reading and the source line because the
+line is wider than the 160 px dial column on a phone:
 
-Under the hero dial the arrows replace the red/white swatch key with the site
-phrase style and an explicit convention line, for example:
-
-> From the South · Blowing North
 > Arrow shows where the wind is blowing
 
-The svg `aria-label` states the FROM bearing, the blowing-toward direction, and
-“Arrow shows where the wind is blowing.” `prefers-reduced-motion: reduce`
-cancels any transition or animation on the needle (none is added).
+The svg `aria-label` and `<title>` read, for example:
 
-### The two variations
+> Wind from NNE 20 degrees, blowing toward SSW. Arrow points where the wind is blowing.
 
-Both arrows are a rich maritime red (`#A3202B` in light; the same deep red on
-Arrow A in dark, and the existing preview red `#E5524A` on Arrow B in dark),
-with a slight lit/shaded split down the shaft. Tips reach r70, inside the
-letter ring, matching the accepted diamond length.
+Harbor insets stay compact and use a bolder, vane-less silhouette so the arrow
+still reads at 52 px. Nothing animates, so `prefers-reduced-motion` is
+respected by construction.
 
-* **Arrow A, slim classic.** Narrow shaft, sharp head, a small swallow-tail
-  fletching cue, brass outline (brass-ink `#7A5C24` in light, bright brass
-  `#E0C48A` in dark) and a thin ivory hairline so the edge stays readable
-  against the fill. The darker fill in dark mode is intentional: a bright red
-  cannot also sit 3:1 from a brass outline, so the brass stroke carries the
-  shape against the dark face (`#E0C48A` vs `#123651` is 7.43:1; vs `#A3202B`
-  is 4.44:1).
-* **Arrow B, tapered.** Slightly bolder head and shaft, no fletching, a fine
-  ink outline in light (`#0B2A3D`) and ivory outline in dark (`#F6F1E7`). Dark
-  fill `#E5524A` vs the ivory outline is 3.31:1 and vs the face is 3.37:1.
+### The two variations (Summer’s geometry, adopted unchanged)
+
+Tips at r69.5; with the 1.5 px round-joined outline the farthest paint is
+r70.25, inside the numeral and letter rings. Hub is brass r6 with a 1 px
+outline in the outline colour and a navy r2 pin (the diamond hub stays r8 / r2.5).
+
+* **V1 Classic.** One silhouette: tip (0, -69.5), head to y -31.5 and 15 wide,
+  back barbs sweeping in to the shaft at y -36, shaft 5.5 wide, squared tail at
+  y 56 with a slight notch to y 50.5. Solid red fill, 1.5 round-joined outline.
+* **V2 Fletched / mariner’s arrow.** The same head, a 5 wide shaft, two vanes
+  flaring from y 30 to 6.5 either side at y 40, running to y 57 and cut into a
+  swallowtail (centre notch at y 48.5). Faceted: the left half is the lit red,
+  the right half is the shade, with two 0.75 shaft/vane separator lines. Same outline.
+
+### Colours and contrast (re-verified 3 Dec 2026 against the BYL / Helm faces)
+
+| Theme | Part | Colour | on face 1 `#FFFDF8` / `#123651` | on face 2 `#E6EEF2` / `#081F2E` |
+| --- | --- | --- | --- | --- |
+| Light | V1 fill, V2 lit half | `#A3202B` | 7.38 | 6.39 |
+| Light | V2 shade half | `#7E1820` | 10.13 | 8.77 |
+| Light | outline | `#0B2A3D` (ink) | 14.62 | 12.65 |
+| Dark | V1 fill | `#E5524A` | 3.37 | 4.53 |
+| Dark | V2 lit half | `#F0645B` | 3.99 | 5.36 |
+| Dark | V2 shade half | `#D84F46` | 3.07 | 4.12 |
+| Dark | outline | `#F6F1E7` (ivory) | 11.16 | 14.97 |
+
+Every ratio is at least 3:1. The accepted dark shade `#BC3E37` is only 2.32:1
+on `#123651`, so V2 in dark lifts both halves; V1 and all light colours keep
+the B baseline.
+
+Forecast is the same arrow at 25% fill with a 2 px dashed red outline
+(dash 14/6); stale is the whole arrow at 50% opacity.
 
 ### Wiring
 
-`compass_rose.pointer_opt(q)` reads `pointer`. `apply()` and `rewrite()` take
-an optional third argument that defaults to `""`. `server.py` passes it on the
-same lazy, cookie-gated `/preview/helm-phase1` home and Before You Launch
-routes (including the path-scoped `cb_pointer` cookie, next to `cb_compass`,
-so the BYL JSON fragment stays in sync when the page script fetches without
-the query string). No public handler imports this module. No new files were
-added; the allowlisted files touched are `compass_rose.py`, `server.py`, this
-document and `tests/test_compass_rose_1202.py`.
+`compass_rose.pointer_opt(q)` / `resolve(q)` read `pointer`. `apply()` and
+`rewrite()` take an optional third argument that defaults to `""`. `server.py`
+passes the resolved pair on the same lazy, cookie-gated `/preview/helm-phase1`
+home and Before You Launch routes (including the path-scoped `cb_pointer`
+cookie, next to `cb_compass`). No public handler imports this module. No new
+files were added; the allowlisted files touched are `compass_rose.py`,
+`server.py`, this document and `tests/test_compass_rose_1202.py`.
 
 ## BylWave1 fixture clock (Ed t688u, 3 Dec 2026)
 
