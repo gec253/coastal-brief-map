@@ -46,6 +46,17 @@ def _needle_tips(page: str, n: int = 0):
     return float(g[0]), float(g[1]), pt(red), pt(white)
 
 
+def _circ_diff(a: float, b: float) -> float:
+    """Signed minimal angular difference a - b in degrees, in [-180, 180): 0 and 360 are the same bearing."""
+    return ((a - b + 180.0) % 360.0) - 180.0
+
+
+def _assert_bearing(testcase, actual: float, expected: float, msg=None):
+    """Circular version of assertAlmostEqual(actual, expected, places=1): the same tolerance (rounds to 0.0 at one
+    decimal place, i.e. under 0.05 degrees), but measured as the minimal angle around the compass (Ed t709u)."""
+    testcase.assertAlmostEqual(_circ_diff(actual, expected), 0.0, places=1, msg=msg)
+
+
 class NeedleGeometry(unittest.TestCase):
     def test_tips_between_r70_and_r71_2_both_variants_every_bearing(self):
         for v in C.VARIANTS:
@@ -627,6 +638,7 @@ class Isolation(unittest.TestCase):
         self.assertNotIn(b'class="cr-needle"', bx)
 
     def test_helm_byl_shell_and_json_opt_in_with_cookie_and_flag(self):
+        _freeze_clock_and_replay_upstream(self)   # fixed clock, replayed wind inputs (Ed t709u)
         ck = self._cookie()
         slug = "baa-gordon-s-myers-at-cedar-point"
         html = "/preview/helm-phase1/before-you-launch/" + slug
@@ -661,8 +673,8 @@ class Isolation(unittest.TestCase):
         if "cr-needle" in frag:
             self.assertIn("cr-b", frag)
             frm, arrow, red, white = _needle_tips(frag)
-            self.assertAlmostEqual(C.bearing_of(red), frm, places=1)
-            self.assertAlmostEqual(C.bearing_of(white), (frm + 180) % 360, places=1)
+            _assert_bearing(self, C.bearing_of(red), frm)
+            _assert_bearing(self, C.bearing_of(white), (frm + 180) % 360)
         else:
             self.assertTrue(
                 ("CALM" in frag) or ("VRB" in frag) or ("cr-k-unavailable" in frag) or ("wi--unavailable" in frag),
@@ -675,6 +687,7 @@ class Isolation(unittest.TestCase):
 
     def test_byl_json_honors_compass_on_the_page_referer(self):
         # byl.js requests pathname.json with no query; the browser sends the page URL as Referer.
+        _freeze_clock_and_replay_upstream(self)   # fixed clock, replayed wind inputs (Ed t709u)
         ck = self._cookie()
         slug = "baa-gordon-s-myers-at-cedar-point"
         js = "/preview/helm-phase1/before-you-launch/%s.json" % slug
@@ -686,8 +699,8 @@ class Isolation(unittest.TestCase):
         if "cr-needle" in frag:
             self.assertIn("cr-b", frag)
             frm, arrow, red, white = _needle_tips(frag)
-            self.assertAlmostEqual(C.bearing_of(red), frm, places=1)
-            self.assertAlmostEqual(C.bearing_of(white), (frm + 180) % 360, places=1)
+            _assert_bearing(self, C.bearing_of(red), frm)
+            _assert_bearing(self, C.bearing_of(white), (frm + 180) % 360)
         else:
             self.assertTrue(
                 ("CALM" in frag) or ("VRB" in frag) or ("cr-k-unavailable" in frag) or ("wi--unavailable" in frag),
@@ -1975,3 +1988,52 @@ class PublicV1RegionCoverageT707u(_V1Base):
         for rid in ("carolina-kure", "corolla-duck", "atlantic-beach", "cape-lookout", "new-bern"):
             self.assertEqual(self._get("/?region=" + rid)[0], 404, rid)
         self._flag(None)
+
+
+class NeedleNorthBoundaryT709u(unittest.TestCase):
+    """Ed t709u: the needle at the north boundary (wind-from 359, 0, 1 and 360) is checked against the expected
+    angle with the circular comparison, at the same one-decimal tolerance; and genuinely wrong orientations
+    still fail that comparison. No production code is involved."""
+
+    NORTH = (359, 0, 1, 360)
+
+    def _tips(self, deg, variant):
+        _, page = _page(dict(OBS, from_deg=deg), variant=variant)
+        return _needle_tips(page)
+
+    def test_north_boundary_359_0_1_360_both_variants(self):
+        for v in C.VARIANTS:
+            for deg in self.NORTH:
+                with self.subTest(variant=v, wind_from=deg):
+                    frm, arrow, red, white = self._tips(deg, v)
+                    self.assertEqual(frm, deg % 360)                     # data-from-deg: 360 is 0
+                    self.assertEqual(arrow, (deg + 180) % 360)           # arrow points downwind
+                    _assert_bearing(self, C.bearing_of(red), deg)        # red tip at the FROM bearing
+                    _assert_bearing(self, C.bearing_of(white), deg + 180)
+
+    def test_circular_difference_treats_0_and_360_as_the_same_bearing(self):
+        for a, b in ((0.0, 360.0), (360.0, 0.0), (359.9999999, 0.0), (0.0, 359.9999999), (1.0, 361.0), (359.0, -1.0)):
+            self.assertAlmostEqual(_circ_diff(a, b), 0.0, places=1, msg=(a, b))
+        self.assertAlmostEqual(_circ_diff(1.0, 359.0), 2.0, places=6)
+        self.assertAlmostEqual(_circ_diff(359.0, 1.0), -2.0, places=6)
+        self.assertAlmostEqual(abs(_circ_diff(0.0, 180.0)), 180.0, places=6)
+
+    def test_wrong_orientations_still_fail_at_every_north_boundary_bearing(self):
+        tol = 0.05   # assertAlmostEqual(places=1) passes only under 0.05 degrees
+        for v in C.VARIANTS:
+            for deg in self.NORTH:
+                frm, arrow, red, white = self._tips(deg, v)
+                for wrong in (180, 90, -90, 2 * tol, -2 * tol, 2):   # opposite, quarter turns, 2x the tolerance, 2 degrees
+                    with self.subTest(variant=v, wind_from=deg, off_by=wrong):
+                        with self.assertRaises(AssertionError):
+                            _assert_bearing(self, C.bearing_of(red), deg + wrong)
+                        with self.assertRaises(AssertionError):
+                            _assert_bearing(self, C.bearing_of(white), deg + 180 + wrong)
+                # a needle drawn for the wrong wind (reversed, quarter turn) fails the check for the right wind
+                for wrong_from in (deg + 180, deg + 90, deg - 90):
+                    with self.subTest(variant=v, wind_from=deg, drawn_for=wrong_from % 360):
+                        _, _, wred, wwhite = self._tips(wrong_from % 360, v)
+                        with self.assertRaises(AssertionError):
+                            _assert_bearing(self, C.bearing_of(wred), deg)
+                        with self.assertRaises(AssertionError):
+                            _assert_bearing(self, C.bearing_of(wwhite), deg + 180)
