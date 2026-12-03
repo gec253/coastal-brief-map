@@ -4828,9 +4828,9 @@ class Handler(SimpleHTTPRequestHandler):
             except Exception as e:
                 sys.stderr.write("helm phase1 home failed: %s\n" % e)
                 return self.send_error(500, "preview failed")
-            if "compass" in q:   # Ed t667u: private compass rose concept, only when asked for in the query
+            if "compass" in q or "pointer" in q:   # Ed t667u / t685u: private compass rose, only when asked
                 import compass_rose
-                data = compass_rose.apply(data, compass_rose.opt(q))
+                data = compass_rose.apply(data, *compass_rose.resolve(q))
             return self._send_private(None, "text/html; charset=utf-8", data, extra=extra)
         if path == helm_phase1.BYL_PREFIX or path.startswith(helm_phase1.BYL_PREFIX + "/"):
             q = parse_qs(parsed.query or "")
@@ -4843,18 +4843,23 @@ class Handler(SimpleHTTPRequestHandler):
                 if ref.path.rstrip("/") == html_path.rstrip("/") and "compass" in parse_qs(ref.query or ""):
                     q = parse_qs(ref.query or "")
                 if "compass" not in q:
+                    cookie_q = {}
                     for part in (self.headers.get("Cookie") or "").split(";"):
                         name, _, val = part.strip().partition("=")
                         if name == "cb_compass" and val in ("a", "b"):
-                            q = {"compass": [val]}
-                            break
+                            cookie_q["compass"] = [val]
+                        elif name == "cb_pointer" and val in ("arrowA", "arrowB", "arrow1", "arrow2"):
+                            cookie_q["pointer"] = [val]
+                    if "compass" in cookie_q or "pointer" in cookie_q:
+                        q = cookie_q
             rewrite_wind = None
             variant = ""
-            if "compass" in q:   # Ed t676u Wave 1: same ?compass=a|b hook as the homepage, BYL JSON + shell
+            pointer = ""
+            if "compass" in q or "pointer" in q:   # Ed t676u / t685u: same hook as the homepage, BYL JSON + shell
                 import compass_rose
-                variant = compass_rose.opt(q)
+                variant, pointer = compass_rose.resolve(q)
                 if variant:
-                    rewrite_wind = lambda html, v=variant: compass_rose.rewrite(html, v)
+                    rewrite_wind = lambda html, v=variant, p=pointer: compass_rose.rewrite(html, v, p)
             sub = path[len(helm_phase1.BYL_PREFIX):].strip("/")
             try:
                 status, ctype, data = helm_phase1.byl_response(sub, rewrite_wind=rewrite_wind)
@@ -4865,15 +4870,28 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_error(status, "not found")
             if str(ctype).startswith("text/html"):
                 if variant:
-                    data = compass_rose.apply(data, variant)
+                    data = compass_rose.apply(data, variant, pointer)
                     extra = list(extra) + [(
                         "Set-Cookie",
                         "cb_compass=%s; Path=%s; SameSite=Lax" % (variant, helm_phase1.BYL_PREFIX),
                     )]
+                    if pointer:
+                        extra.append((
+                            "Set-Cookie",
+                            "cb_pointer=%s; Path=%s; SameSite=Lax" % (pointer, helm_phase1.BYL_PREFIX),
+                        ))
+                    else:
+                        extra.append((
+                            "Set-Cookie",
+                            "cb_pointer=; Max-Age=0; Path=%s; SameSite=Lax" % helm_phase1.BYL_PREFIX,
+                        ))
                 else:
                     extra = list(extra) + [(
                         "Set-Cookie",
                         "cb_compass=; Max-Age=0; Path=%s; SameSite=Lax" % helm_phase1.BYL_PREFIX,
+                    ), (
+                        "Set-Cookie",
+                        "cb_pointer=; Max-Age=0; Path=%s; SameSite=Lax" % helm_phase1.BYL_PREFIX,
                     )]
             return self._send_private(None, ctype, data, status, extra=extra)
         return self.send_error(404, "not found")

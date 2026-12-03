@@ -198,3 +198,119 @@ frozen B geometry, cookie-gated hooks that leave public `/dashboard` and
 `/wind` byte-identical to `322e5b6`, named allowlist additions, and isolation
 plus geometry-parity tests. Estimate a half-day to a day; it can follow once
 usage and approval allow.
+
+## Pointer revision, two arrow variations (Ed t685u, 3 Dec 2026)
+
+Private preview only. Yesterday’s accepted Mariner’s Card diamond needle is
+preserved as the default and the fallback. Dashboard and Wind Viewer compass
+work remains on hold until a pointer is accepted.
+
+The two variations are Summer’s homepage-concept prototype (branch
+`design/compass-arrow`, `b8ee96e`, based on `6f9c2bf` — not production),
+adopted onto production tip `e5b4798` without inventing new geometry. Her
+lean toward V1 Classic is design input only, not owner approval.
+
+A preview-only query parameter selects the pointer on the same cookie-gated
+Helm preview routes already used for `?compass=a|b`. `?pointer=arrow1` alone
+implies Concept B.
+
+* `?compass=b&pointer=arrowA` or `?pointer=arrow1` — **V1 Classic**
+* `?compass=b&pointer=arrowB` or `?pointer=arrow2` — **V2 Fletched / mariner’s arrow**
+* `?compass=b` (no `pointer`, or `pointer=needle`, or an unrecognized value) —
+  accepted red-and-white diamond, byte-identical to production tip `e5b4798`
+
+Arrows are B only; `?compass=a&pointer=...` ignores the pointer.
+
+### What is unchanged
+
+The face, traditional nautical rose, brass detailing, cardinal lettering,
+typography, proportions and Light/Dark styling are the same. Wind calculations,
+source lines, timestamps and data-quality states are untouched. Calm and
+variable still show no pointer and no hub (calm is never drawn as
+zero-with-direction; variable keeps its speed). Unavailable still shows no
+pointer and no rose. Public `/`, `/wind` and `/dashboard` ignore both
+`compass` and `pointer`.
+
+The existing `CSS` constant, diamond `needle_svg()`, and `apply(..., variant)`
+output without a pointer are byte-identical to the accepted 2 Dec design.
+
+### Convention
+
+Graphics point where the air is going. The numerical reading remains the
+meteorological FROM bearing. For the arrows, the head is drawn at north in
+native coordinates and the group is rotated by `(from_deg + 180) % 360`, so
+the head points TO. A south wind (from 180°) points the arrow north; a
+northeast wind (from 45°) points it southwest; a 30° wind points it at 210° (SSW).
+
+Under the hero dial the red/white swatch key is replaced by one 13 px
+full-width row (Source Sans 3 / 600 / `--ink2`, a 16×6 mini arrow swatch, no
+separator glyphs), sitting between the reading and the source line because the
+line is wider than the 160 px dial column on a phone:
+
+> Arrow shows where the wind is blowing
+
+The svg `aria-label` and `<title>` read, for example:
+
+> Wind from NNE 20 degrees, blowing toward SSW. Arrow points where the wind is blowing.
+
+Harbor insets stay compact and use a bolder, vane-less silhouette so the arrow
+still reads at 52 px. Nothing animates, so `prefers-reduced-motion` is
+respected by construction.
+
+### The two variations (Summer’s geometry, adopted unchanged)
+
+Tips at r69.5; with the 1.5 px round-joined outline the farthest paint is
+r70.25, inside the numeral and letter rings. Hub is brass r6 with a 1 px
+outline in the outline colour and a navy r2 pin (the diamond hub stays r8 / r2.5).
+
+* **V1 Classic.** One silhouette: tip (0, -69.5), head to y -31.5 and 15 wide,
+  back barbs sweeping in to the shaft at y -36, shaft 5.5 wide, squared tail at
+  y 56 with a slight notch to y 50.5. Solid red fill, 1.5 round-joined outline.
+* **V2 Fletched / mariner’s arrow.** The same head, a 5 wide shaft, two vanes
+  flaring from y 30 to 6.5 either side at y 40, running to y 57 and cut into a
+  swallowtail (centre notch at y 48.5). Faceted: the left half is the lit red,
+  the right half is the shade, with two 0.75 shaft/vane separator lines. Same outline.
+
+### Colours and contrast (re-verified 3 Dec 2026 against the BYL / Helm faces)
+
+| Theme | Part | Colour | on face 1 `#FFFDF8` / `#123651` | on face 2 `#E6EEF2` / `#081F2E` |
+| --- | --- | --- | --- | --- |
+| Light | V1 fill, V2 lit half | `#A3202B` | 7.38 | 6.39 |
+| Light | V2 shade half | `#7E1820` | 10.13 | 8.77 |
+| Light | outline | `#0B2A3D` (ink) | 14.62 | 12.65 |
+| Dark | V1 fill | `#E5524A` | 3.37 | 4.53 |
+| Dark | V2 lit half | `#F0645B` | 3.99 | 5.36 |
+| Dark | V2 shade half | `#D84F46` | 3.07 | 4.12 |
+| Dark | outline | `#F6F1E7` (ivory) | 11.16 | 14.97 |
+
+Every ratio is at least 3:1. The accepted dark shade `#BC3E37` is only 2.32:1
+on `#123651`, so V2 in dark lifts both halves; V1 and all light colours keep
+the B baseline.
+
+Forecast is the same arrow at 25% fill with a 2 px dashed red outline
+(dash 14/6); stale is the whole arrow at 50% opacity.
+
+### Wiring
+
+`compass_rose.pointer_opt(q)` / `resolve(q)` read `pointer`. `apply()` and
+`rewrite()` take an optional third argument that defaults to `""`. `server.py`
+passes the resolved pair on the same lazy, cookie-gated `/preview/helm-phase1`
+home and Before You Launch routes (including the path-scoped `cb_pointer`
+cookie, next to `cb_compass`). No public handler imports this module. No new
+files were added; the allowlisted files touched are `compass_rose.py`,
+`server.py`, this document and `tests/test_compass_rose_1202.py`.
+
+## BylWave1 fixture clock (Ed t688u, 3 Dec 2026)
+
+Four Before You Launch Compass B tests in `tests/test_compass_rose_1202.py`
+(`BylWave1`) used a fixed sample observation time of 2 Dec 2026, 6:48 AM ET.
+`helm_phase1` passes `datetime.now()` into `wind_instrument.from_byl_card`, which
+treats a reading older than `conditions.MAX_AGE_H` (12 hours) as unavailable.
+Once the real clock moved past that window, the four tests failed even though
+the instrument itself was unchanged.
+
+Those tests now freeze `helm_phase1.datetime.now` at 2 Dec 2026, 7:00 AM ET
+(twelve minutes after the fixture, well inside the 12-hour window) via the
+existing `tests/_clock.freeze_modules` helper. Assertions, `MAX_AGE_H`, and
+production code are unchanged. The freeze is independent of the real date, so
+the same tests will not age out again tomorrow.
