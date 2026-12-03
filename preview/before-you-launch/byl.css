@@ -229,6 +229,8 @@ html.dark .loc .nm-w{fill:#d3e9f5;stroke:rgba(36,80,107,.85)}
 html.dark .loc .nm-p{fill:#e0d5bc;stroke:rgba(19,41,58,.9)}html.dark .loc .nm-d{fill:#e0d5bc}
 .grid2>.card{min-width:0}.srcd summary{flex-wrap:wrap;row-gap:0}.srcd summary>span{min-width:0}
 .lk2s{color:var(--carolina);font-weight:600;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+/* Dark-mode Access card Source link (Ed t687u): raise contrast against the card surface. Light mode unchanged. */
+html.dark .lk2s,.dark .lk2s{color:#B3DDF5}
 
 /* Regional Wind Reference (Ed t594u, preview only): secondary, muted, clearly not the local reading. */
 .card.wind-ref{border:2px solid var(--rel);background:var(--p2);box-shadow:none}

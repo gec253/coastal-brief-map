@@ -1,0 +1,221 @@
+"""Cosmetic fixes for 3 Dec 2026 (Ed t687u): dark-mode Access Source link contrast
+and de-duplicated Regional Wind Reference source information.
+
+Code changes are confined to preview/before-you-launch/byl.css (one dark-only
+rule for a.lk2s) and the Regional Wind Reference note in byl_data.py. Existing
+tests and guards are not edited.
+"""
+from __future__ import annotations
+
+import re
+import subprocess
+import unittest
+from pathlib import Path
+
+import byl_data as B
+import byl_page as P
+import tests._clock as clock
+from tests.test_byl import CEDAR, EMERALD, NOW, RECS
+from tests.test_byl_wind_backup import runp
+
+ROOT = Path(__file__).resolve().parents[1]
+BASE = "e5b4798"
+CSS_PATH = "preview/before-you-launch/byl.css"
+LIGHT_LK2S = (
+    ".lk2s{color:var(--carolina);font-weight:600;text-decoration:underline;"
+    "text-underline-offset:3px;overflow-wrap:anywhere}"
+)
+DARK_LK2S = "html.dark .lk2s,.dark .lk2s{color:#B3DDF5}"
+# Measured in headless Chrome (iPhone UA): a.lk2s sits on section.card,
+# whose dark background is --p1 #0F2F47. Before this change the link used
+# dark --carolina #8CC9EA (7.68:1). Light --carolina #1D5381 on --p1 #FFFDF8
+# is unchanged (7.93:1).
+CARD_DARK_BG = "#0F2F47"
+CARD_LIGHT_BG = "#FFFDF8"
+BEFORE_DARK_FG = "#8CC9EA"
+AFTER_DARK_FG = "#B3DDF5"
+LIGHT_FG = "#1D5381"
+EXCEPTIONS = (EMERALD, CEDAR)
+
+
+def _rel_luminance(hex_color: str) -> float:
+    h = hex_color.lstrip("#")
+    r, g, b = [int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4)]
+
+    def f(c):
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
+
+
+def _contrast(a: str, b: str) -> float:
+    l1, l2 = _rel_luminance(a), _rel_luminance(b)
+    hi, lo = max(l1, l2), min(l1, l2)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def _git_show(rev: str, rel: str) -> str:
+    return subprocess.run(
+        ["git", "show", "%s:%s" % (rev, rel)], cwd=ROOT,
+        capture_output=True, text=True, check=True,
+    ).stdout
+
+
+class AccessSourceContrast(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.css = (ROOT / CSS_PATH).read_text()
+        cls.base = _git_show(BASE, CSS_PATH)
+
+    def test_light_mode_source_link_rule_is_byte_unchanged(self):
+        self.assertEqual(self.css.count(LIGHT_LK2S), 1)
+        self.assertEqual(self.base.count(LIGHT_LK2S), 1)
+        # The only CSS addition is the dark-mode override immediately after it.
+        self.assertIn(LIGHT_LK2S + "\n" + "/* Dark-mode Access card Source link", self.css)
+        self.assertNotIn(DARK_LK2S, self.base)
+
+    def test_dark_mode_source_link_uses_pinned_color(self):
+        self.assertEqual(self.css.count(DARK_LK2S), 1)
+        self.assertIn("#B3DDF5", DARK_LK2S)
+        # Light tokens and the unscoped .lk2s rule still point at --carolina.
+        self.assertRegex(self.css, r":root\{[^}]*--carolina:#1D5381")
+        self.assertRegex(self.css, r":root\{[^}]*--p1:#FFFDF8")
+        self.assertRegex(self.css, r"html\.dark,\.dark\{[^}]*--p1:#0F2F47")
+
+    def test_dark_contrast_meets_wcag_aa_and_improves_on_the_card(self):
+        before = _contrast(BEFORE_DARK_FG, CARD_DARK_BG)
+        after = _contrast(AFTER_DARK_FG, CARD_DARK_BG)
+        self.assertAlmostEqual(before, 7.68, places=2)
+        self.assertAlmostEqual(after, 9.60, places=2)
+        self.assertGreaterEqual(after, 4.5)
+        self.assertGreater(after, before)
+        light = _contrast(LIGHT_FG, CARD_LIGHT_BG)
+        self.assertAlmostEqual(light, 7.93, places=2)
+        self.assertGreaterEqual(light, 4.5)
+
+    def test_access_card_html_is_byte_identical_to_production(self):
+        # Contrast is CSS-only; the Access card markup, including the Source link,
+        # stays byte-identical to e5b4798.
+        self.assertEqual(
+            (ROOT / "byl_page.py").read_text(),
+            _git_show(BASE, "byl_page.py"),
+        )
+        for sid in (CEDAR, EMERALD):
+            self.assertIn('class="lk2s"', P.access_card(RECS[sid]))
+
+
+class WindReferenceSourceText(unittest.TestCase):
+    def setUp(self):
+        clock.freeze_modules(self, NOW, "byl_data")
+
+    def _ref(self, sid):
+        d, _ = runp(sid, preview=True, knjm_age_min=76, coops_age_min=10)
+        w = d["cards"]["wind_obs"]
+        self.assertEqual(w["role"], "regional_wind_reference")
+        return w, P.card_html(w)
+
+    def test_source_information_is_said_once_and_keeps_required_elements(self):
+        for sid in EXCEPTIONS:
+            cfg = B.WIND_REFERENCE_EXCEPTION[sid]
+            w, html = self._ref(sid)
+            note = w["note"]
+            src = w["source"]
+            when = w["when"]
+            dist = "%.1f mi %s" % (cfg["distance_mi"], cfg["direction"])
+
+            # De-duplicated: the secondary observation time is no longer restated
+            # as "Observed <time>." in the note; it remains on the source line.
+            self.assertNotRegex(note, r"(?<!last )Observed ")
+            self.assertIn(when, src + " " + html)
+            self.assertIn(when, html)
+            # Time appears in the visible source line, not again in the note.
+            self.assertNotIn("Observed %s" % when, note)
+            self.assertIn(when, html)
+            visible_src = re.search(r'<details class="src srcd">([\s\S]*?)</summary>', html)
+            self.assertIsNotNone(visible_src)
+            self.assertIn(when, visible_src.group(1))
+
+            # Station distance stays prominent in the note (visible, not only Details).
+            self.assertIn(cfg["secondary_name"], note)
+            self.assertIn(dist, note)
+            self.assertIn("%s of this ramp" % dist, note)
+            note_ps = re.findall(r'<p class="note">([^<]*)</p>', html)
+            measured = next((n for n in note_ps if "Measured at" in n), None)
+            self.assertIsNotNone(measured)
+            self.assertIn(dist, measured)
+            self.assertIn(cfg["secondary_name"], measured)
+
+            # Disclosure that the reading was not measured at the ramp.
+            self.assertIn("not measured at the ramp", html)
+            self.assertIn("Local wind is unavailable", html)
+
+            # Provenance that is unique (not a repeat of the source line) stays:
+            # where it was measured, KNJM's last observation, official link.
+            self.assertIn("east end of Bogue Sound", note)
+            self.assertIn(cfg["primary_name"], note)
+            self.assertIn(cfg["primary_id"], note)
+            self.assertIn("last observed", note)
+            self.assertIn("Official source: NOAA CO-OPS", html)
+            self.assertIn("8656483", src)
+            self.assertIn(dist, src)
+
+    def test_both_exception_ramps_use_their_own_distance(self):
+        notes = {}
+        for sid in EXCEPTIONS:
+            w, html = self._ref(sid)
+            notes[sid] = w["note"]
+            self.assertIn("%.1f mi" % B.WIND_REFERENCE_EXCEPTION[sid]["distance_mi"], w["note"])
+            self.assertIn("%.1f mi" % B.WIND_REFERENCE_EXCEPTION[sid]["distance_mi"], html)
+        self.assertIn("25.0 mi E", notes[CEDAR])
+        self.assertIn("19.3 mi E", notes[EMERALD])
+        self.assertNotEqual(notes[CEDAR], notes[EMERALD])
+
+    def test_primary_fresh_path_is_unchanged(self):
+        d, _ = runp(CEDAR, preview=True, knjm_age_min=10, coops_age_min=10)
+        w = d["cards"]["wind_obs"]
+        self.assertEqual(w["role"], "primary")
+        self.assertEqual(w["note"], "Measured at the station, not at the ramp. Airport anemometer over land.")
+
+
+class Isolation(unittest.TestCase):
+    def test_only_expected_application_files_differ_from_e5b4798(self):
+        proc = subprocess.run(
+            ["git", "diff", "--name-only", BASE, "--", "."],
+            cwd=ROOT, capture_output=True, text=True, check=True,
+        )
+        untracked = subprocess.run(
+            ["git", "ls-files", "--others", "--exclude-standard"],
+            cwd=ROOT, capture_output=True, text=True, check=True,
+        )
+        changed = {x for x in proc.stdout.split() + untracked.stdout.split() if x != "data/ads.json"}
+        allowed = {
+            "byl_data.py",
+            "preview/before-you-launch/byl.css",
+            "tests/test_cosmetics_1203.py",
+            "docs/COSMETICS_1203.md",
+            "docs/BEFORE_YOU_LAUNCH.md",
+        }
+        self.assertTrue(changed <= allowed, changed - allowed)
+        self.assertIn("byl_data.py", changed)
+        self.assertIn("preview/before-you-launch/byl.css", changed)
+
+    def test_byl_data_diff_is_only_the_reference_note(self):
+        base = _git_show(BASE, "byl_data.py")
+        now = (ROOT / "byl_data.py").read_text()
+        old = (
+            '"Observed %s. %s (%s) last observed %s."\n'
+            '            % (cfg["secondary_name"], cfg["distance_mi"], cfg["direction"], _fmt(st),\n'
+            '               cfg["primary_name"], cfg["primary_id"], last_p)'
+        )
+        new = (
+            '"%s (%s) last observed %s."\n'
+            '            % (cfg["secondary_name"], cfg["distance_mi"], cfg["direction"],\n'
+            '               cfg["primary_name"], cfg["primary_id"], last_p)'
+        )
+        self.assertIn(old, base)
+        self.assertNotIn(old, now)
+        self.assertEqual(now, base.replace(old, new, 1))
+
+
+if __name__ == "__main__":
+    unittest.main()
