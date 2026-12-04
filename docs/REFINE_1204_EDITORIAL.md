@@ -1,4 +1,6 @@
-# Homepage identity lanes (Ed t724u) — private preview only
+# Homepage identity lanes (Ed t724u) — public on Helm homes (Ed t735u)
+
+Public release candidate (Ed t735u): `helm_phase1.rf_apply(..., {"seas": "", "refine": True})` and `refine_edit_1204.apply(data, {}, True)` also run on public Signature Helm homes (six saltwater regions plus Falls Lake, Jordan Lake and Neuse River). Revert the public hook with `git revert a0984af` (editorial only). No new Render env var was added.
 
 Runs after `helm_phase1.rf_refine_html` (which already removes the Roman numerals, the NEXT jump links and the
 phrase over The Coast) on the cookie-gated `/preview/helm-phase1` home route; `?edit=0` shows rf_refine alone.
@@ -31,6 +33,10 @@ These paths are added to the file-path allowlists in tests/test_cosmetics_1203.p
   "On the Water" and "II. The Coast" → "The Coast". Region links are the same targets under the preview path.
   The preview also folds the duplicate Feedback openers into one footer "Send feedback" (earlier Phase 1 refinement,
   Ed t667u, not this module).
+
+## Public release (Ed t735u)
+
+Headings without Roman numerals, identity lanes, and the footer Send feedback control are the public default on Helm homes. Preview `?edit=0` and other query switches stay ignored on public pages.
 
 ## Rollback (this group only)
 

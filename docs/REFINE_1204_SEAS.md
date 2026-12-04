@@ -1,4 +1,6 @@
-# Seas & Swell Concept B, twin graduated tubes (Ed t724u) — private preview only
+# Seas & Swell Concept B, twin graduated tubes (Ed t724u) — public on Helm homes (Ed t735u)
+
+Public release candidate (Ed t735u): `refine_seas_1204.apply(data, {})` also runs on public Signature Helm homes (six saltwater regions plus Falls Lake, Jordan Lake and Neuse River). Revert the public hook with `git revert 787218e` (seas only). No new Render env var was added.
 
 `?seas=tubes` on the cookie-gated `/preview/helm-phase1` home route. Concept A is the existing default (`?seas=a`,
 helm_phase1 rf gauge) and is untouched; public `seas_lanes_html` is unchanged.
@@ -40,6 +42,10 @@ These paths are added to the file-path allowlists in tests/test_cosmetics_1203.p
 - Only `refine_seas_1204.wants()` changed (inside the nine files). Public pages never reach this module.
 - Named test amendment (Ed t728u #3): `test_hub_links_are_gated_and_helm_default_includes_refinements` now expects
   `sb-pair` (Concept B) and no `rf-seas-a`; every gating and isolation assertion is unchanged.
+
+## Public release (Ed t735u)
+
+Concept B is the public default on Helm homes, matching the approved preview. Concept A remains selectable on the cookie-gated preview (`?seas=a` or `?seas=gauge`). Public query parameters cannot switch seas variants. Readings still come from the page's own card; missing is never zero-filled and values above 10 ft are never capped.
 
 ## Rollback (this group only)
 

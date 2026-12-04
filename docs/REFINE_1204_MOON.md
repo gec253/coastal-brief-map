@@ -1,4 +1,6 @@
-# Moon Phase instrument (Ed t724u, Dec 4, 2026) — private preview only
+# Moon Phase instrument (Ed t724u, Dec 4, 2026) — public on Helm homes (Ed t735u)
+
+Public release candidate (Ed t735u): `refine_moon_1204.apply(data, {})` also runs on public Signature Helm homes (six saltwater regions plus Falls Lake, Jordan Lake and Neuse River), after `publicize_home` and before V1. Preview query switches stay ignored on public pages. Revert the public hook with `git revert f6bd0ac` (moon only). No new Render env var was added.
 
 Module `refine_moon_1204.py`, applied only on the cookie-gated `/preview/helm-phase1` home route (404 without the
 preview cookie). Public `/` never imports it; byte-identity against ca45454 was verified under a fixed clock with replayed
@@ -40,6 +42,10 @@ These paths are added to the file-path allowlists in tests/test_cosmetics_1203.p
   the brass bezel and the limb circle measured 1:1 in the browser (limb 111.2 × 111.1 px is sub-pixel rounding).
 - 375 px edge clearance: the bezel sat 2.9 px from the card's right edge, which was too tight, so the card now has
   `padding-right:14px` (about 16.9 px visible clearance; 41 px to the screen edge). Same at 768 and 1280.
+
+## Public release (Ed t735u)
+
+The frozen preview design is wired on public `/` and `/?region=…` Helm homes only. Cape Fear stays 404 publicly. `/dashboard`, `/wind`, `/radar`, `/brief`, `/lake`, `/sitemap`, `/ramps`, Before You Launch and other non-home surfaces are unchanged. Preview gating, SAMPLE sheets and `?moon_sample` remain cookie-gated.
 
 ## Rollback (this group only)
 
