@@ -1649,8 +1649,9 @@ class PublicV1ReleaseCandidateT704u(ArrowPointerIsolation):
         ck = self._cookie()
         st, plain = self._get("/preview/helm-phase1?region=crystal-coast", ck)
         self.assertEqual(st, 200)
-        self.assertIn(b'class="wi-arrow"', self._zone(plain))     # the preview default is still the current instrument
-        self.assertNotIn(b"cr-p-arrow1", self._zone(plain))
+        # Ed t732u: with the flag on, the default preview inherits public V1 (no instrument param needed).
+        self.assertIn(b"cr-p-arrow1", self._zone(plain))
+        self.assertNotIn(b'class="wi-arrow"', self._zone(plain))
         st, v1 = self._get("/preview/helm-phase1?region=crystal-coast&instrument=v1", ck)
         self.assertIn(b"cr-p-arrow1", self._zone(v1))
 
@@ -1705,6 +1706,97 @@ class PublicV1ReleaseCandidateT704u(ArrowPointerIsolation):
         self._flag("0")
         for p in paths:
             self.assertEqual(self._get(p), base[p], p)   # flipped off: identical to before, same process, no restart
+
+
+class PreviewInheritsPublicV1T732u(unittest.TestCase):
+    """Ed t732u: every gated helm-phase1 surface inherits public V1 when the flag is on and no
+    compass/pointer/instrument query is given. Explicit comparison params keep today's behaviour.
+    New tests only. Helpers are copied from the T704u harness so this class does not re-run
+    those tests or override their region lists."""
+
+    FLAG = "PUBLIC_V1_INSTRUMENT"
+    setUpClass = ArrowPointerIsolation.__dict__["setUpClass"]
+    tearDownClass = ArrowPointerIsolation.__dict__["tearDownClass"]
+    _get = ArrowPointerIsolation._get
+    _cookie = ArrowPointerIsolation._cookie
+    setUp = PublicV1ReleaseCandidateT704u.setUp
+    _flag = PublicV1ReleaseCandidateT704u._flag
+    _zone = PublicV1ReleaseCandidateT704u.__dict__["_zone"]
+
+    HOMES = (
+        "crystal-coast", "hatteras", "wilmington", "nags-head", "emerald-isle", "topsail",
+        "falls-lake", "jordan-lake", "neuse-river", "cape-fear-river",
+    )
+    VIEWS = (
+        "/preview/helm-phase1/dashboard?region=crystal-coast",
+        "/preview/helm-phase1/wind",
+        "/preview/helm-phase1/before-you-launch/baa-beaufort",
+    )
+
+    def test_default_preview_homes_inherit_v1_when_the_flag_is_on_and_are_legacy_when_off(self):
+        ck = self._cookie()
+        self._flag("1")
+        for rid in self.HOMES:
+            path = "/preview/helm-phase1?region=" + rid
+            self.assertEqual(self._get(path)[0], 404, rid)   # still gated without the cookie
+            st, body = self._get(path, ck)
+            self.assertEqual(st, 200, rid)
+            z = self._zone(body)
+            self.assertIn(b"cr-p-arrow1", z, rid)
+            self.assertNotIn(b'class="wi-arrow"', z, rid)
+            self.assertIn(b"Arrow shows where the wind is blowing", z, rid)
+        self._flag(None)
+        for rid in self.HOMES:
+            st, body = self._get("/preview/helm-phase1?region=" + rid, ck)
+            self.assertEqual(st, 200, rid)
+            z = self._zone(body)
+            self.assertIn(b'class="wi-arrow"', z, rid)
+            self.assertNotIn(b"cr-p-arrow1", z, rid)
+
+    def test_default_preview_dashboard_wind_and_byl_inherit_v1_when_the_flag_is_on(self):
+        ck = self._cookie()
+        self._flag("1")
+        for path in self.VIEWS:
+            self.assertEqual(self._get(path)[0], 404, path)
+            st, body = self._get(path, ck)
+            self.assertEqual(st, 200, path)
+            if path.endswith("/wind") or "/dashboard" in path:
+                self.assertIn(b'id="cr-v1-js"', body, path)
+            else:
+                self.assertIn(b'id="cr-compass"', body, path)
+                self.assertIn(b'id="cr-byl-wi"', body, path)
+        st, raw = self._get("/preview/helm-phase1/before-you-launch/baa-beaufort.json", ck)
+        self.assertEqual(st, 200)
+        frag = json.loads(raw).get("fragments", {}).get("wind_obs", "")
+        if "wi-dial" in frag:
+            self.assertIn("cr-p-arrow1", frag) if "data-from-deg=" in frag else self.assertIn("cr-dial", frag)
+            self.assertNotIn('class="wi-arrow"', frag)
+        self._flag(None)
+        for path in self.VIEWS:
+            st, body = self._get(path, ck)
+            self.assertEqual(st, 200, path)
+            self.assertNotIn(b'id="cr-v1-js"', body, path)
+            self.assertNotIn(b'id="cr-compass"', body, path)
+
+    def test_explicit_comparison_params_are_unchanged_with_the_flag_on_or_off(self):
+        ck = self._cookie()
+        for flag in (None, "1"):
+            self._flag(flag)
+            st, a = self._get("/preview/helm-phase1?region=crystal-coast&compass=a", ck)
+            self.assertEqual(st, 200, flag)
+            z = self._zone(a)
+            self.assertNotIn(b"cr-p-arrow1", z, flag)          # Concept A, not V1
+            self.assertIn(b"cr-needle", a, flag)
+            st, v1 = self._get("/preview/helm-phase1?region=crystal-coast&instrument=v1", ck)
+            self.assertIn(b"cr-p-arrow1", self._zone(v1), flag)
+            self.assertNotIn(b'class="wi-arrow"', self._zone(v1), flag)
+            st, dash = self._get("/preview/helm-phase1/dashboard?region=crystal-coast&instrument=v1", ck)
+            self.assertEqual(st, 200, flag)
+            self.assertIn(b'id="cr-v1-js"', dash, flag)
+            st, plain_dash = self._get("/preview/helm-phase1/dashboard?region=crystal-coast&pointer=needle", ck)
+            self.assertEqual(st, 200, flag)
+            self.assertNotIn(b'id="cr-v1-js"', plain_dash, flag)  # pointer=needle is an explicit opt-out of the arrow
+        self._flag(None)
 
 
 if __name__ == "__main__":
