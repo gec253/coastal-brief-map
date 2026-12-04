@@ -442,3 +442,13 @@ Unchanged: arrow shape, size, rotation `(from + 180) % 360`, hub and pivot, colo
 
 Tests (`tests/test_compass_rose_1202.py`): `V1ClientOverlay.test_forecast_outline_is_dashed` became `test_forecast_outline_is_solid` (the only existing test changed); new class `ForecastArrowSolidT716u` (5 tests).
 
+
+## Preview inherits public V1 by default (Ed t732u)
+
+When `PUBLIC_V1_INSTRUMENT` is on, every cookie-gated `/preview/helm-phase1` surface now renders the same V1 instrument the public site uses (Mariner's Card B + the V1 Classic solid forecast arrow), with no `instrument` or `compass` parameter required.
+
+Inheritance runs only when the request has no `compass`, `pointer` or `instrument` query (for BYL JSON, after the existing Referer and `cb_compass` cookie resolution). It calls the same functions the public routes already use: `public_home` on the Helm home (all six saltwater regions, Falls / Jordan / Neuse, and Cape Fear's private preview), `public_view` on the gated Dashboard and Wind Viewer copies, and `public_byl` on the gated Before You Launch HTML shell and JSON (with the path mapped to the public `/before-you-launch/...` shape that function expects). `carry=False`; the flag is re-read on every request, including freshwater `#helm` swap refetches of `?region=` only. The existing V1 fallback and logging are unchanged.
+
+Explicit comparison parameters keep today's behaviour: `?compass=a`, `?compass=b`, `?instrument=v1`, `?pointer=needle`, and invalid values. When the flag is off, the default preview is still the legacy instrument. Public `/`, `/dashboard`, `/wind` and `/before-you-launch` are untouched. Preview auth is unchanged (404 without the cookie).
+
+No `compass_rose.py` edits. No new files. Tests: the authorized amendment of `PublicV1ReleaseCandidateT704u.test_preview_auth_and_preview_default_are_unchanged_by_the_flag`, plus new class `PreviewInheritsPublicV1T732u` in `tests/test_compass_rose_1202.py`.
