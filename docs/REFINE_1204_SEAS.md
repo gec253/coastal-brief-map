@@ -18,3 +18,16 @@ These paths are added to the file-path allowlists in tests/test_cosmetics_1203.p
 - `refine_seas_1204.py`: Seas & Swell Concept B (twin graduated tubes) renderer; preview route only
 - `tests/test_refine_seas_1204.py`: Concept B readings, shared scale, zero/fractional/missing/stale/extreme tests
 - `docs/REFINE_1204_SEAS.md`: this document
+
+## Revision (Ed t725u)
+
+- Tubes are shorter and wider (32 px glass, 122 px graduated span instead of 162 px), large numerals kept.
+- One fixed, comparable 0–10 ft gauge on both tubes. A reading above 10 ft fills the tube, shows a brass chevron and
+  "OFF SCALE" above it and a heavier bezel, and a footnote says e.g. "Seas 14.2 ft is above the 0–10 ft gauge"; the
+  numeral is always the page's exact value (never capped).
+- 0 ft is a real reading (pointer at 0, thin fill); missing is "Not reporting" with no fill and no pointer (never zero);
+  stale keeps the number, dims it and dashes the tube, with the STALE tag.
+- Edge-case review sheet: `?seas=tubes&seas_sheet=1` (today's real card plus SAMPLE 0, 0.3, missing, stale, 14.2 ft).
+- Default: Concept B stays on `?seas=tubes`. Making it the preview default would break the protected hub test
+  `test_compass_rose_1202 ... test_hub_links_are_gated_and_helm_default_includes_refinements`, which asserts `rf-seas-a`
+  on the default preview, so it was not changed.
