@@ -4862,6 +4862,15 @@ class Handler(SimpleHTTPRequestHandler):
                     data = compass_rose.apply(data, *compass_rose.resolve(q))
                 elif compass_rose.resolve(q) == ("b", "arrow1"):
                     data = compass_rose.client_v1(data, kind)
+            else:
+                # Ed t732u: no comparison query — inherit the public V1 setting with the same
+                # functions "/" /dashboard and /wind already use (flag off is a no-op here).
+                from compass_rose import v1_public_on, public_home, public_view
+                if v1_public_on():
+                    if kind == "home":
+                        data = public_home(data)
+                    elif kind in ("dash", "wind"):
+                        data = public_view(data, kind)
             return self._send_private(None, "text/html; charset=utf-8", data, extra=extra)
         if path == helm_phase1.BYL_PREFIX or path.startswith(helm_phase1.BYL_PREFIX + "/"):
             q = parse_qs(parsed.query or "")
@@ -4899,6 +4908,12 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_error(503, "unavailable")
             if status != 200:
                 return self.send_error(status, "not found")
+            if not ("compass" in q or "pointer" in q or "instrument" in q):
+                # Ed t732u: inherit public V1 on the gated BYL shell and JSON, using the
+                # same public_byl transform and the public path shape it expects.
+                from compass_rose import v1_public_on, public_byl
+                if v1_public_on():
+                    data = public_byl(helm_phase1.PUBLIC_BYL + (("/%s" % sub) if sub else ""), ctype, data)
             if str(ctype).startswith("text/html"):
                 if variant:
                     data = compass_rose.apply(data, variant, pointer)
