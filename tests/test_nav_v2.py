@@ -367,6 +367,10 @@ class Budget(unittest.TestCase):
             # Ed t689u (Dec 3, 2026): exactly these two cosmetics files, named one by one.
             "tests/test_cosmetics_1203.py",
             "docs/COSMETICS_1203.md",
+            # Ed t725u (Dec 4, 2026): exactly these nine Ed t724u preview files, named one by one (allowlist only).
+            "refine_moon_1204.py", "tests/test_refine_moon_1204.py", "docs/REFINE_1204_MOON.md",
+            "refine_seas_1204.py", "tests/test_refine_seas_1204.py", "docs/REFINE_1204_SEAS.md",
+            "refine_edit_1204.py", "tests/test_refine_edit_1204.py", "docs/REFINE_1204_EDITORIAL.md",
         }
         self.assertLessEqual(changed, authorized, changed - authorized)
 

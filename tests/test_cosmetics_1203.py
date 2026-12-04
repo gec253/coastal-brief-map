@@ -210,6 +210,10 @@ class Isolation(unittest.TestCase):
             "tests/test_river_alerts_preview.py",  # Falls Lake scope and failed-feed regression tests
             # Guard amendment approved by name (Ed t689u): cosmetics names only.
             "tests/test_nav_v2.py",
+            # Ed t725u (Dec 4, 2026): exactly these nine Ed t724u preview files, named one by one (allowlist only).
+            "refine_moon_1204.py", "tests/test_refine_moon_1204.py", "docs/REFINE_1204_MOON.md",
+            "refine_seas_1204.py", "tests/test_refine_seas_1204.py", "docs/REFINE_1204_SEAS.md",
+            "refine_edit_1204.py", "tests/test_refine_edit_1204.py", "docs/REFINE_1204_EDITORIAL.md",
         }
         self.assertTrue(changed <= allowed, changed - allowed)
         self.assertIn("byl_data.py", changed)
