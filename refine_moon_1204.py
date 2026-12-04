@@ -189,12 +189,14 @@ MOON_CSS = """
 .mi-ma{fill:#7F7A6E;opacity:.62}.mi-ray{stroke:#F6F3EA;stroke-width:1.1;opacity:.22}
 .mi-cr{fill:#A8A294;opacity:.55}.mi-rim{fill:none;stroke:#FBF8F0;stroke-width:.6;opacity:.55}
 .mi-br{fill:#FBF9F2;opacity:.9}.mi-dk{fill:#6E695E;opacity:.8}
-.mi-shade{fill:#081A26;opacity:.9}
-.mi-limb{fill:none;stroke:#F6F1E7;stroke-width:.8;opacity:.22}
+.mi-shade{fill:#0A1C28;opacity:.86}
+.mi-limb{fill:none;stroke:#F6F1E7;stroke-width:.9;opacity:.35}
 html[data-theme="dark"] .mi-sky,html.dark .mi-sky{fill:#06141E}
-html[data-theme="dark"] .mi-shade,html.dark .mi-shade{fill:#040E15}
+html[data-theme="dark"] .mi-shade,html.dark .mi-shade{fill:#141E26;opacity:.8}
+html[data-theme="dark"] .mi-limb,html.dark .mi-limb{stroke:#C9C2B2;stroke-width:1.1;opacity:.55}
 .mi-sample{display:inline-block;white-space:nowrap;margin-left:8px;padding:1px 6px;border:1px solid var(--brass);border-radius:3px;font:600 10.5px "Barlow Condensed",sans-serif;letter-spacing:.1em;color:var(--brass-ink);font-style:normal}
-@media (min-width:768px){.led.mi{grid-template-columns:minmax(0,1fr) 184px;gap:24px}.mi .mi-name{font-size:30px!important}.mi-num{font-size:54px}}
+@media (min-width:768px){.ledger>.led.mi{grid-column:span 2;max-width:520px}.led.mi{grid-template-columns:minmax(0,1fr) 168px;gap:20px}.mi .mi-name{font-size:28px!important}.mi-num{font-size:52px}}
+.mi-card .ledger>.led.mi{max-width:none}
 .mi-sheet{max-width:1180px;margin:0 auto;padding:16px}
 .mi-sheet-h{font:600 26px/1.2 "Fraunces",Georgia,serif;margin:8px 0 4px}.mi-sheet-d{margin:0 0 16px;color:var(--ink2);font:400 14px/1.4 "Source Sans 3",sans-serif}
 .mi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px}
