@@ -1,62 +1,62 @@
 {
  "astro": {
-  "date": "2026-12-03",
+  "date": "2026-12-04",
   "label": "Beaufort Inlet",
   "lat": 34.695,
   "lon": -76.668,
   "moon": {
    "calculatedFor": "local noon ET",
-   "fraction": 0.248,
-   "illuminationPct": 25,
+   "fraction": 0.1668,
+   "illuminationPct": 17,
    "name": "Waning Crescent",
    "waxing": false
   },
   "regionId": "crystal-coast",
   "source": "Computed locally from the NOAA Solar Calculator equations and Meeus (Astronomical Algorithms, ch. 48). Not a live USNO fetch.",
   "status": "ok",
-  "sunrise": "2026-12-03T06:57:21.354599-05:00",
-  "sunriseEt": "6:57 AM",
-  "sunset": "2026-12-03T16:55:33.824391-05:00",
+  "sunrise": "2026-12-04T06:58:12.519043-05:00",
+  "sunriseEt": "6:58 AM",
+  "sunset": "2026-12-04T16:55:31.691777-05:00",
   "sunsetEt": "4:55 PM",
   "tz": "America/New_York"
  },
- "forecastUpdated": "2026-12-03T08:25:13+00:00",
+ "forecastUpdated": "2026-12-04T08:30:05+00:00",
  "freshness": [
   {
    "label": "Wind",
    "stale": false,
    "station": "CLKN7",
-   "time": "5:30 AM ET"
+   "time": "4:50 AM ET"
   },
   {
    "label": "Seas",
    "stale": false,
    "station": "41159",
-   "time": "4:56 AM ET"
+   "time": "3:56 AM ET"
   },
   {
    "label": "Swell",
    "stale": false,
    "station": "41159",
-   "time": "4:56 AM ET"
+   "time": "3:56 AM ET"
   },
   {
    "label": "Barometer",
    "stale": false,
    "station": "8656483",
-   "time": "5:54 AM ET"
+   "time": "5:00 AM ET"
   },
   {
    "label": "Water level",
    "stale": false,
    "station": "8656483",
-   "time": "5:54 AM ET"
+   "time": "5:00 AM ET"
   },
   {
    "label": "Water temp",
    "stale": false,
    "station": "8656483",
-   "time": "5:54 AM ET"
+   "time": "5:00 AM ET"
   }
  ],
  "hazards": {
@@ -65,9 +65,9 @@
   "status": "clear",
   "upcoming": []
  },
- "issueDate": "2026-12-03",
- "issuedAt": "2026-12-03T11:02:47.502000+00:00",
- "issuedEt": "Thu Dec 3, 6:02 AM ET",
+ "issueDate": "2026-12-04",
+ "issuedAt": "2026-12-04T10:15:00.254368+00:00",
+ "issuedEt": "Fri Dec 4, 5:15 AM ET",
  "items": [
   [
    "Advisories",
@@ -75,11 +75,11 @@
   ],
   [
    "Wind",
-   "5 kt from the NW, gusting 7, at Cape Lookout; about steady from 7 kt 10 h earlier."
+   "3 kt from the N, gusting 5, at Cape Lookout; about steady from 3 kt 10 h earlier."
   ],
   [
    "Seas",
-   "2.6 ft every 6 s from the ESE at Onslow Bay Outer (CDIP 217); easing from 3.3 ft 10 h earlier. Offshore buoy observation, not a beach surf height."
+   "2.6 ft every 7 s from the SE at Onslow Bay Outer (CDIP 217); little changed from 2.3 ft 10 h earlier. Offshore buoy observation, not a beach surf height."
   ],
   [
    "Swell",
@@ -87,30 +87,30 @@
   ],
   [
    "Pressure",
-   "30.29 inHg, rising."
+   "30.29 inHg, steady."
   ],
   [
    "Marine forecast",
-   "Today: NE winds 5 to 10 kt, diminishing to around 5 kt this afternoon. (NWS AMZ158)"
+   "Today: E winds 5 to 10 kt, becoming SE this afternoon. (NWS AMZ158)"
   ],
   [
    "Outlook",
-   "Tonight: E winds around 5 kt. Seas 2 to 3 ft. Fri: E winds 5 to 10 kt. Seas 2 to 3 ft. (NWS AMZ158, issued Thu 3:23 AM ET)."
+   "Tonight: S winds 5 to 10 kt, becoming SW 10 to 15 kt after midnight. Seas 2 to 4 ft. Sat: SW winds 10 to 15 kt. Seas 2 to 4 ft. (NWS AMZ158, issued Fri 3:00 AM ET)."
   ],
   [
    "Rain",
-   "10% chance through tonight; partly sunny, high 68°F."
+   "29% chance through tonight; chance rain showers, high 68°F."
   ],
   [
    "Tides",
-   "high 3:04 AM ET (3.3 ft), low 9:25 AM ET (0.4 ft), high 3:19 PM ET (2.9 ft), low 9:38 PM ET (0.0 ft) at Beaufort, Duke Marine Lab, MLLW."
+   "high 4:03 AM ET (3.4 ft), low 10:20 AM ET (0.3 ft), high 4:15 PM ET (2.8 ft), low 10:23 PM ET (0.0 ft) at Beaufort, Duke Marine Lab, MLLW."
   ],
   [
    "Water temp",
-   "58°F inshore (Beaufort, Duke Marine Lab), 68°F offshore (buoy 41159)."
+   "60°F inshore (Beaufort, Duke Marine Lab), 68°F offshore (buoy 41159)."
   ]
  ],
- "marineUpdated": "2026-12-03T03:23:00-05:00",
+ "marineUpdated": "2026-12-04T03:00:00-05:00",
  "marineZone": "AMZ158",
  "missing": [],
  "ok": true,
@@ -118,16 +118,16 @@
   "periods": [
    {
     "name": "Tonight",
-    "text": "E winds around 5 kt. Seas 2 to 3 ft."
+    "text": "S winds 5 to 10 kt, becoming SW 10 to 15 kt after midnight. Seas 2 to 4 ft."
    },
    {
-    "name": "Fri",
-    "text": "E winds 5 to 10 kt. Seas 2 to 3 ft."
+    "name": "Sat",
+    "text": "SW winds 10 to 15 kt. Seas 2 to 4 ft."
    }
   ],
-  "source": "NWS AMZ158, issued Thu 3:23 AM ET"
+  "source": "NWS AMZ158, issued Fri 3:00 AM ET"
  },
- "reason": "on-request",
+ "reason": "scheduled",
  "region": {
   "anchor": {
    "label": "Beaufort Inlet",
@@ -148,10 +148,10 @@
  "regionId": "crystal-coast",
  "sources": "NOAA NDBC, NOAA CO-OPS, NWS (api.weather.gov)",
  "take": [
-  "Offshore water is 10°F warmer than inshore."
+  "Offshore water is 8°F warmer than inshore."
  ],
  "validation": {
-  "checkedAt": "2026-12-03T11:02:47.502000+00:00",
+  "checkedAt": "2026-12-04T10:15:00.254368+00:00",
   "checks": [
    "region",
    "location",
@@ -165,5 +165,5 @@
   "status": "ok"
  },
  "waterType": "saltwater",
- "words": 179
+ "words": 187
 }
