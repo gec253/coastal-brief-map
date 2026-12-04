@@ -183,7 +183,11 @@ def _one(q, k):
 
 
 def wants(q: dict) -> bool:
-    return _one(q, "seas") == "tubes"   # Concept A stays the gated default: a protected hub test pins rf-seas-a
+    """Ed t728u: Concept B (tubes) is the default on the cookie-gated refinement preview. Concept A stays one switch away:
+    ?seas=a (the existing switch) or ?seas=gauge; ?seas=b|c|off|0|none keep their existing helm_phase1 meanings.
+    ?seas=tubes still works. Public pages never reach this module."""
+    v = _one(q, "seas")
+    return v in ("", "tubes")
 
 
 def apply(data: bytes, q: dict) -> bytes:
