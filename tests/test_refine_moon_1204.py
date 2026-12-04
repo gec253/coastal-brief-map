@@ -143,5 +143,21 @@ class PreviewOnlyHttp(unittest.TestCase):
         self.assertIn(b'class="led mi" id="moon"', body)
 
 
+class MoonT725uRevisions(unittest.TestCase):
+    """Ed t725u: dark-mode earthshine and tighter tablet/desktop card; geometry unchanged."""
+
+    def test_dark_unlit_disc_is_visible_but_stays_dark(self):
+        css = RM.MOON_CSS
+        m = re.search(r'html\[data-theme="dark"\] \.mi-shade,html\.dark \.mi-shade\{fill:#([0-9A-F]{6});opacity:([0-9.]+)\}', css)
+        self.assertIsNotNone(m)
+        self.assertLess(sum(int(m.group(1)[i:i + 2], 16) for i in (0, 2, 4)) / 3, 48)  # shade stays near-black
+        self.assertGreaterEqual(float(m.group(2)), 0.75)
+        self.assertLess(float(m.group(2)), 0.9)   # crater texture shows faintly through
+        self.assertIn('html[data-theme="dark"] .mi-limb', css)
+
+    def test_tablet_desktop_card_is_constrained(self):
+        self.assertIn("@media (min-width:768px){.ledger>.led.mi{grid-column:span 2;max-width:520px}", RM.MOON_CSS)
+
+
 if __name__ == "__main__":
     unittest.main()
