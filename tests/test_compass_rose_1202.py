@@ -1083,9 +1083,13 @@ class V1ClientOverlay(unittest.TestCase):
             self.assertNotIn("removeAttribute(\"hidden\")", js, kind)
             self.assertNotIn("calm", js.lower(), kind)
 
-    def test_forecast_outline_is_dashed(self):
+    def test_forecast_outline_is_solid(self):
+        # Ed t716u: the forecast arrow is drawn exactly like the observed arrow (solid, opaque, continuous).
         css = C._V1_CLIENT_CSS
-        self.assertRegex(css, r"\.v1-fc[^{]*\{[^}]*stroke-dasharray")
+        self.assertNotIn("stroke-dasharray", css)
+        self.assertNotRegex(css, r"\.v1-fc[^{]*\{")
+        self.assertNotIn("fill-opacity", css)
+        self.assertRegex(css, r"\.v1-out\{fill:none;stroke:#0B2A3D;")
 
     def test_v1_colours_and_contrast_both_themes(self):
         self.assertEqual(C.V1_COLOURS["light"], {"fill": "#A3202B", "edge": "#0B2A3D"})
@@ -2079,3 +2083,54 @@ class NeedleNorthBoundaryT709u(unittest.TestCase):
                             _assert_bearing(self, C.bearing_of(wred), deg)
                         with self.assertRaises(AssertionError):
                             _assert_bearing(self, C.bearing_of(wwhite), deg + 180)
+
+
+class ForecastArrowSolidT716u(unittest.TestCase):
+    """Ed t716u: forecast arrows are solid, opaque and continuous, like observed. Direction, shape, data and
+    the Forecast badge are untouched."""
+
+    @staticmethod
+    def _rules(css):
+        return re.findall(r"([^{}]+)\{([^}]*)\}", css)
+
+    def test_arrow_css_has_no_forecast_rules_and_no_dash_or_fill_opacity(self):
+        for sel, body in self._rules(C.ARROW_CSS):
+            if "cr-ar-" in sel or "cr-hub-ar" in sel:
+                self.assertNotIn("cr-k-forecast", sel, sel)
+                self.assertNotIn("stroke-dasharray", body, sel)
+                self.assertNotIn("opacity", body, sel)
+        self.assertNotIn("cr-k-forecast", C.ARROW_CSS)
+        self.assertNotIn("stroke-dasharray", C.ARROW_CSS)
+        self.assertNotIn("opacity", C.ARROW_CSS)
+
+    def test_arrow_outline_is_continuous_and_fill_is_solid(self):
+        css = C.ARROW_CSS
+        self.assertRegex(css, r"\.cr-ar-out\{fill:none;stroke:var\(--cr-ar-edge\);stroke-width:1\.5;stroke-linejoin:round;stroke-linecap:round\}")
+        self.assertRegex(css, r"\.cr-ar-fill\{fill:var\(--cr-ar-lit,var\(--wi-red\)\)\}")
+
+    def test_forecast_arrow_markup_is_the_observed_markup_with_the_forecast_kind(self):
+        state = {"speed_kt": 6, "from_deg": 224, "station_name": "NOAA NCEP GFS 0.25 deg 10 m wind (model)"}
+        for ptr in ("arrow1", "arrow2"):
+            _, obs = _page(dict(state, kind="observed"), None, "b")
+            html = "<html><head></head><body>%s</body></html>" % H.render_wind_instrument(dict(state, kind="forecast"), title="Wind now")
+            fc = C.apply(html.encode(), "b", ptr).decode()
+            self.assertIn("cr-k-forecast", fc)
+            self.assertIn("wi-t-forecast", fc)
+            self.assertIn('data-arrow-deg="44"', fc)
+            self.assertIn('<path class="cr-ar-fill" d="M0 -69.5', fc)
+            for m in re.finditer(r'<g class="cr-needle cr-arrow[^"]*"[^>]*>(.*?)</g>', fc, re.S):
+                self.assertNotIn("dasharray", m.group(1))
+                self.assertNotIn("opacity", m.group(1))
+            self.assertNotIn("stroke-dasharray", re.search(r'<style id="cr-compass-arrow">(.*?)</style>', fc, re.S).group(1))
+
+    def test_stale_arrow_rule_is_unchanged_and_forecast_is_never_translucent(self):
+        self.assertIn(".cr-k-stale .cr-needle{opacity:.5}", C.CSS)
+        self.assertNotRegex(C.ARROW_CSS, r"cr-k-stale")
+
+    def test_wind_and_dashboard_overlays_have_no_forecast_dash_or_translucency(self):
+        for kind in ("dash", "wind"):
+            js = C._client_js(kind)
+            self.assertNotIn("dasharray", js, kind)
+            self.assertNotIn("fill-opacity", js, kind)
+        self.assertIn("v1-fc", C._client_js("wind"))   # marker class is still toggled; it carries no style
+
