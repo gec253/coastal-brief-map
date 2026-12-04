@@ -116,11 +116,18 @@ class SeasConceptB(unittest.TestCase):
         self.assertIn("Today (real reading)", out)
         self.assertIn("OFF SCALE", out)
 
-    def test_only_on_request(self):
+    def test_concept_b_is_the_preview_default_and_a_stays_selectable(self):
+        # Ed t728u: B is the default on the gated preview; A is one switch away (?seas=a or ?seas=gauge).
         page = ("<html><head></head><body>%s</body></html>" % _art(4.3, 1.2)).encode()
+        for q in ({}, {"seas": [""]}, {"seas": ["tubes"]}, {"seas": ["TUBES"]}):
+            self.assertIn(b"sb-pair", RS.apply(page, q), q)
+        for q in ({"seas": ["a"]}, {"seas": ["gauge"]}, {"seas": ["b"]}, {"seas": ["c"]}, {"seas": ["off"]}, {"seas": ["0"]}):
+            self.assertIs(RS.apply(page, q), page, q)
+            self.assertFalse(RS.wants(q), q)
+
+    def test_no_seas_card_means_nothing_to_replace(self):
+        page = b"<html><head></head><body><p>lake</p></body></html>"
         self.assertIs(RS.apply(page, {}), page)
-        self.assertIs(RS.apply(page, {"seas": ["a"]}), page)
-        self.assertIn(b"sb-pair", RS.apply(page, {"seas": ["tubes"]}))
 
 
 if __name__ == "__main__":
