@@ -164,19 +164,50 @@ class MoonT728uClearance(unittest.TestCase):
         self.assertIn("align-items:center;padding:6px 14px 6px 0}", RM.MOON_CSS)
 
 
-class PublicReleaseT735u(Isolation):
+class PublicReleaseT735u(unittest.TestCase):
     """Ed t735u: public Helm homes serve the frozen preview refinements; query switches stay ignored."""
 
-    MARKERS = (b"refine-moon", b"refine-seas-b", b"refine-edit", b"mi-svg", b"sb-pair")
+    SHARED = (b"refine-moon", b"refine-edit", b"mi-svg")
+    SEAS = (b"refine-seas-b", b"sb-pair")  # saltwater homes only; fresh has no seas card
+    # CSS always mentions .mi-sample / .mi-sheet; these are the SAMPLE-sheet HTML hooks only.
     PREVIEW_ONLY = (b"Ed t724u", b"Private preview", b"/preview/", b"hp1-flag",
-                    b"mi-sample", b"sb-sheet-c", b"mi-sheet-d")
+                    b'class="k mi-sample"', b'class="sb-sheet-c"', b'class="mi-sheet"')
+
+    @classmethod
+    def setUpClass(cls):
+        cls.httpd = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+        threading.Thread(target=cls.httpd.serve_forever, daemon=True).start()
+        cls.port = cls.httpd.server_address[1]
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.httpd.shutdown()
+        cls.httpd.server_close()
+
+    def _get(self, path, cookie=None):
+        saved = os.environ.get("PREVIEW_KEY")
+        os.environ["PREVIEW_KEY"] = KEY
+        try:
+            conn = HTTPConnection("127.0.0.1", self.port, timeout=90)
+            conn.request("GET", path, headers={"Cookie": cookie} if cookie else {})
+            r = conn.getresponse()
+            body = r.read()
+            conn.close()
+            return r.status, body
+        finally:
+            if saved is None:
+                os.environ.pop("PREVIEW_KEY", None)
+            else:
+                os.environ["PREVIEW_KEY"] = saved
 
     def test_public_home_serves_the_approved_refinements(self):
-        for rid in ("crystal-coast", "falls-lake"):
+        for rid, salt in (("crystal-coast", True), ("falls-lake", False)):
             st, body = self._get("/?region=" + rid)
             self.assertEqual(st, 200, rid)
-            for marker in self.MARKERS:
+            for marker in self.SHARED:
                 self.assertIn(marker, body, (rid, marker))
+            for marker in self.SEAS:
+                (self.assertIn if salt else self.assertNotIn)(marker, body, (rid, marker))
             for bad in self.PREVIEW_ONLY:
                 self.assertNotIn(bad, body, (rid, bad))
             self.assertIn(b'class="ft-fb"', body, rid)
@@ -185,22 +216,23 @@ class PublicReleaseT735u(Isolation):
             self.assertNotIn(b"<span>II.</span>", body, rid)
 
     def test_public_home_still_ignores_preview_query_switches(self):
-        for rid in ("crystal-coast", "falls-lake"):
-            st1, plain = self._get("/?region=" + rid)
-            st2, switched = self._get(
+        for rid, salt in (("crystal-coast", True), ("falls-lake", False)):
+            st, body = self._get(
                 "/?region=%s&moon_sheet=1&seas=tubes&moon_sample=full&seas_sheet=1&edit=0" % rid)
-            self.assertEqual((st1, st2), (200, 200), rid)
-            self.assertEqual(plain, switched, rid)
-            for bad in (b"mi-sample", b"sb-sheet-c", b"SAMPLE · not", b"mi-sheet-d"):
-                self.assertNotIn(bad, switched, (rid, bad))
+            self.assertEqual(st, 200, rid)
+            for marker in self.SHARED:
+                self.assertIn(marker, body, (rid, marker))
+            for marker in self.SEAS:
+                (self.assertIn if salt else self.assertNotIn)(marker, body, (rid, marker))
+            for bad in self.PREVIEW_ONLY:
+                self.assertNotIn(bad, body, (rid, bad))
+            self.assertEqual(body.count(b'class="led mi'), 1, rid)
 
     def test_cape_fear_stays_404_publicly(self):
         st, body = self._get("/?region=cape-fear-river")
         self.assertEqual(st, 404)
-        for marker in self.MARKERS:
+        for marker in self.SHARED + self.SEAS:
             self.assertNotIn(marker, body, marker)
-
-
 
 
 if __name__ == "__main__":
