@@ -4839,6 +4839,8 @@ class Handler(SimpleHTTPRequestHandler):
                         ro = dict(ro, seas="")
                     if ro["seas"] or ro["refine"]:
                         data = helm_phase1.rf_apply(data, rid or "", ro)
+                    import refine_edit_1204   # Ed t724u: identity lanes on top of rf_refine_html, preview only
+                    data = refine_edit_1204.apply(data, q, bool(ro["refine"]))
                     data = refine_seas_1204.apply(data, q)
                     import refine_moon_1204   # Ed t724u: Moon Phase instrument, preview only
                     data = refine_moon_1204.apply(data, q)
