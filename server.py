@@ -4737,6 +4737,14 @@ class Handler(SimpleHTTPRequestHandler):
             # Theme system, showcase (HOME_SHOWCASE) and featured section are built into the page by
             # signature_helm.page; the NAV_V2 masthead rewrite targets the previous markup and is not applied.
             from compass_rose import v1_public_on, public_home   # PUBLIC_V1_INSTRUMENT (default off), read per request
+            try:  # Ed t735u: frozen preview refinements on public Helm homes (no query switches).
+                before = data
+                data = helm_phase1.rf_apply(data, rid or "", {"seas": "", "refine": True})
+                import refine_edit_1204
+                data = refine_edit_1204.apply(data, {}, True)
+            except Exception as e:
+                sys.stderr.write("helm public refine failed, serving unrefined helm: %s\n" % e)
+                data = before
             if v1_public_on():
                 data = public_home(data)
             self.send_response(200)
