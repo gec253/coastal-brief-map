@@ -287,8 +287,12 @@ Every ratio is at least 3:1. The accepted dark shade `#BC3E37` is only 2.32:1
 on `#123651`, so V2 in dark lifts both halves; V1 and all light colours keep
 the B baseline.
 
-Forecast is the same arrow at 25% fill with a 2 px dashed red outline
-(dash 14/6); stale is the whole arrow at 50% opacity.
+Forecast is drawn exactly like observed: solid red fill, the same continuous
+1.5 px outline, fully opaque, so the rose never shows through (Ed t716u, 3 Dec
+2026; it replaced "25% fill with a 2 px dashed red outline, dash 14/6", which
+looked broken over the brass rose in production). Forecast is told apart by the
+"Forecast" badge, the source line and the data-quality wording, not by the arrow.
+Stale is still the whole arrow at 50% opacity.
 
 ### Wiring
 
@@ -420,3 +424,21 @@ Authorized tests (`tests/test_compass_rose_1202.py`):
 `PublicV1ReleaseCandidateT704u.test_off_values_are_byte_identical_to_unset_on_every_public_surface` once failed because the dashboard "Updated" badge read `1:06 PM ET` on one request and `1:05 PM ET` on the next. Cause: the conditions payload (`generatedAt`, rendered by `homepage_boot.et_time`) is cached for 90 s on the REAL clock; an entry stamped by an earlier test or thread expired between the two renders and was rebuilt from the test's frozen clock. The comparison stays strictly byte-for-byte, with no normalisation. The test now calls `_isolate_time_caches(self)` after `_freeze_clock_and_replay_upstream(self)`: the conditions, freshwater, wind-station and BYL page/public caches accept no stored entries, the disk fetch cache is bypassed, and the per-client rate limiter is fresh (its 429 body carries a real-time `retry_after`); all restored afterwards. It also asserts that every surface returned 200, so a degenerate comparison (for example two 503s) cannot pass. No production code changed.
 
 Timestamps on the compared surfaces and where each comes from (all deterministic inside the test): the "Updated h:mm ET" badge on the homes and the dashboard (conditions/freshwater `generatedAt`, frozen clock); observation, tide and forecast times (replayed upstream data); weekday/date labels, same-day logic and sunrise/sunset/moon (frozen `datetime.now`); the dashboard's ISO and epoch values (replayed forecast and tide points on the frozen date); BYL "when", hour and date key (frozen `byl_data`/`server` clocks, replayed NWS data); the Catch Wall photo (frozen date seed, disk media cache bypassed); the rate-limit 429 `retry_after` (fresh limiter, never reached). `/wind` and the BYL index contain no timestamps. Only the one test was changed; `_freeze_clock_and_replay_upstream` itself is untouched.
+
+## Forecast arrow drawn solid (CBS-107, Ed t716u, narrow V1 code-freeze exception)
+
+Ed saw the public Falls Lake forecast arrow (25% fill, dashed 2 px outline, dash 14/6) looking broken, with the brass
+rose showing through, and chose the solid Wilmington (observed) treatment for forecast. Authorization: t716u, forecast
+arrow styling only.
+
+| | Before (1a82b74) | After |
+|---|---|---|
+| `ARROW_CSS` (home, BYL) | `.cr-k-forecast .cr-ar-fill,.cr-k-forecast .cr-ar-shade{fill-opacity:.25}` `.cr-k-forecast .cr-ar-out{stroke:var(--wi-red);stroke-width:2;stroke-dasharray:14 6}` `.cr-k-forecast .cr-ar-vane{opacity:.25}` | the three rules are removed; a forecast arrow uses the observed rules |
+| `_V1_CLIENT_CSS` (`/dashboard`, `/wind`) | `.v1-fc .v1-fill{fill-opacity:.25}.v1-fc .v1-out{stroke:#A3202B;stroke-dasharray:14 6}` and the dark `.v1-fc .v1-out{stroke:#E5524A}` | both removed. `wind-viewer` still toggles the `v1-fc` marker class; it carries no style |
+
+Unchanged: arrow shape, size, rotation `(from + 180) % 360`, hub and pivot, colours (light `#A3202B` / `#0B2A3D`, dark `#E5524A` / `#F6F1E7`), the Forecast badge, source line, all data logic, calm / variable / unavailable (no arrow), stale
+(`.cr-k-stale .cr-needle{opacity:.5}` is a different kind from forecast and is kept as specified; a stale arrow is translucent by design), the legacy `helm_phase1` / `chrome.css` flag-off instrument, and the unused diamond-needle fallback
+(`.cr-k-forecast .cr-ol` dash 28/9, `fill-opacity:.25`, still pinned by `test_forecast_and_stale_keep_their_kind`).
+
+Tests (`tests/test_compass_rose_1202.py`): `V1ClientOverlay.test_forecast_outline_is_dashed` became `test_forecast_outline_is_solid` (the only existing test changed); new class `ForecastArrowSolidT716u` (5 tests).
+
