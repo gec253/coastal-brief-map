@@ -4836,6 +4836,8 @@ class Handler(SimpleHTTPRequestHandler):
                     ro = helm_phase1.rf_preview_opts(q)   # Ed t667u: approved candidate (A + headings + footer Feedback) is the gated preview default
                     if ro["seas"] or ro["refine"]:
                         data = helm_phase1.rf_apply(data, rid or "", ro)
+                    import refine_moon_1204   # Ed t724u: Moon Phase instrument, preview only
+                    data = refine_moon_1204.apply(data, q)
                 except Exception as e:
                     sys.stderr.write("helm phase1 home failed: %s\n" % e)
                     return self.send_error(500, "preview failed")
