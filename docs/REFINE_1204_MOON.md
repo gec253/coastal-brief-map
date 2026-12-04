@@ -14,3 +14,11 @@ upstream data (salt and fresh, V1 on and off).
 - Switches: `?moon=off` (earlier line), `?moon_sample=<new|waxing-crescent|first-quarter|waxing-gibbous|full|waning-gibbous|last-quarter|waning-crescent>`
   (labelled SAMPLE, names today's real reading), `?moon_sheet=1` (today + 8 SAMPLE phases).
 - Revert: this commit group only (module, one hook in server.py, tests/test_refine_moon_1204.py, this file).
+
+## Files (three of the nine Ed t724u paths; allowlisted by name, Ed t725u)
+
+These paths are added to the file-path allowlists in tests/test_cosmetics_1203.py (Isolation.test_only_expected_application_files_differ_from_e5b4798) and tests/test_nav_v2.py (Budget.test_only_preview_files_changed_from_production). No other assertion or budget changes. Any further new file needs Ed's approval.
+
+- `refine_moon_1204.py`: Moon Phase instrument renderer and review sheet; preview route only
+- `tests/test_refine_moon_1204.py`: Moon geometry, shared reading, SAMPLE labelling, gating and public-ignore tests
+- `docs/REFINE_1204_MOON.md`: this document

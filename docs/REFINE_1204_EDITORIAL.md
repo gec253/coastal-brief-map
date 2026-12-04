@@ -11,3 +11,11 @@ phrase over The Coast) on the cookie-gated `/preview/helm-phase1` home route; `?
   regulations" heading; the "Regulations" card inside On the Water repeats the Tools regulations link; the footer has
   both the motto and a "Send feedback" heading.
 - Revert: this commit group only (module, hook lines in server.py, tests/test_refine_edit_1204.py, this file).
+
+## Files (three of the nine Ed t724u paths; allowlisted by name, Ed t725u)
+
+These paths are added to the file-path allowlists in tests/test_cosmetics_1203.py (Isolation.test_only_expected_application_files_differ_from_e5b4798) and tests/test_nav_v2.py (Budget.test_only_preview_files_changed_from_production). No other assertion or budget changes. Any further new file needs Ed's approval.
+
+- `refine_edit_1204.py`: identity lanes after rf_refine_html; preview route only
+- `tests/test_refine_edit_1204.py`: single headings, both identities, no numerals or NEXT intros
+- `docs/REFINE_1204_EDITORIAL.md`: this document

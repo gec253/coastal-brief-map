@@ -10,3 +10,11 @@ helm_phase1 rf gauge) and is untouched; public `seas_lanes_html` is unchanged.
   reporting", no fill (never a zero bar).
 - Footnote: "Two separate readings on the same 0–10 ft scale. Do not add them."
 - Revert: this commit group only (module, hook lines in server.py, tests/test_refine_seas_1204.py, this file).
+
+## Files (three of the nine Ed t724u paths; allowlisted by name, Ed t725u)
+
+These paths are added to the file-path allowlists in tests/test_cosmetics_1203.py (Isolation.test_only_expected_application_files_differ_from_e5b4798) and tests/test_nav_v2.py (Budget.test_only_preview_files_changed_from_production). No other assertion or budget changes. Any further new file needs Ed's approval.
+
+- `refine_seas_1204.py`: Seas & Swell Concept B (twin graduated tubes) renderer; preview route only
+- `tests/test_refine_seas_1204.py`: Concept B readings, shared scale, zero/fractional/missing/stale/extreme tests
+- `docs/REFINE_1204_SEAS.md`: this document
