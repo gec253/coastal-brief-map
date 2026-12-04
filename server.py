@@ -4744,6 +4744,8 @@ class Handler(SimpleHTTPRequestHandler):
                 data = refine_edit_1204.apply(data, {}, True)
                 import refine_seas_1204
                 data = refine_seas_1204.apply(data, {})
+                import refine_moon_1204
+                data = refine_moon_1204.apply(data, {})
             except Exception as e:
                 sys.stderr.write("helm public refine failed, serving unrefined helm: %s\n" % e)
                 data = before
