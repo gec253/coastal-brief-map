@@ -1970,6 +1970,7 @@ class PublicV1RegionCoverageT707u(_V1Base):
 
     def test_six_saltwater_regions_flag_off_identical_and_flag_on_v1(self):
         _freeze_clock_and_replay_upstream(self)
+        _isolate_time_caches(self)   # Ed t728u: same as the OFF-parity test; no render may come from a real-clock cache entry
         for rid in self.SALT:
             with self.subTest(region=rid):
                 self._flag(None)
