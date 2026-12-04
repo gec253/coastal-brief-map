@@ -19,3 +19,20 @@ These paths are added to the file-path allowlists in tests/test_cosmetics_1203.p
 - `refine_edit_1204.py`: identity lanes after rf_refine_html; preview route only
 - `tests/test_refine_edit_1204.py`: single headings, both identities, no numerals or NEXT intros
 - `docs/REFINE_1204_EDITORIAL.md`: this document
+
+## Final checks (Ed t728u)
+
+- Large blank areas in earlier full-page screenshots were a capture artifact, not a layout defect: production CSS puts
+  `content-visibility:auto` on the `.chapter` sections, so a full-page capture leaves them unpainted. Scrolled viewport
+  shots render them fully, and the largest vertical gap between content elements is 61 px (preview) vs 54 px (public) at
+  390 px, 84 vs 51 px at 1280 px (section heading margins).
+- Link inventory, public home vs preview home (Crystal Coast and Falls Lake, 390 and 1280): the only links removed are
+  the two NEXT links ("NEXT I. On the Water" and "NEXT II. The Coast"); the only heading changes are "I. On the Water" →
+  "On the Water" and "II. The Coast" → "The Coast". Region links are the same targets under the preview path.
+  The preview also folds the duplicate Feedback openers into one footer "Send feedback" (earlier Phase 1 refinement,
+  Ed t667u, not this module).
+
+## Rollback (this group only)
+
+Revert `1132ef0` (code, removes the `server.py` editorial hook), `58b158e` (tests), `11413d1` (docs). Moon and Seas do not
+depend on it.
