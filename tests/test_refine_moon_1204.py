@@ -159,5 +159,10 @@ class MoonT725uRevisions(unittest.TestCase):
         self.assertIn("@media (min-width:768px){.ledger>.led.mi{grid-column:span 2;max-width:520px}", RM.MOON_CSS)
 
 
+class MoonT728uClearance(unittest.TestCase):
+    def test_card_keeps_right_clearance_so_the_bezel_is_off_the_edge(self):
+        self.assertIn("align-items:center;padding:6px 14px 6px 0}", RM.MOON_CSS)
+
+
 if __name__ == "__main__":
     unittest.main()
