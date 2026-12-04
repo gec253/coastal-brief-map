@@ -775,7 +775,8 @@ class HubCompassLinksT675u(Isolation):
             self.assertEqual(self._get(href)[0], 404, href)
             st, body = self._get(href, self._cookie())
             self.assertEqual(st, 200, href)
-            self.assertIn(b"rf-seas-a", body, href)
+            self.assertIn(b"sb-pair", body, href)            # Ed t728u: Concept B (twin tubes) is the default instrument
+            self.assertNotIn(b"rf-seas-a", body, href)       # Ed t728u: Concept A is no longer the default (still selectable: ?seas=a)
             self.assertIn(b"hp-refine", body, href)
             self.assertIn(b"Send feedback", body, href)
             if "compass=a" in href:
