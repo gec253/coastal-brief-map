@@ -2120,7 +2120,12 @@ class PublicV1RegionCoverageT707u(_V1Base):
                 self.assertEqual(st, 404, (flag, path))
             st, page = self._get("/preview/helm-phase1?region=cape-fear-river", ck)   # the cookie still opens the preview
             self.assertEqual(st, 200, flag)
-            self.assertNotIn(b"cr-p-arrow1", page)            # the flag never reaches private preview pages
+            # Ed t733u: with the flag on, the authenticated Cape Fear preview inherits public V1;
+            # with it off, the legacy instrument remains.
+            if flag in ("1", "true"):
+                self.assertIn(b"cr-p-arrow1", page, flag)
+            else:
+                self.assertNotIn(b"cr-p-arrow1", page, flag)
         self._flag(None)
 
     def test_disabled_regions_stay_404_with_the_flag_on(self):
