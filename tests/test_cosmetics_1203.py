@@ -214,6 +214,9 @@ class Isolation(unittest.TestCase):
             "refine_moon_1204.py", "tests/test_refine_moon_1204.py", "docs/REFINE_1204_MOON.md",
             "refine_seas_1204.py", "tests/test_refine_seas_1204.py", "docs/REFINE_1204_SEAS.md",
             "refine_edit_1204.py", "tests/test_refine_edit_1204.py", "docs/REFINE_1204_EDITORIAL.md",
+            # Ed t739u (Dec 4, 2026): allowlist only, the two files amended under Ed t738ua0.
+            "tests/test_featured_home.py",
+            "tests/test_helm_phase1.py",
         }
         self.assertTrue(changed <= allowed, changed - allowed)
         self.assertIn("byl_data.py", changed)
