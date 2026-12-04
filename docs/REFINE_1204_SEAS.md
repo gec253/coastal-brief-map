@@ -31,3 +31,19 @@ These paths are added to the file-path allowlists in tests/test_cosmetics_1203.p
 - Default: Concept B stays on `?seas=tubes`. Making it the preview default would break the protected hub test
   `test_compass_rose_1202 ... test_hub_links_are_gated_and_helm_default_includes_refinements`, which asserts `rf-seas-a`
   on the default preview, so it was not changed.
+
+## Default (Ed t728u): Concept B is now the preview default
+
+- On the cookie-gated `/preview/helm-phase1` route Concept B (twin tubes) is the default. Concept A (the existing shared
+  gauge) stays selectable for comparison with `?seas=a` (the existing switch) or `?seas=gauge`. `?seas=b`, `?seas=c`,
+  `?seas=off` and `?seas=0` keep their earlier helm_phase1 meanings; `?seas=tubes` still works.
+- Only `refine_seas_1204.wants()` changed (inside the nine files). Public pages never reach this module.
+- Named test amendment (Ed t728u #3): `test_hub_links_are_gated_and_helm_default_includes_refinements` now expects
+  `sb-pair` (Concept B) and no `rf-seas-a`; every gating and isolation assertion is unchanged.
+
+## Rollback (this group only)
+
+Revert, newest first: t728u default code `fe2658d` **together with** the named test amendment `2a49222` (the hub test
+expects B, so these two go as a pair) and our own test commit `1407a33`; then t725u code `8d413f1`, tests `fbac4bd`, docs
+`86758cb`; then t724u code `2ec2ba3` (removes the `server.py` seas hook), tests `f449d49`, docs `021c61c`. To go back to
+Concept A as the default without removing B, revert only `fe2658d`, `1407a33` and `2a49222`.
