@@ -33,3 +33,16 @@ These paths are added to the file-path allowlists in tests/test_cosmetics_1203.p
   Air and Barometer with no empty band; moon 168 px, name 28 px, percentage 52 px. Phones keep the full-width card,
   the large moon and the large percentage.
 - All eight primary phases verified on `?moon_sheet=1` (SAMPLE-labelled), light and dark, 375–1280 px.
+
+## Final checks (Ed t728u)
+
+- Disc and bezel are truly circular: at 375/390/430/768/1280 px, light and dark, Crystal Coast and Falls Lake, the SVG,
+  the brass bezel and the limb circle measured 1:1 in the browser (limb 111.2 × 111.1 px is sub-pixel rounding).
+- 375 px edge clearance: the bezel sat 2.9 px from the card's right edge, which was too tight, so the card now has
+  `padding-right:14px` (about 16.9 px visible clearance; 41 px to the screen edge). Same at 768 and 1280.
+
+## Rollback (this group only)
+
+Revert, newest first: the t728u clearance commits (code `2562e7a`, tests `6324cd3`), then t725u code `cb90ffb`, tests
+`bf7d94e`, docs `a3a630a`, then t724u code `9a4b1d7` (this also removes the `server.py` moon hook), tests `7d7634a`,
+docs `0b687e3`. Seas and Editorial do not depend on the moon. The allowlist commits (`a066303`, `cb38231`) can stay.
