@@ -171,7 +171,7 @@ def moon_sheet(text: str, now=None) -> str:
 
 MOON_CSS = """
 .ledger>.led.mi{grid-column:1/-1}
-.led.mi{display:grid;grid-template-columns:minmax(0,1fr) clamp(128px,38vw,184px);gap:14px;align-items:center;padding:6px 0}
+.led.mi{display:grid;grid-template-columns:minmax(0,1fr) clamp(128px,38vw,184px);gap:14px;align-items:center;padding:6px 14px 6px 0}   /* Ed t728u: 14px right clearance so the brass bezel never sits on the card edge */
 .mi-txt{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left}
 .mi .lk{font:600 12px "Barlow Condensed",sans-serif!important;letter-spacing:.14em!important;color:var(--brass-ink)!important}
 .mi .mi-name{display:block;text-align:left;justify-content:flex-start;font:600 26px/1.1 "Fraunces","Source Serif 4",Georgia,serif!important;color:var(--ink);letter-spacing:0}
