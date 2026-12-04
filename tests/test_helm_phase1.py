@@ -1679,11 +1679,26 @@ class RefineT667uPreviewDefault(unittest.TestCase):
     def test_server_uses_the_preview_default_only_on_the_gated_route(self):
         src = (ROOT / "server.py").read_text()
         self.assertEqual(src.count("helm_phase1.rf_preview_opts("), 1)
-        self.assertEqual(src.count("helm_phase1.rf_apply("), 1)
         i = src.index("helm_phase1.rf_preview_opts(")
         route = src.rfind("def _helm_phase1_route", 0, i)
         self.assertGreater(route, src.rfind("\n    def ", 0, i) - 1)
         self.assertIn("if not self._preview_ok():", src[route:i])
+        # Ed t738ua0: exactly two permitted rf_apply sites, checked individually, and no third.
+        sites = [m.start() for m in re.finditer(r"helm_phase1\.rf_apply\(", src)]
+        self.assertEqual(len(sites), 2)
+        def enclosing(pos):
+            return re.findall(r"\n    def (\w+)\(", src[:pos])[-1]
+        self.assertEqual([enclosing(s) for s in sites], ["_send_public_home", "_helm_phase1_route"])
+        public_site, preview_site = sites
+        line = lambda pos: src[pos:src.index("\n", pos)]  # noqa: E731
+        # the gated preview route applies the preview options (rf_preview_opts, behind _preview_ok)
+        self.assertIn('helm_phase1.rf_apply(data, rid or "", ro)', line(preview_site))
+        self.assertGreater(preview_site, i)
+        # the public home applies only the fixed approved default, never request-derived options
+        self.assertIn('helm_phase1.rf_apply(data, rid or "", {"seas": "", "refine": True})', line(public_site))
+        pub_fn = src[src.rfind("def _send_public_home", 0, public_site):src.index("def _brief_consistency_route")]
+        self.assertNotIn("rf_preview_opts", pub_fn)
+        self.assertNotIn("parse_qs", pub_fn)
 
 
 class RefineT667uAboveTenFeet(unittest.TestCase):

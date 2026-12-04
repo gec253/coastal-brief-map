@@ -160,9 +160,21 @@ class Routes(unittest.TestCase):
         import helm_phase1   # Release B: public "/" is the Signature Helm in public mode
         return helm_phase1.home_page(rid, showcase_v=sc, radar_meta=server.handle_radar_meta, public=True), sc
 
+    def _refined(self, data, rid=None):
+        # Ed t738ua0: public homes also serve the approved refinement stack (same calls as _send_public_home).
+        import helm_phase1
+        import refine_edit_1204
+        import refine_moon_1204
+        import refine_seas_1204
+        data = helm_phase1.rf_apply(data, rid or "", {"seas": "", "refine": True})
+        data = refine_edit_1204.apply(data, {}, True)
+        data = refine_seas_1204.apply(data, {})
+        return refine_moon_1204.apply(data, {})
+
     def test_no_cookie_section_absent_and_body_matches_pipeline(self):
         os.environ["HOME_SHOWCASE"] = "1"
         expected, _ = self._public_pipeline()
+        expected = self._refined(expected)
         status, hdrs, body = self._req("/")
         self.assertEqual(status, 200)
         self.assertNotIn(SECTION, body)
@@ -198,6 +210,7 @@ class Routes(unittest.TestCase):
         os.environ["HOME_SHOWCASE"] = "1"
         os.environ["PREVIEW_KEY"] = KEY
         expected, _ = self._public_pipeline()
+        expected = self._refined(expected)
         status, hdrs, body = self._req("/")
         self.assertEqual(status, 200)
         self.assertEqual(_normalize_live(body), _normalize_live(expected))
@@ -245,7 +258,7 @@ class Routes(unittest.TestCase):
         # Existing homepage chrome is still there.
         self.assertIn(b'id="helm"', body)
         self.assertIn(b'<html lang="en" data-helm data-water="salt"', body)
-        self.assertIn(b"More than the forecast", body)
+        self.assertNotIn(b"More than the forecast", body)   # Ed t738ua0: approved editorial removes this line
 
     def test_flag_on_without_showcase_still_sits_before_lifestyle(self):
         os.environ["PUBLIC_WHATS_BITING"] = "1"

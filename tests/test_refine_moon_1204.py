@@ -130,11 +130,19 @@ class PreviewOnlyHttp(unittest.TestCase):
             self.assertEqual(st, 404, q)
 
     def test_public_home_ignores_the_switches(self):
-        for rid in ("crystal-coast", "falls-lake"):
+        # Ed t738ua0: public homes serve the approved moon + editorial refinements (and Seas Concept B on
+        # saltwater only). The preview query switches are still ignored: no SAMPLE sheet, no preview banner.
+        for rid, salt in (("crystal-coast", True), ("falls-lake", False), ("jordan-lake", False), ("neuse-river", False)):
             st, body = self._get("/?region=%s&moon_sheet=1&seas=tubes&moon_sample=full" % rid)
             self.assertEqual(st, 200, rid)
-            for marker in (b"refine-moon", b"refine-seas-b", b"refine-edit", b"mi-svg", b"sb-pair", b"Ed t724u"):
+            for marker in (b"refine-moon", b"refine-edit", b"mi-svg"):
+                self.assertIn(marker, body, (rid, marker))
+            for marker in (b"refine-seas-b", b"sb-pair"):
+                (self.assertIn if salt else self.assertNotIn)(marker, body, (rid, marker))
+            for marker in (b"Ed t724u", b'class="k mi-sample"', b'class="sb-sheet-c"', b'class="mi-sheet"',
+                           b"hp1-flag", b"Private preview", b"/preview/"):
                 self.assertNotIn(marker, body, (rid, marker))
+            self.assertEqual(body.count(b'class="led mi'), 1, rid)
 
     def test_gated_preview_draws_the_instrument(self):
         ck = "%s=%s" % (server.PREVIEW_COOKIE, server._preview_cookie_value(KEY))
