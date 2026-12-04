@@ -4834,8 +4834,12 @@ class Handler(SimpleHTTPRequestHandler):
                 try:
                     data = helm_phase1.home_page(rid, showcase_v=showcase.variant(q, rid), radar_meta=handle_radar_meta)  # Phase 2: same showcase as "/"
                     ro = helm_phase1.rf_preview_opts(q)   # Ed t667u: approved candidate (A + headings + footer Feedback) is the gated preview default
+                    import refine_seas_1204   # Ed t724u: ?seas=tubes is Concept B; it replaces the original card, Concept A is untouched
+                    if refine_seas_1204.wants(q):
+                        ro = dict(ro, seas="")
                     if ro["seas"] or ro["refine"]:
                         data = helm_phase1.rf_apply(data, rid or "", ro)
+                    data = refine_seas_1204.apply(data, q)
                     import refine_moon_1204   # Ed t724u: Moon Phase instrument, preview only
                     data = refine_moon_1204.apply(data, q)
                 except Exception as e:
