@@ -510,6 +510,7 @@ html[data-theme="dark"] .cr-sw-w path,html.dark .cr-sw-w path{fill:#F6F1E7;strok
 """ % {"l0": ROSE_LIGHT[0], "l1": ROSE_LIGHT[1], "d0": ROSE_DARK[0], "d1": ROSE_DARK[1]}
 
 # Injected only when an arrow pointer is set. C.CSS stays byte-identical for the diamond fallback.
+# Forecast arrows (cr-k-forecast) have NO rules here: they render exactly like observed, solid and opaque (Ed t716u).
 ARROW_CSS = """
 .wi .cr-dial.cr-p-arrow1,.wi .cr-dial.cr-p-arrow2{--cr-ar-edge:#0B2A3D}
 html[data-theme="dark"] .wi .cr-dial.cr-p-arrow1,html[data-theme="dark"] .wi .cr-dial.cr-p-arrow2,html.dark .wi .cr-dial.cr-p-arrow1,html.dark .wi .cr-dial.cr-p-arrow2{--cr-ar-edge:#F6F1E7}
@@ -520,9 +521,6 @@ html[data-theme="dark"] .wi .cr-dial.cr-p-arrow2,html.dark .wi .cr-dial.cr-p-arr
 .cr-ar-vane{fill:none;stroke:var(--cr-ar-edge);stroke-width:.75;stroke-linecap:round}
 .cr-compact .cr-ar-out{stroke-width:2.5}
 .cr-hub-ar{fill:var(--brass);stroke:var(--cr-ar-edge);stroke-width:1}
-.cr-k-forecast .cr-ar-fill,.cr-k-forecast .cr-ar-shade{fill-opacity:.25}
-.cr-k-forecast .cr-ar-out{stroke:var(--wi-red);stroke-width:2;stroke-dasharray:14 6}
-.cr-k-forecast .cr-ar-vane{opacity:.25}
 .cr-key-ar{white-space:nowrap;margin:8px 0 2px}
 .cr-key-ar > span:first-of-type{margin-right:0}
 .cr-sw-ar{width:16px;height:6px;margin-right:7px}
@@ -625,8 +623,6 @@ _V1_CLIENT_CSS = """
 .v1-hub{fill:#C4A36A;stroke:#0B2A3D}.v1-pin{fill:#0B2A3D}
 html[data-theme="dark"] .v1-fill{fill:#E5524A}
 html[data-theme="dark"] .v1-out,html[data-theme="dark"] .v1-hub{stroke:#F6F1E7}
-.v1-fc .v1-fill{fill-opacity:.25}.v1-fc .v1-out{stroke:#A3202B;stroke-dasharray:14 6}
-html[data-theme="dark"] .v1-fc .v1-out{stroke:#E5524A}
 .v1-key{display:flex;align-items:center;gap:7px;margin:8px 0 2px;font:600 13px/1.3 "Source Sans 3",system-ui,sans-serif;color:var(--ink-2,#3E5868);white-space:nowrap}
 .v1-key svg{width:16px;height:6px;flex:none}.v1-key path{fill:#A3202B;stroke:#0B2A3D;stroke-width:.75;stroke-linejoin:round}
 html[data-theme="dark"] .v1-key path{fill:#E5524A;stroke:#F6F1E7}
@@ -690,7 +686,8 @@ new MutationObserver(function(){dash();}).observe(document.body,{childList:true,
 """.replace("%(ds)s", "%.4f" % DASH_SCALE).replace("%(ms)s", "%.4f" % MC_SCALE)
 
 # Wind Viewer: wind-viewer.js already rotates #w-cmp-needle by (from + 180) % 360 around (32,32),
-# so V1 compact is drawn head-up with no extra flip. Model wind is FORECAST: dashed outline, 25% fill.
+# so V1 compact is drawn head-up with no extra flip. Model wind is FORECAST: drawn exactly like observed (solid
+# fill, continuous outline; Ed t716u). The v1-fc class is still toggled as a marker but carries no styling.
 _WIND_JS = r"""
 function wv(){
  var n=document.getElementById("w-cmp-needle");
