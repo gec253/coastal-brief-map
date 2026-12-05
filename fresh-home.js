@@ -171,6 +171,8 @@
     retrying = true;
     if (btn) btn.disabled = true;
     el.setAttribute("aria-busy", "true");
+    // Back to the loading state so a second slow fetch gets the same accurate wording (item 1).
+    el.setAttribute("data-fresh-pending", "1");
     setStatus(el, "Loading official readings…");
     var pub = el.getAttribute("data-fresh-public") === "1" ? "1" : "0";
     startPoll(rid, pub, true);
