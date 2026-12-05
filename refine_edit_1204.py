@@ -114,3 +114,155 @@ def tide_heading_apply(data: bytes, rid: str, now_ms: float | None = None) -> by
         return tide_heading_rewrite(data, ev.get("type"))
     except Exception:
         return data
+
+
+# ------------------------------------------------------------------ Tide & Light, hi/lo only (Ed t748u, Dec 5 2026)
+# Cookie-gated /preview/helm-phase1 only. Public "/" never calls this.
+# When official high/low events exist but the 6-minute curve is missing, the
+# shared ribbon() still prints TIDE_OFF. This preview path replaces that wording
+# and, when it can be done cleanly, adds time-axis markers. Markers sit on the
+# existing time axis only: no connecting path, fill, or y-scale from height.
+
+HILO_ONLY_LEGEND = "High and low predictions only."
+_RB_LEG_OFF = re.compile(
+    r'(<p class="rb-leg"><span>)'
+    + re.escape("Tide predictions are unavailable right now.")
+    + r'(</span>)'
+)
+_RIBBON = re.compile(r'(<figure class="ribbon" id="ribbon"[^>]*>)(.*?)(</figure>)', re.S)
+_RB_HILO_CSS_ID = "refine-tide-hilo"
+_RB_HILO_CSS = (
+    ".hp3-ribbon .rb-hilo{position:relative;min-height:28px;margin:2px 0 0;"
+    'font:600 10px "Barlow Condensed",sans-serif;letter-spacing:.05em;'
+    "color:var(--on2);line-height:1.15}"
+    ".hp3-ribbon .rb-hilo .rb-ev{position:absolute;top:0;text-align:center;"
+    "white-space:nowrap;transform:translateX(-50%)}"
+    ".hp3-ribbon .rb-hilo .rb-ev.rb-ev-edge-l{left:0;transform:none;text-align:left}"
+    ".hp3-ribbon .rb-hilo .rb-ev.rb-ev-edge-r{left:auto;right:0;transform:none;text-align:right}"
+    ".hp3-ribbon .rb-hilo .rb-ev.rb-ev-alt{top:16px}"
+    ".hp3-ribbon .rb-hilo.rb-hilo-stagger{min-height:44px}"
+    '.hp3-ribbon .rb-hilo .rb-ev b{display:block;font:600 11px "Barlow Condensed",sans-serif;color:var(--on)}'
+    ".hp3-ribbon svg .rb-ev-tick{stroke:var(--tline,currentColor);stroke-width:1.5;"
+    "vector-effect:non-scaling-stroke}"
+)
+
+
+def _ribbon_window(now_ms: float) -> tuple[float, float]:
+    """Same window as signature_helm.ribbon: now-4 h to now+20 h."""
+    return now_ms - 4 * 3600 * 1000, now_ms + 20 * 3600 * 1000
+
+
+def _hilo_events_in_window(tides: dict | None, now_ms: float) -> list[dict]:
+    import sprint_home
+    t0, t1 = _ribbon_window(now_ms)
+    out = []
+    for ev in ((tides or {}).get("events") or []):
+        if sprint_home._num(ev.get("t")) and t0 <= ev["t"] <= t1:
+            out.append(ev)
+    out.sort(key=lambda e: e["t"])
+    return out
+
+
+def _hilo_marker_label(ev: dict) -> str:
+    import homepage_boot
+    import sprint_home
+    kind = ev.get("type")
+    letter = "H" if kind == "H" else ("L" if kind == "L" else "")
+    clock = homepage_boot.et_time(ev.get("t"), with_zone=False) if ev.get("t") else ""
+    if clock == "—":
+        clock = ""
+    ht = ("%.1f ft" % float(ev["v"])) if sprint_home._num(ev.get("v")) else ""
+    sub = " · ".join(x for x in (clock, ht) if x)
+    if letter and sub:
+        return "<b>%s</b>%s" % (E(letter), E(sub))
+    if letter:
+        return "<b>%s</b>" % E(letter)
+    return E(sub) if sub else ""
+
+
+def _hilo_markers(events: list, now_ms: float) -> tuple[str, str, bool]:
+    """Return (svg ticks, label row, staggered?). Ticks are on the time axis only."""
+    t0, t1 = _ribbon_window(now_ms)
+    span = (t1 - t0) or 1.0
+    ticks, labels, placed, stagger = [], [], [], False
+    for ev in events:
+        x = (ev["t"] - t0) / span * 330.0
+        if x < 0 or x > 330:
+            continue
+        label = _hilo_marker_label(ev)
+        if not label:
+            continue
+        ticks.append(
+            '<line x1="%.1f" y1="72" x2="%.1f" y2="80" class="rb-ev-tick"/>' % (x, x)
+        )
+        pct = x / 330.0 * 100.0
+        cls = "rb-ev"
+        style = "left:%.2f%%" % pct
+        if pct <= 8:
+            cls += " rb-ev-edge-l"
+            style = "left:0"
+        elif pct >= 92:
+            cls += " rb-ev-edge-r"
+            style = "right:0"
+        if any(abs(x - p) < 48 for p in placed):
+            cls += " rb-ev-alt"
+            stagger = True
+        placed.append(x)
+        labels.append('<span class="%s" style="%s">%s</span>' % (cls, style, label))
+    svg = "".join(ticks)
+    row = ""
+    if labels:
+        row = (
+            '<div class="rb-hilo%s" role="list" aria-label="%s">%s</div>'
+            % (" rb-hilo-stagger" if stagger else "", E("High and low tide times"), "".join(labels))
+        )
+    return svg, row, stagger
+
+
+def tide_ribbon_hilo_rewrite(data: bytes, tides: dict, now_ms: float | None = None) -> bytes:
+    """Replace TIDE_OFF with the hi/lo-only legend when official events exist. Preview only."""
+    try:
+        import sprint_home
+        text = data.decode("utf-8")
+        if "Tide predictions are unavailable right now." not in text:
+            return data
+        if 'id="ribbon"' not in text or "TIDE &amp; LIGHT" not in text:
+            return data
+        now = sprint_home._now_ms() if now_ms is None else now_ms
+        if tide_next_event(tides, now) is None:
+            return data
+        new, n = _RB_LEG_OFF.subn(r"\1%s\2" % E(HILO_ONLY_LEGEND), text, count=1)
+        if n != 1:
+            return data
+        evs = _hilo_events_in_window(tides, now)
+        svg, row, _st = _hilo_markers(evs, now)
+        m = _RIBBON.search(new)
+        if m and (svg or row):
+            body = m.group(2)
+            if svg and "</svg>" in body:
+                body = body.replace("</svg>", svg + "</svg>", 1)
+            if row and '<div class="rb-ticks"' in body:
+                body = body.replace('<div class="rb-ticks"', row + '<div class="rb-ticks"', 1)
+            new = new[: m.start()] + m.group(1) + body + m.group(3) + new[m.end() :]
+        if 'id="%s"' % _RB_HILO_CSS_ID not in new:
+            new = new.replace(
+                "</head>",
+                '<style id="%s">%s</style>\n</head>' % (_RB_HILO_CSS_ID, _RB_HILO_CSS),
+                1,
+            )
+        return new.encode("utf-8")
+    except Exception:
+        return data
+
+
+def tide_ribbon_hilo_apply(data: bytes, rid: str, now_ms: float | None = None) -> bytes:
+    """Preview-only Tide & Light wording (and time-axis markers) for hi/lo-only stations."""
+    try:
+        if b"Tide predictions are unavailable right now." not in data:
+            return data
+        import signature_helm
+        payload = signature_helm._salt(rid) if rid else None
+        tides = (payload or {}).get("tides") or {}
+        return tide_ribbon_hilo_rewrite(data, tides, now_ms)
+    except Exception:
+        return data
