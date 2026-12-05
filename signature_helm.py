@@ -1356,7 +1356,7 @@ function run(rid,retry){var t0=Date.now(),last="";busy=1;function tick(poll,rt){
 var e=H();if(R(e)&&R(e)!==rid)return;var ready=d&&d.ok&&d.html&&d.html.indexOf('data-fresh-pending="1"')<0;var p=Promise.resolve();
 if(ready&&d.html!==last){last=d.html;p=swap(rid)}return p.then(function(){var done=d&&d.complete,el=Date.now()-t0,fl=!!(d&&d.pending);if(!done&&el<M)setTimeout(function(){tick(true,false)},P);else if(!done&&fl&&el<X){var h=H();if(h&&h.getAttribute("data-fresh-pending")==="1")S(h,W);setTimeout(function(){tick(true,false)},Q)}else{busy=0;if(!done)off(rid,fl?D:null)}})})
 .catch(function(){if(Date.now()-t0<M)setTimeout(function(){tick(true,false)},P);else{busy=0;off(rid,D)}})}tick(false,retry)}
-document.addEventListener("click",function(ev){var b=ev.target&&ev.target.closest&&ev.target.closest(".cg-retry");if(!b||busy)return;var e=H();if(!e)return;b.disabled=true;e.setAttribute("data-fresh-pending","1");S(e,"Loading official readings…");run(R(e),true)});
+document.addEventListener("click",function(ev){var b=ev.target&&ev.target.closest&&ev.target.closest(".cg-retry");if(!b||busy)return;var e=H();if(!e||e.getAttribute("data-fresh-pending")!=="1")return;b.disabled=true;e.setAttribute("data-fresh-pending","1");S(e,"Loading official readings…");run(R(e),true)});
 var e=H();if(e&&e.getAttribute("data-fresh-pending")==="1"&&R(e))run(R(e),false)})();</script>"""
 
 

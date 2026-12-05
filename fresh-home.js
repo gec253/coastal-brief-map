@@ -92,8 +92,11 @@
     var started = Date.now();
     var timer = null;
     var stopped = false;
+    if (firstRetry) retrying = true;
+    function finishRetry() { if (firstRetry) retrying = false; }
     function abort() {
       stopped = true;
+      finishRetry();
       if (timer) clearTimeout(timer);
       try { ac.abort(); } catch (e) {}
     }
@@ -134,6 +137,9 @@
               if (inFlight) markDelayed(next, rid);
               else markUnavailable(next, rid);
             }
+            finishRetry();
+          } else {
+            finishRetry();
           }
         })
         .catch(function (err) {
@@ -145,12 +151,8 @@
           } else {
             // Our own request failed; we do not know that the official source failed.
             markDelayed(liveConditions(), rid);
+            finishRetry();
           }
-        })
-        .then(function () {
-          if (useRetry) retrying = false;
-        }, function () {
-          if (useRetry) retrying = false;
         });
     }
     tick(false, firstRetry);
@@ -168,6 +170,9 @@
     var el = liveConditions();
     var rid = liveRegion(el);
     if (!el || !rid || retrying) return;
+    // Only the loading slot or the 150 s Retry box may start a retrieval. A loaded
+    // section (no pending, no retry box) is left untouched, so official readings stay.
+    if (el.getAttribute("data-fresh-pending") !== "1" && el.getAttribute("data-fresh-retry") !== "1") return;
     retrying = true;
     if (btn) btn.disabled = true;
     el.setAttribute("aria-busy", "true");
