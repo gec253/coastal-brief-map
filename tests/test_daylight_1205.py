@@ -216,6 +216,25 @@ class GatingSource(unittest.TestCase):
         self.assertIn(b"Ed t744u: Daylight instrument (CBS-117)", DL.apply(page, {}, NOW))
 
 
+class KickerTypography(unittest.TestCase):
+    """Ed t748u: the Daylight heading uses the same spaced-uppercase kicker as Tide."""
+
+    def test_heading_uses_the_shared_tide_kicker_class_and_style(self):
+        out = DL.instrument(DL.reading("crystal-coast", NOW))
+        self.assertIn('<div class="hp3-zone-h"><p class="kicker">Daylight</p>', out)
+        self.assertIn('<span class="hp3-tag dl-tag">Calculated</span>', out)
+        # typography is inherited from chrome.css; the instrument must not override it
+        self.assertNotRegex(DL.DAYLIGHT_CSS, r"\.kicker\s*\{")
+        css = (ROOT / "preview" / "helm-phase1" / "chrome.css").read_text()
+        m = re.search(r"\.hp3-zone-h \.kicker\s*\{([^}]*)\}", css)
+        self.assertIsNotNone(m)
+        body = m.group(1)
+        self.assertIn('font:600 11px "Barlow Condensed",sans-serif', body)
+        self.assertIn("letter-spacing:.12em", body)
+        self.assertIn("text-transform:uppercase", body)
+        self.assertIn("color:var(--ink2)", body)
+        self.assertIn('html[data-helm-p3="home"] .hp3-zone-h .kicker{font-size:13px;line-height:1.2}', css)
+
 class PreviewHttp(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
