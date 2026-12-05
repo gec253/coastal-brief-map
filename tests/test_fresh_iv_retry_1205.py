@@ -7,13 +7,19 @@ import freshwater
 IV = "https://waterservices.usgs.gov/nwis/iv/?sites=02087183&t=1205"
 
 
+_NO_CACHE = {"cache_get": None, "cache_get_any": None, "cache_put_ttl": None}
+
+
 def _run(fetcher, url=IV, clock=None):
+    # The server's disk-cache hooks are installed once the whole suite has imported server.py; take them out so
+    # these tests only exercise the fetch loop (a cached 200 from one test must not hide another test's fetches).
     freshwater.reset_caches()
     prev = freshwater._FETCH
     freshwater.install_fetch(fetcher)
     sleeps = []
     try:
-        with mock.patch.object(freshwater.time, "sleep", side_effect=sleeps.append):
+        with mock.patch.dict(freshwater.conditions._hooks, _NO_CACHE), \
+                mock.patch.object(freshwater.time, "sleep", side_effect=sleeps.append):
             body = freshwater._get_body(url, 60)
     finally:
         freshwater.install_fetch(prev)
@@ -69,7 +75,6 @@ class IvRetry(unittest.TestCase):
 
     def test_slow_502_is_not_retried(self):
         calls = []
-        real = freshwater.time.time
         clock = {"t": 1000.0}
 
         def fetcher(url, timeout=None, tries=None):
@@ -88,7 +93,7 @@ class IvRetry(unittest.TestCase):
 
         def fetcher(url, timeout=None, tries=None):
             calls.append(timeout)
-            clock["t"] += freshwater.IV_RETRY_FAST_S - 0.5  # fast, but leaves < IV_RETRY_MIN_TIMEOUT? only if budget tiny
+            clock["t"] += freshwater.IV_RETRY_FAST_S - 0.5  # fast enough to qualify, but the budget is nearly spent
             return 502, "text/plain", b"Bad Gateway"
 
         with mock.patch.object(freshwater, "IV_TOTAL_BUDGET", 20), \
