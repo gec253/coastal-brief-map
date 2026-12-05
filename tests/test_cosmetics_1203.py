@@ -239,6 +239,8 @@ class Isolation(unittest.TestCase):
             "tests/test_wind_instrument.py",
             # Ed t761u (Dec 5, 2026): allowlist only, exactly this one file (Retry-test race fix authorized by Ed t760u).
             "tests/test_freshwater_first_paint.py",
+            # Ed t763u (Dec 5, 2026): allowlist only, exactly this one file (preview-b clock freeze authorized by Ed t763u).
+            "tests/test_preview_b_1121.py",
         }
         self.assertTrue(changed <= allowed, changed - allowed)
         self.assertIn("byl_data.py", changed)
