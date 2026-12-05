@@ -166,8 +166,12 @@ Light legend becomes **High and low predictions only.** instead of
 `TIDE_OFF` ("Tide predictions are unavailable right now."). If no official
 events are present either, `TIDE_OFF` is unchanged. Accurately placed H/L
 markers sit on the existing time axis (short bottom ticks and a label row with
-time and predicted height). No connecting path, fill, or height-scaled curve is
-drawn. Public `/` does not call `refine_edit_1204.tide_ribbon_hilo_apply`, so
+time and predicted height). Labels that would overlap drop to the next row;
+rows carry no height meaning. A mark at the window edge is not drawn inside
+the rounded SVG (its 6 px corner radius would clip it): the tick stays at the
+true event time in a row under the chart, and the label is clamped
+horizontally so it stays fully inside the figure. No connecting path, fill, or
+height-scaled curve is drawn. Public `/` does not call `refine_edit_1204.tide_ribbon_hilo_apply`, so
 public HTML stays byte-identical to production. Rollback: revert the
 `tide_ribbon_hilo_apply` hook in `server.py` and the ribbon helpers in
 `refine_edit_1204.py` (this piece is in its own commits, independent of the
