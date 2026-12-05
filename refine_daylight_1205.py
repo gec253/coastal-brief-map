@@ -102,7 +102,7 @@ def instrument(r: dict) -> str:
     half = ('<div class="dl-half dl-h-%s">%s<p class="dl-k">%s</p>'
             '<p class="dl-t"><time datetime="%s">%s<small>%s</small></time></p></div>')
     return ('<section class="dl-inst" id="daylight" role="group" aria-label="%s">'
-            '<div class="dl-head"><p class="kicker">Daylight</p><span class="hp3-tag dl-tag">Calculated</span></div>'
+            '<div class="hp3-zone-h"><p class="kicker">Daylight</p><span class="hp3-tag dl-tag">Calculated</span></div>'
             '<p class="dl-date">%s</p><div class="dl-pair">%s%s</div>'
             '<p class="src dl-src">Calculated for %s · NOAA solar equations · %s</p></section>') % (
         E(label), E(date_label(r["date"])),
@@ -165,8 +165,8 @@ def daylight_apply(text: str, now: datetime | None = None) -> str:
 
 DAYLIGHT_CSS = """
 .dl-inst{padding:12px 14px 12px;border-top:1px solid var(--hair);min-width:0}
-.dl-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.dl-head .kicker{margin:0}
+/* Ed t748u: heading uses the shared .hp3-zone-h .kicker rule (same as Tide):
+   600 13px Barlow Condensed, letter-spacing .12em, uppercase, color var(--ink2). */
 .dl-date{margin:4px 0 0;font:600 13px/1.3 "Barlow Condensed",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--brass-ink)}
 .dl-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
 .dl-half{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:10px;align-items:center;
