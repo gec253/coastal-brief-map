@@ -174,6 +174,20 @@ class TideNextHeadingT744u(unittest.TestCase):
             self.assertNotIn("NEXT HIGH TIDE", after)
             self.assertNotIn("NEXT LOW TIDE", after)
 
+    def test_rewrite_does_not_override_kicker_letter_spacing_or_line_height(self):
+        """The Tide kicker keeps existing typography; only the heading text changes."""
+        before = self._preview_html(_events("H")).decode()
+        after = RE_.tide_heading_rewrite(self._preview_html(_events("H")), "H").decode()
+        self.assertIn('<p class="kicker">NEXT HIGH TIDE</p>', after)
+        self.assertNotIn("refine-tide-heading", after)
+        self.assertFalse(hasattr(RE_, "TIDE_HEADING_CSS"))
+        # No injected rule may override .kicker letter-spacing or line-height.
+        self.assertIsNone(_re.search(r"\.kicker\s*\{[^}]*letter-spacing", after))
+        self.assertIsNone(_re.search(r"\.kicker\s*\{[^}]*line-height", after))
+        before_styles = _re.findall(r"<style[^>]*>.*?</style>", before, _re.S)
+        after_styles = _re.findall(r"<style[^>]*>.*?</style>", after, _re.S)
+        self.assertEqual(before_styles, after_styles)
+
     def test_no_next_event_leaves_the_tide_heading(self):
         ev = RE_.tide_next_event({"status": "ok", "events": []}, MS(NOW))
         self.assertIsNone(ev)
