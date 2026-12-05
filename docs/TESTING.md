@@ -144,3 +144,16 @@ Documentation only. **No test was changed and no assertion was weakened.** Both 
 ### Release gate
 
 The suite must be 0 failures and 0 errors with 2 skips. A run that is red only on the tests above is accepted after the reruns above pass, and the rerun results are written into the release report. Any other red result blocks the push.
+
+## Tide instrument heading preview (Ed t744u, 5 Dec 2026)
+
+Private preview only, on cookie-gated `/preview/helm-phase1`. The Tide instrument
+kicker and aria-label become **NEXT HIGH TIDE** or **NEXT LOW TIDE** from the
+verified NOAA hi/lo type (`H` or `L` only). A missing or unknown type uses the
+neutral **NEXT TIDE**. Times, heights, units, sources, the Predicted label and
+subsequent-tide copy are unchanged. Public `/` does not call
+`refine_edit_1204.tide_heading_apply`, so public HTML stays byte-identical to
+production. Rollback: revert the `tide_heading_apply` hook in `server.py` and
+the heading helpers in `refine_edit_1204.py`. Focused tests:
+`tests.test_refine_edit_1204.TideNextHeadingT744u` and
+`TideNextHeadingPreviewAuthT744u`.
