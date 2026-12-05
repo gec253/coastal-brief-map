@@ -371,6 +371,10 @@ class Budget(unittest.TestCase):
             "refine_moon_1204.py", "tests/test_refine_moon_1204.py", "docs/REFINE_1204_MOON.md",
             "refine_seas_1204.py", "tests/test_refine_seas_1204.py", "docs/REFINE_1204_SEAS.md",
             "refine_edit_1204.py", "tests/test_refine_edit_1204.py", "docs/REFINE_1204_EDITORIAL.md",
+            # Ed t748u (Dec 5, 2026): allowlist only, the three Daylight preview files, named one by one.
+            "refine_daylight_1205.py",
+            "tests/test_daylight_1205.py",
+            "docs/DAYLIGHT_1205.md",
         }
         self.assertLessEqual(changed, authorized, changed - authorized)
 

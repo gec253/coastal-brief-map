@@ -217,6 +217,10 @@ class Isolation(unittest.TestCase):
             # Ed t739u (Dec 4, 2026): allowlist only, the two files amended under Ed t738ua0.
             "tests/test_featured_home.py",
             "tests/test_helm_phase1.py",
+            # Ed t748u (Dec 5, 2026): allowlist only, the three Daylight preview files, named one by one.
+            "refine_daylight_1205.py",
+            "tests/test_daylight_1205.py",
+            "docs/DAYLIGHT_1205.md",
         }
         self.assertTrue(changed <= allowed, changed - allowed)
         self.assertIn("byl_data.py", changed)
