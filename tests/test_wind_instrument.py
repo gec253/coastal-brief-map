@@ -155,8 +155,13 @@ class Sources(unittest.TestCase):
         rd = {"wind": _r("stale", "41025", "Diamond Shoals", 200),
               "harborWind": _r("ok", "8654467", "USCG Station Hatteras", 10, speed=11, d=45, stale=45)}
         s = W.region_wind("hatteras", rd, now=NOW)
-        self.assertEqual((s["kind"], s["label"], s["role"]), ("related", "RELATED STATION", "backup"))
+        self.assertEqual((s["kind"], s["label"], s["role"]), ("related", "COASTAL BACKUP STATION", "backup"))
         self.assertEqual(s["station_id"], "8654467")
+        # Non-backup related readings keep RELATED STATION (Ed t753u).
+        card = {"key": "wind_obs", "kind": "rel", "kt": 8, "deg": 225, "calm": False,
+                "source": "NWS KNJM · Bogue Field MCALF, 2.1 mi", "when": "5:15 AM", "role": "primary"}
+        rel = W.from_byl_card(card, now=NOW)
+        self.assertEqual((rel["kind"], rel["label"]), ("related", "RELATED STATION"))
 
     def test_byl_card_is_related_station(self):
         card = {"key": "wind_obs", "kind": "rel", "kt": 8, "gust_kt": None, "deg": 225, "calm": False,

@@ -59,6 +59,7 @@ NAMES16 = {
     "S": "South", "SSW": "South-Southwest", "SW": "Southwest", "WSW": "West-Southwest",
     "W": "West", "WNW": "West-Northwest", "NW": "Northwest", "NNW": "North-Northwest",
 }
+BACKUP_LABEL = "COASTAL BACKUP STATION"
 LABELS = {"observed": "OBSERVED", "related": "RELATED STATION", "stale": "STALE", "calm": "CALM",
           "variable": "VARIABLE", "unavailable": "UNAVAILABLE", "forecast": "FORECAST"}
 MISSING_NOTE = "Wind not reporting. Conditions are unknown; missing data is not a sign of safe conditions."
@@ -198,11 +199,15 @@ def from_reading(reading: dict | None, *, basis: str = "observed", now: datetime
 
 
 def region_wind(rid: str | None, readings: dict | None, now: datetime | None = None) -> dict:
-    """Primary wind for a salt region via conditions.select_wind (backup shown as RELATED STATION)."""
+    """Primary wind for a salt region via conditions.select_wind (backup shown as COASTAL BACKUP STATION)."""
     sel = conditions.select_wind(rid, readings or {})
     basis = "related" if sel.get("role") == "backup" else "observed"
     s = from_reading(sel.get("reading"), basis=basis, now=now)
     s["role"] = sel.get("role")
+    if sel.get("role") == "backup" and s.get("kind") == "related":
+        # Ed t750u item 6: the Hatteras shore station is the declared coastal backup for a down offshore
+        # buoy, not a generic "related" station. Same kind (styling, honesty rules) with a clearer label.
+        s["label"] = BACKUP_LABEL
     return s
 
 

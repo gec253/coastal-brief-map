@@ -38,6 +38,8 @@ ASSEMBLED_TTL = 300
 # refresh runs, so a visitor never waits on slow USGS calls. Every reading keeps its own observation time.
 ASSEMBLED_SERVE_MAX = 1200
 WARM_EVERY = 240
+# Public regions warm together (bounded); the private region follows. Ed t750u item 3.
+WARM_PARALLEL = 3
 # Freshwater-only fetch bound (installed from server.py). Saltwater fetch_url stays 45s / 4 tries.
 # Chosen from the t460u Render-host distribution (cb-fw-v3-test-37227f, 24 Nov 2026):
 #   usgs_iv   p50 11.5s, p90 30.1s, max 31.0s (n=24, all ok)
@@ -62,6 +64,14 @@ USGS_CONCURRENCY = 4
 # One immediate retry for USGS daily-stats HTTP 502/503 only (those failed in ~4s on Render).
 STAT_RETRY_STATUS = frozenset({502, 503})
 STAT_EXTRA_TRIES = 1
+# Ed t750u item 4: one bounded extra try for a usgs_iv 502/503 that fails fast. The retry only
+# happens when the first attempt returned quickly, waits IV_RETRY_BACKOFF, and its timeout is
+# trimmed so both attempts together never exceed IV_TOTAL_BUDGET (inside RESULT_TIMEOUT).
+IV_EXTRA_TRIES = 1
+IV_RETRY_FAST_S = 10.0
+IV_RETRY_BACKOFF = 1.0
+IV_TOTAL_BUDGET = FETCH_TIMEOUT
+IV_RETRY_MIN_TIMEOUT = 15
 
 _POOL = ThreadPoolExecutor(max_workers=16)
 
@@ -195,6 +205,11 @@ def _is_usgs_url(url):
     return "waterservices.usgs.gov" in u
 
 
+def _is_usgs_iv_url(url):
+    u = url or ""
+    return "waterservices.usgs.gov" in u and "/nwis/iv" in u
+
+
 def _is_usgs_stat_url(url):
     u = url or ""
     return "waterservices.usgs.gov" in u and "/nwis/stat" in u
@@ -269,14 +284,22 @@ def _get_body(url, ttl, accept="application/json"):
                 return raw
         source = _source_label(url)
         use_sem = _is_usgs_url(url)
-        attempts = 1 + (STAT_EXTRA_TRIES if _is_usgs_stat_url(url) else 0)
+        is_iv = _is_usgs_iv_url(url)
+        attempts = 1 + (STAT_EXTRA_TRIES if _is_usgs_stat_url(url) else 0) + (IV_EXTRA_TRIES if is_iv else 0)
         status, raw, err_name = 0, None, ""
+        t_start = time.time()
         for attempt in range(attempts):
+            fetch_timeout = FETCH_TIMEOUT
+            if attempt > 0 and is_iv:
+                time.sleep(IV_RETRY_BACKOFF)
+                fetch_timeout = min(FETCH_TIMEOUT, int(IV_TOTAL_BUDGET - (time.time() - t_start)))
+                if fetch_timeout < IV_RETRY_MIN_TIMEOUT:
+                    break  # not enough budget left for a useful second try
             if use_sem:
                 _usgs_acquire()
             t0 = time.time()
             try:
-                status, _ct, raw = _FETCH(url, timeout=FETCH_TIMEOUT, tries=FETCH_TRIES)
+                status, _ct, raw = _FETCH(url, timeout=fetch_timeout, tries=FETCH_TRIES)
             except Exception as e:
                 status, raw, err_name = 0, None, type(e).__name__
                 _count_fetch(source, "error")
@@ -303,7 +326,12 @@ def _get_body(url, ttl, accept="application/json"):
                     _usgs_release()
             if status == 200 and raw:
                 break
-            if not (_is_usgs_stat_url(url) and status in STAT_RETRY_STATUS and attempt + 1 < attempts):
+            if attempt + 1 >= attempts or status not in STAT_RETRY_STATUS:
+                break
+            if _is_usgs_stat_url(url):
+                continue
+            # usgs_iv: retry only a fast 502/503, never a slow failure or a timeout.
+            if not (is_iv and time.time() - t_start <= IV_RETRY_FAST_S):
                 break
         if status == 200 and raw:
             put = hooks.get("cache_put_ttl")
@@ -1419,26 +1447,55 @@ def _refresh(rid):
     ev.wait()
 
 
-def warm_ids() -> list:
-    """Regions worth keeping warm: public ones, plus the preview-only ones."""
-    out = []
+def warm_groups() -> tuple:
+    """(public, private) region ids worth keeping warm. Public ones first (Ed t750u item 3).
+
+    Public means enabled in regions.json (Falls, Jordan, Neuse). Private is the cookie-gated
+    preview-only set (Cape Fear). Order inside each group follows regions.json.
+    """
+    public, private = [], []
     for rid, r in regions().items():
         if r.get("previewReady") and not r.get("draft"):
-            out.append(rid)
-    return out
+            (public if r.get("enabled") else private).append(rid)
+    return public, private
+
+
+def warm_ids() -> list:
+    """Regions worth keeping warm: public ones first, then the preview-only ones."""
+    public, private = warm_groups()
+    return public + private
+
+
+def _warm_pass():
+    """One warm pass: public regions in bounded parallel, then private ones one at a time.
+
+    The USGS_CONCURRENCY semaphore still caps the real upstream requests; starting the public
+    refreshes together only removes the sum-of-waits from their cold-start time. A private
+    region never delays a public one.
+    """
+    public, private = warm_groups()
+
+    def due(rid):
+        hit, age = peek_age(rid)
+        if hit is not None and _is_complete(rid) and age is not None and age < ASSEMBLED_TTL:
+            return False
+        return backoff_remaining(rid) <= 0
+
+    flights = []
+    for rid in public[:WARM_PARALLEL]:
+        if due(rid):
+            flights.append(ensure_refresh(rid))
+    for ev in flights:
+        ev.wait()
+    for rid in public[WARM_PARALLEL:] + private:
+        if due(rid):
+            ensure_refresh(rid).wait()
 
 
 def start_warmer():
     """Keep every freshwater page assembled in the background so the Freshwater tab opens instantly."""
     def loop():
         while True:
-            for rid in warm_ids():
-                hit, age = peek_age(rid)
-                if hit is not None and _is_complete(rid) and age is not None and age < ASSEMBLED_TTL:
-                    continue
-                if backoff_remaining(rid) > 0:
-                    continue
-                ev = ensure_refresh(rid)
-                ev.wait()
+            _warm_pass()
             time.sleep(WARM_EVERY)
     threading.Thread(target=loop, name="freshwater-warmer", daemon=True).start()

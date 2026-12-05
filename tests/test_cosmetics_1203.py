@@ -221,6 +221,22 @@ class Isolation(unittest.TestCase):
             "refine_daylight_1205.py",
             "tests/test_daylight_1205.py",
             "docs/DAYLIGHT_1205.md",
+            # Ed t756u (Dec 5, 2026): allowlist only, exactly these 15 freshwater-reliability files, named one by one.
+            "freshwater.py",
+            "fresh-home.js",
+            "signature_helm.py",
+            "wind_instrument.py",
+            "docs/FRESHWATER_RELIABILITY_1205.md",
+            "tests/fresh_poll_harness_1205.js",
+            "tests/test_fresh_iv_retry_1205.py",
+            "tests/test_fresh_poll_wording_1205.py",
+            "tests/test_fresh_warm_order_1205.py",
+            "tests/test_hatteras_backup_label_1205.py",
+            "tests/test_fresh_retry_guard_1205.py",
+            "tests/test_alert_display_1126.py",
+            "tests/test_freshwater_v4.py",
+            "tests/test_signature_helm_preview.py",
+            "tests/test_wind_instrument.py",
         }
         self.assertTrue(changed <= allowed, changed - allowed)
         self.assertIn("byl_data.py", changed)
