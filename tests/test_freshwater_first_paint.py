@@ -697,10 +697,15 @@ class MergeAndRetry(unittest.TestCase):
         self.assertIn('aria-live="polite"', html)
         self.assertIn("cg-retry-status", html)
         self.assertIn('data-fresh-retry="1"', html)
-        page = sprint_home.page("hybrid", "falls-lake", public=True)
-        # page() peeks cache; seed it
-        freshwater._ASSEMBLED["falls-lake"] = (time.time(), _partial_payload())
-        page = sprint_home.page("hybrid", "falls-lake", public=True).decode()
+        # page() peeks the cache and, on a miss or stale hit, starts a real background refresh. Stub that
+        # refresh (Ed t757u): with a warm disk cache it completes in ~30 ms and can overwrite the seeded
+        # partial payload between the seeding and the second page() call, so the page is then complete
+        # and correctly has no Retry button. The assertions below are unchanged.
+        with patch("freshwater.ensure_refresh"):
+            page = sprint_home.page("hybrid", "falls-lake", public=True)
+            # page() peeks cache; seed it
+            freshwater._ASSEMBLED["falls-lake"] = (time.time(), _partial_payload())
+            page = sprint_home.page("hybrid", "falls-lake", public=True).decode()
         self.assertIn('id="fresh-retry"', page)
         self.assertIn("/fresh-home.js", page)
         self.assertNotIn("data-fresh-pending=", page)
