@@ -132,19 +132,30 @@ _RB_LEG_OFF = re.compile(
 _RIBBON = re.compile(r'(<figure class="ribbon" id="ribbon"[^>]*>)(.*?)(</figure>)', re.S)
 _RB_HILO_CSS_ID = "refine-tide-hilo"
 _RB_HILO_CSS = (
-    ".hp3-ribbon .rb-hilo{position:relative;min-height:28px;margin:2px 0 0;"
+    ".hp3-ribbon .rb-hilo{position:relative;margin:2px 0 0;"
     'font:600 10px "Barlow Condensed",sans-serif;letter-spacing:.05em;'
     "color:var(--on2);line-height:1.15}"
     ".hp3-ribbon .rb-hilo .rb-ev{position:absolute;top:0;text-align:center;"
     "white-space:nowrap;transform:translateX(-50%)}"
     ".hp3-ribbon .rb-hilo .rb-ev.rb-ev-edge-l{left:0;transform:none;text-align:left}"
     ".hp3-ribbon .rb-hilo .rb-ev.rb-ev-edge-r{left:auto;right:0;transform:none;text-align:right}"
-    ".hp3-ribbon .rb-hilo .rb-ev.rb-ev-alt{top:16px}"
-    ".hp3-ribbon .rb-hilo.rb-hilo-stagger{min-height:44px}"
+    ".hp3-ribbon .rb-hilo .rb-r1{top:30px}.hp3-ribbon .rb-hilo .rb-r2{top:60px}"
+    ".hp3-ribbon .rb-hilo .rb-r3{top:90px}.hp3-ribbon .rb-hilo .rb-r4{top:120px}"
     '.hp3-ribbon .rb-hilo .rb-ev b{display:block;font:600 11px "Barlow Condensed",sans-serif;color:var(--on)}'
     ".hp3-ribbon svg .rb-ev-tick{stroke:var(--tline,currentColor);stroke-width:1.5;"
     "vector-effect:non-scaling-stroke}"
 )
+
+# Collision-proof label layout (deterministic, no JS). Label widths are modelled
+# conservatively (wider than the rendered text) and the axis is modelled at the
+# narrowest supported phone (320 px viewport, about 270 px of axis). On wider
+# phones labels only get relatively smaller, so a layout that clears at 270 px
+# clears everywhere from 320 to 430 px and up. Rows are label rows below the
+# axis; they carry no height meaning.
+_RB_AXIS_PX_MIN = 270.0
+_RB_CHAR_PX = 5.0      # rendered Barlow Condensed 11 px runs about 3.8 px/char
+_RB_LABEL_PAD_PX = 6.0
+_RB_ROW_PX = 30
 
 
 def _ribbon_window(now_ms: float) -> tuple[float, float]:
@@ -180,11 +191,37 @@ def _hilo_marker_label(ev: dict) -> str:
     return E(sub) if sub else ""
 
 
-def _hilo_markers(events: list, now_ms: float) -> tuple[str, str, bool]:
-    """Return (svg ticks, label row, staggered?). Ticks are on the time axis only."""
+def _label_text_len(ev: dict) -> int:
+    import homepage_boot
+    import sprint_home
+    clock = homepage_boot.et_time(ev.get("t"), with_zone=False) if ev.get("t") else ""
+    if clock == "—":
+        clock = ""
+    ht = ("%.1f ft" % float(ev["v"])) if sprint_home._num(ev.get("v")) else ""
+    return max(len(" · ".join(x for x in (clock, ht) if x)), 1)
+
+
+def _label_span_px(x_units: float, width_px: float) -> tuple[float, float, str]:
+    """Modelled [left, right] of a label on the narrowest axis, plus its edge mode."""
+    axis = _RB_AXIS_PX_MIN
+    centre = x_units / 330.0 * axis
+    if centre - width_px / 2 < 0:
+        return 0.0, width_px, "l"
+    if centre + width_px / 2 > axis:
+        return axis - width_px, axis, "r"
+    return centre - width_px / 2, centre + width_px / 2, ""
+
+
+def _hilo_markers(events: list, now_ms: float) -> tuple[str, str, int]:
+    """Return (svg ticks, label row, rows used). Ticks sit on the time axis only.
+
+    Each label is centred under its tick (or pinned to the nearest edge). When a
+    label would touch a neighbour it drops to the next row down, so no two labels
+    overlap while every tick stays at the true event time.
+    """
     t0, t1 = _ribbon_window(now_ms)
     span = (t1 - t0) or 1.0
-    ticks, labels, placed, stagger = [], [], [], False
+    ticks, labels, rows = [], [], []   # rows: list of lists of (left, right)
     for ev in events:
         x = (ev["t"] - t0) / span * 330.0
         if x < 0 or x > 330:
@@ -195,28 +232,36 @@ def _hilo_markers(events: list, now_ms: float) -> tuple[str, str, bool]:
         ticks.append(
             '<line x1="%.1f" y1="72" x2="%.1f" y2="80" class="rb-ev-tick"/>' % (x, x)
         )
-        pct = x / 330.0 * 100.0
+        w = _label_text_len(ev) * _RB_CHAR_PX
+        left, right, edge = _label_span_px(x, w)
+        r = 0
+        while True:
+            if r == len(rows):
+                rows.append([])
+            if all(right + _RB_LABEL_PAD_PX <= a or b + _RB_LABEL_PAD_PX <= left for a, b in rows[r]):
+                rows[r].append((left, right))
+                break
+            r += 1
         cls = "rb-ev"
-        style = "left:%.2f%%" % pct
-        if pct <= 8:
+        style = "left:%.2f%%" % (x / 330.0 * 100.0)
+        if edge == "l":
             cls += " rb-ev-edge-l"
             style = "left:0"
-        elif pct >= 92:
+        elif edge == "r":
             cls += " rb-ev-edge-r"
             style = "right:0"
-        if any(abs(x - p) < 48 for p in placed):
-            cls += " rb-ev-alt"
-            stagger = True
-        placed.append(x)
+        if r:
+            cls += " rb-r%d" % r
         labels.append('<span class="%s" style="%s">%s</span>' % (cls, style, label))
     svg = "".join(ticks)
     row = ""
     if labels:
+        height = _RB_ROW_PX * len(rows) - 2
         row = (
-            '<div class="rb-hilo%s" role="list" aria-label="%s">%s</div>'
-            % (" rb-hilo-stagger" if stagger else "", E("High and low tide times"), "".join(labels))
+            '<div class="rb-hilo" role="list" aria-label="%s" style="height:%dpx">%s</div>'
+            % (E("High and low tide times"), height, "".join(labels))
         )
-    return svg, row, stagger
+    return svg, row, len(rows)
 
 
 def tide_ribbon_hilo_rewrite(data: bytes, tides: dict, now_ms: float | None = None) -> bytes:
@@ -235,7 +280,7 @@ def tide_ribbon_hilo_rewrite(data: bytes, tides: dict, now_ms: float | None = No
         if n != 1:
             return data
         evs = _hilo_events_in_window(tides, now)
-        svg, row, _st = _hilo_markers(evs, now)
+        svg, row, _rows = _hilo_markers(evs, now)
         m = _RIBBON.search(new)
         if m and (svg or row):
             body = m.group(2)
