@@ -221,6 +221,10 @@ class Isolation(unittest.TestCase):
             "refine_daylight_1205.py",
             "tests/test_daylight_1205.py",
             "docs/DAYLIGHT_1205.md",
+            # Ed t750u (Dec 5, 2026): allowlist only, the three advisory-overflow files, named one by one.
+            "preview/helm/helm.css",
+            "tests/test_advisory_overflow_1205.py",
+            "docs/ADVISORY_OVERFLOW_1205.md",
         }
         self.assertTrue(changed <= allowed, changed - allowed)
         self.assertIn("byl_data.py", changed)
