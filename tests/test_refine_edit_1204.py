@@ -383,6 +383,89 @@ class TideRibbonHiloT748u(unittest.TestCase):
         # no path connecting the events
         self.assertIsNone(_re.search(r'<path[^>]*class="t', ribbon))
 
+    # ---- label collisions (Ed t748u follow-up): rows, not curves ----------
+    AXIS_PX = 270.0          # narrowest supported phone (320 px viewport)
+    CHAR_PX = 4.3            # rendered label text is about 3.8 px per character
+
+    def _label_boxes(self, html):
+        """(row, left_px, right_px, text) for each label, on the narrow-phone axis."""
+        out = []
+        hilo = _re.search(r'<div class="rb-hilo".*?</div>', html, _re.S).group(0)
+        for m in _re.finditer(r'<span class="(rb-ev[^"]*)" style="([^"]*)">(.*?)</span>', hilo, _re.S):
+            cls, style, inner = m.groups()
+            text = _re.sub(r"<[^>]+>", "", inner)
+            sub = _re.sub(r"^[HL]", "", text)
+            w = len(sub) * self.CHAR_PX
+            rm = _re.search(r"rb-r(\d)", cls)
+            row = int(rm.group(1)) if rm else 0
+            if "rb-ev-edge-l" in cls:
+                lo, hi = 0.0, w
+            elif "rb-ev-edge-r" in cls:
+                lo, hi = self.AXIS_PX - w, self.AXIS_PX
+            else:
+                c = float(_re.search(r"left:([\d.]+)%", style).group(1)) / 100.0 * self.AXIS_PX
+                lo, hi = c - w / 2, c + w / 2
+            out.append((row, lo, hi, text))
+        return out
+
+    def _assert_no_label_overlap(self, html):
+        boxes = self._label_boxes(html)
+        self.assertTrue(boxes)
+        for i, a in enumerate(boxes):
+            for b in boxes[i + 1:]:
+                if a[0] == b[0]:
+                    self.assertTrue(a[2] <= b[1] or b[2] <= a[1], "overlap: %r vs %r" % (a, b))
+        for row, lo, hi, text in boxes:
+            self.assertGreaterEqual(lo, -0.01, text)
+            self.assertLessEqual(hi, self.AXIS_PX + 0.01, text)
+
+    def _events_at(self, hours):
+        return [{"t": MS(NOW + timedelta(hours=h)), "v": 1.0 + i * 0.5, "type": "H" if i % 2 == 0 else "L"}
+                for i, h in enumerate(hours)]
+
+    def test_topsail_like_spacing_has_no_overlapping_labels(self):
+        # Real Topsail pattern on Dec 5: events roughly 6 h apart across the window.
+        for hours in ([-6.4, -0.0, 5.8, 11.6], [0.5, 6.7, 12.9, 19.1], [-3.9, 2.3, 8.5, 14.7, 19.9]):
+            before, payload = self._page(self._events_at(hours), curve=[])
+            payload["tides"]["events"] = self._events_at(hours)
+            after = RE_.tide_ribbon_hilo_rewrite(before, payload["tides"], MS(NOW)).decode()
+            self._assert_no_label_overlap(after)
+
+    def test_closely_spaced_events_drop_to_separate_rows(self):
+        hours = [0.5, 1.2, 1.9, 2.6]   # worst case, far tighter than real tide events
+        before, payload = self._page(self._events_at(hours), curve=[])
+        payload["tides"]["events"] = self._events_at(hours)
+        after = RE_.tide_ribbon_hilo_rewrite(before, payload["tides"], MS(NOW)).decode()
+        self._assert_no_label_overlap(after)
+        self.assertGreater(len({b[0] for b in self._label_boxes(after)}), 1)
+        # every event keeps its own tick at its true time: x = (h + 4) / 24 * 330
+        xs = [float(v) for v in _re.findall(r'<line x1="([\d.]+)"[^>]*class="rb-ev-tick"', after)]
+        self.assertEqual(len(xs), len(hours))
+        for h, x in zip(hours, xs):
+            self.assertAlmostEqual(x, (h + 4) / 24.0 * 330.0, delta=0.1)
+
+    def test_row_layout_would_fail_on_the_old_single_row_rule(self):
+        # Guard: two events 1.2 h apart must not share a row at the same position.
+        hours = [3.0, 4.2]
+        before, payload = self._page(self._events_at(hours), curve=[])
+        payload["tides"]["events"] = self._events_at(hours)
+        after = RE_.tide_ribbon_hilo_rewrite(before, payload["tides"], MS(NOW)).decode()
+        rows = [b[0] for b in self._label_boxes(after)]
+        self.assertEqual(sorted(rows), [0, 1])
+
+    def test_rows_add_no_curve_or_height_scaling(self):
+        hours = [0.5, 1.2, 1.9, 2.6]
+        before, payload = self._page(self._events_at(hours), curve=[])
+        payload["tides"]["events"] = self._events_at(hours)
+        after = RE_.tide_ribbon_hilo_rewrite(before, payload["tides"], MS(NOW)).decode()
+        ribbon = _re.search(r'<figure class="ribbon".*?</figure>', after, _re.S).group(0)
+        for ln in _re.findall(r'<line[^>]*class="rb-ev-tick"[^>]*/>', ribbon):
+            self.assertIn('y1="72"', ln)   # same y for every tick: no height encoding
+            self.assertIn('y2="80"', ln)
+        self.assertNotIn("<path", ribbon)
+        self.assertNotIn("tfill", ribbon)
+        self.assertIn("High and low predictions only.", after)
+
     def test_server_hooks_the_ribbon_fix_only_on_the_gated_preview_route(self):
         src = (ROOT / "server.py").read_text()
         self.assertEqual(src.count("tide_ribbon_hilo_apply("), 1)
