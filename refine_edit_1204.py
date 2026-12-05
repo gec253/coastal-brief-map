@@ -132,18 +132,23 @@ _RB_LEG_OFF = re.compile(
 _RIBBON = re.compile(r'(<figure class="ribbon" id="ribbon"[^>]*>)(.*?)(</figure>)', re.S)
 _RB_HILO_CSS_ID = "refine-tide-hilo"
 _RB_HILO_CSS = (
-    ".hp3-ribbon .rb-hilo{position:relative;margin:2px 0 0;"
+    ".hp3-ribbon .rb-hilo{position:relative;margin:2px 0 0;overflow:visible;"
     'font:600 10px "Barlow Condensed",sans-serif;letter-spacing:.05em;'
     "color:var(--on2);line-height:1.15}"
+    ".hp3-ribbon .rb-axis{position:absolute;left:0;right:0;top:-8px;height:10px;"
+    "pointer-events:none;overflow:visible}"
+    ".hp3-ribbon .rb-axis .rb-ev-tick{position:absolute;top:0;width:2px;height:10px;"
+    "margin:0;padding:0;background:var(--tline,currentColor);transform:translateX(-50%);"
+    "border-radius:1px}"
+    ".hp3-ribbon .rb-axis .rb-ev-tick.rb-ev-tick-l{transform:none}"
+    ".hp3-ribbon .rb-axis .rb-ev-tick.rb-ev-tick-r{transform:translateX(-100%)}"
     ".hp3-ribbon .rb-hilo .rb-ev{position:absolute;top:0;text-align:center;"
     "white-space:nowrap;transform:translateX(-50%)}"
-    ".hp3-ribbon .rb-hilo .rb-ev.rb-ev-edge-l{left:0;transform:none;text-align:left}"
-    ".hp3-ribbon .rb-hilo .rb-ev.rb-ev-edge-r{left:auto;right:0;transform:none;text-align:right}"
+    ".hp3-ribbon .rb-hilo .rb-ev.rb-ev-edge-l{transform:none;text-align:left}"
+    ".hp3-ribbon .rb-hilo .rb-ev.rb-ev-edge-r{transform:none;text-align:right}"
     ".hp3-ribbon .rb-hilo .rb-r1{top:30px}.hp3-ribbon .rb-hilo .rb-r2{top:60px}"
     ".hp3-ribbon .rb-hilo .rb-r3{top:90px}.hp3-ribbon .rb-hilo .rb-r4{top:120px}"
     '.hp3-ribbon .rb-hilo .rb-ev b{display:block;font:600 11px "Barlow Condensed",sans-serif;color:var(--on)}'
-    ".hp3-ribbon svg .rb-ev-tick{stroke:var(--tline,currentColor);stroke-width:1.5;"
-    "vector-effect:non-scaling-stroke}"
 )
 
 # Collision-proof label layout (deterministic, no JS). Label widths are modelled
@@ -156,6 +161,8 @@ _RB_AXIS_PX_MIN = 270.0
 _RB_CHAR_PX = 5.0      # rendered Barlow Condensed 11 px runs about 3.8 px/char
 _RB_LABEL_PAD_PX = 6.0
 _RB_ROW_PX = 30
+# Horizontal inset so edge labels stay fully inside the figure (px on the 270 px axis).
+_RB_LABEL_INSET_PX = 4.0
 
 
 def _ribbon_window(now_ms: float) -> tuple[float, float]:
@@ -202,26 +209,35 @@ def _label_text_len(ev: dict) -> int:
 
 
 def _label_span_px(x_units: float, width_px: float) -> tuple[float, float, str]:
-    """Modelled [left, right] of a label on the narrowest axis, plus its edge mode."""
+    """Modelled [left, right] of a label on the narrowest axis, plus its edge mode.
+
+    Labels are clamped so they stay fully inside the figure (a small inset from
+    each end). The tick is positioned separately at the true event time.
+    """
     axis = _RB_AXIS_PX_MIN
+    inset = _RB_LABEL_INSET_PX
     centre = x_units / 330.0 * axis
-    if centre - width_px / 2 < 0:
-        return 0.0, width_px, "l"
-    if centre + width_px / 2 > axis:
-        return axis - width_px, axis, "r"
+    if centre - width_px / 2 < inset:
+        return inset, inset + width_px, "l"
+    if centre + width_px / 2 > axis - inset:
+        return axis - inset - width_px, axis - inset, "r"
     return centre - width_px / 2, centre + width_px / 2, ""
 
 
 def _hilo_markers(events: list, now_ms: float) -> tuple[str, str, int]:
-    """Return (svg ticks, label row, rows used). Ticks sit on the time axis only.
+    """Return (unused svg fragment, label row, rows used).
 
-    Each label is centred under its tick (or pinned to the nearest edge). When a
-    label would touch a neighbour it drops to the next row down, so no two labels
-    overlap while every tick stays at the true event time.
+    Ticks sit in a row under the chart, not inside the rounded SVG (whose
+    6 px corner radius would clip a mark at the window edge). Each tick is
+    placed at the true event time (data-x is the 330-unit axis position).
+    Labels are clamped horizontally so they stay fully inside the figure.
+    When a label would touch a neighbour it drops to the next row down.
+    Rows carry no height meaning, and no curve is drawn.
     """
     t0, t1 = _ribbon_window(now_ms)
     span = (t1 - t0) or 1.0
-    ticks, labels, rows = [], [], []   # rows: list of lists of (left, right)
+    ticks, labels, rows = [], [], []
+    inset_pct = _RB_LABEL_INSET_PX / _RB_AXIS_PX_MIN * 100.0
     for ev in events:
         x = (ev["t"] - t0) / span * 330.0
         if x < 0 or x > 330:
@@ -229,8 +245,17 @@ def _hilo_markers(events: list, now_ms: float) -> tuple[str, str, int]:
         label = _hilo_marker_label(ev)
         if not label:
             continue
+        pct = x / 330.0 * 100.0
+        tcls = "rb-ev-tick"
+        tstyle = "left:%.2f%%" % pct
+        if pct <= 0:
+            tcls += " rb-ev-tick-l"
+            tstyle = "left:0"
+        elif pct >= 100:
+            tcls += " rb-ev-tick-r"
+            tstyle = "left:100%"
         ticks.append(
-            '<line x1="%.1f" y1="72" x2="%.1f" y2="80" class="rb-ev-tick"/>' % (x, x)
+            '<i class="%s" data-x="%.1f" style="%s"></i>' % (tcls, x, tstyle)
         )
         w = _label_text_len(ev) * _RB_CHAR_PX
         left, right, edge = _label_span_px(x, w)
@@ -243,23 +268,24 @@ def _hilo_markers(events: list, now_ms: float) -> tuple[str, str, int]:
                 break
             r += 1
         cls = "rb-ev"
-        style = "left:%.2f%%" % (x / 330.0 * 100.0)
+        style = "left:%.2f%%" % pct
         if edge == "l":
             cls += " rb-ev-edge-l"
-            style = "left:0"
+            style = "left:%.2f%%" % inset_pct
         elif edge == "r":
             cls += " rb-ev-edge-r"
-            style = "right:0"
+            style = "right:%.2f%%;left:auto" % inset_pct
         if r:
             cls += " rb-r%d" % r
         labels.append('<span class="%s" style="%s">%s</span>' % (cls, style, label))
-    svg = "".join(ticks)
+    svg = ""  # ticks are not drawn inside the rounded, clipping SVG
     row = ""
-    if labels:
-        height = _RB_ROW_PX * len(rows) - 2
+    if labels or ticks:
+        height = max(_RB_ROW_PX * max(len(rows), 1) - 2, 28)
+        axis = '<div class="rb-axis">%s</div>' % "".join(ticks)
         row = (
-            '<div class="rb-hilo" role="list" aria-label="%s" style="height:%dpx">%s</div>'
-            % (E("High and low tide times"), height, "".join(labels))
+            '<div class="rb-hilo" role="list" aria-label="%s" style="height:%dpx">%s%s</div>'
+            % (E("High and low tide times"), height, axis, "".join(labels))
         )
     return svg, row, len(rows)
 
