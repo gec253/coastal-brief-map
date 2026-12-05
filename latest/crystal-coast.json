@@ -1,32 +1,32 @@
 {
  "astro": {
-  "date": "2026-12-04",
+  "date": "2026-12-05",
   "label": "Beaufort Inlet",
   "lat": 34.695,
   "lon": -76.668,
   "moon": {
    "calculatedFor": "local noon ET",
-   "fraction": 0.1668,
-   "illuminationPct": 17,
+   "fraction": 0.1003,
+   "illuminationPct": 10,
    "name": "Waning Crescent",
    "waxing": false
   },
   "regionId": "crystal-coast",
   "source": "Computed locally from the NOAA Solar Calculator equations and Meeus (Astronomical Algorithms, ch. 48). Not a live USNO fetch.",
   "status": "ok",
-  "sunrise": "2026-12-04T06:58:12.519043-05:00",
-  "sunriseEt": "6:58 AM",
-  "sunset": "2026-12-04T16:55:31.691777-05:00",
+  "sunrise": "2026-12-05T06:59:02.871599-05:00",
+  "sunriseEt": "6:59 AM",
+  "sunset": "2026-12-05T16:55:31.489003-05:00",
   "sunsetEt": "4:55 PM",
   "tz": "America/New_York"
  },
- "forecastUpdated": "2026-12-04T08:30:05+00:00",
+ "forecastUpdated": "2026-12-05T08:40:49+00:00",
  "freshness": [
   {
    "label": "Wind",
    "stale": false,
    "station": "CLKN7",
-   "time": "4:50 AM ET"
+   "time": "4:40 AM ET"
   },
   {
    "label": "Seas",
@@ -44,73 +44,111 @@
    "label": "Barometer",
    "stale": false,
    "station": "8656483",
-   "time": "5:00 AM ET"
+   "time": "5:06 AM ET"
   },
   {
    "label": "Water level",
    "stale": false,
    "station": "8656483",
-   "time": "5:00 AM ET"
+   "time": "5:06 AM ET"
   },
   {
    "label": "Water temp",
    "stale": false,
    "station": "8656483",
-   "time": "5:00 AM ET"
+   "time": "5:06 AM ET"
   }
  ],
  "hazards": {
-  "current": [],
-  "line": "No NWS marine advisories for this area.",
-  "status": "clear",
+  "current": [
+   {
+    "areas": "S of Cape Lookout NC to Surf City NC out to 20 NM",
+    "ends": "2026-12-05T10:00:00-05:00",
+    "event": "Dense Fog Advisory",
+    "kind": "advisory",
+    "local": [
+     "S of Cape Lookout NC to Surf City NC out to 20 NM"
+    ],
+    "localUgc": [
+     "AMZ158"
+    ],
+    "onset": "2026-12-05T00:15:00-05:00",
+    "products": [
+     {
+      "areas": "S of Cape Lookout NC to Surf City NC out to 20 NM",
+      "certainty": "Likely",
+      "description": "* WHAT...Dense fog will reduce visibility to less than 1 NM.\n\n* WHERE...The coastal waters from Cape Lookout to Surf City.\n\n* WHEN...Until 10 AM EST this morning.\n\n* IMPACTS...Low visibility will make navigation difficult.",
+      "headline": "Dense Fog Advisory issued December 5 at 12:15AM EST until December 5 at 10:00AM EST by NWS Newport/Morehead City NC",
+      "id": "urn:oid:2.49.0.1.840.0.3f92132359e220cb978a31af49e364f47efcf6b2.001.1",
+      "instruction": "If you must navigate, proceed with caution. Use proper fog\nsignals. Make sure all running lights are on. Remember to use\nyour radar and compass.",
+      "messageType": "Alert",
+      "sender": "NWS Newport/Morehead City NC",
+      "sent": "2026-12-05T00:15:00-05:00",
+      "severity": "Minor",
+      "ugc": [
+       "AMZ158"
+      ],
+      "urgency": "Expected"
+     }
+    ],
+    "severity": "Minor",
+    "status": "current",
+    "text": "Dense Fog Advisory now in effect until Sat 10:00 AM ET — S of Cape Lookout NC to Surf City NC out to 20 NM.",
+    "ugc": [
+     "AMZ158"
+    ]
+   }
+  ],
+  "line": "CURRENT: Dense Fog Advisory now in effect until Sat 10:00 AM ET — S of Cape Lookout NC to Surf City NC out to 20 NM.",
+  "status": "active",
   "upcoming": []
  },
- "issueDate": "2026-12-04",
- "issuedAt": "2026-12-04T10:15:00.254368+00:00",
- "issuedEt": "Fri Dec 4, 5:15 AM ET",
+ "issueDate": "2026-12-05",
+ "issuedAt": "2026-12-05T10:15:00.199248+00:00",
+ "issuedEt": "Sat Dec 5, 5:15 AM ET",
  "items": [
   [
    "Advisories",
-   "No NWS marine advisories for this area."
+   "CURRENT: Dense Fog Advisory now in effect until Sat 10:00 AM ET — S of Cape Lookout NC to Surf City NC out to 20 NM."
   ],
   [
    "Wind",
-   "3 kt from the N, gusting 5, at Cape Lookout; about steady from 3 kt 10 h earlier."
+   "3 kt from the W, gusting 4, at Cape Lookout; down from 6 kt 10 h earlier."
   ],
   [
    "Seas",
-   "2.6 ft every 7 s from the SE at Onslow Bay Outer (CDIP 217); little changed from 2.3 ft 10 h earlier. Offshore buoy observation, not a beach surf height."
+   "4.3 ft every 6 s from the SSE at Onslow Bay Outer (CDIP 217); little changed from 3.9 ft 10 h earlier. Offshore buoy observation, not a beach surf height."
   ],
   [
    "Swell",
-   "0.3 ft at 10.5 s from the ESE (split from the buoy spectrum). Offshore buoy observation, not a beach surf height."
+   "0.3 ft at 11.1 s from the ESE (split from the buoy spectrum). Offshore buoy observation, not a beach surf height."
   ],
   [
    "Pressure",
-   "30.29 inHg, steady."
+   "30.11 inHg, falling."
   ],
   [
    "Marine forecast",
-   "Today: E winds 5 to 10 kt, becoming SE this afternoon. (NWS AMZ158)"
+   "Today: SW winds 5 to 10 kt. (NWS AMZ158)"
   ],
   [
    "Outlook",
-   "Tonight: S winds 5 to 10 kt, becoming SW 10 to 15 kt after midnight. Seas 2 to 4 ft. Sat: SW winds 10 to 15 kt. Seas 2 to 4 ft. (NWS AMZ158, issued Fri 3:00 AM ET)."
+   "Tonight: W winds 5 to 10 kt, becoming NW after midnight. Seas 2 to 3 ft. Sun: E winds 5 to 10 kt. Seas around 2 ft. (NWS AMZ158, issued Sat 3:36 AM ET)."
   ],
   [
    "Rain",
-   "29% chance through tonight; chance rain showers, high 68°F."
+   "36% chance through tonight; areas of fog then chance rain showers, high 71°F."
   ],
   [
    "Tides",
-   "high 4:03 AM ET (3.4 ft), low 10:20 AM ET (0.3 ft), high 4:15 PM ET (2.8 ft), low 10:23 PM ET (0.0 ft) at Beaufort, Duke Marine Lab, MLLW."
+   "high 4:54 AM ET (3.5 ft), low 11:13 AM ET (0.3 ft), high 5:04 PM ET (2.7 ft), low 11:06 PM ET (0.0 ft) at Beaufort, Duke Marine Lab, MLLW."
   ],
   [
    "Water temp",
-   "60°F inshore (Beaufort, Duke Marine Lab), 68°F offshore (buoy 41159)."
+   "61°F inshore (Beaufort, Duke Marine Lab), 66°F offshore (buoy 41159)."
   ]
  ],
- "marineUpdated": "2026-12-04T03:00:00-05:00",
+ "marineUpdated": "2026-12-05T03:36:00-05:00",
  "marineZone": "AMZ158",
  "missing": [],
  "ok": true,
@@ -118,14 +156,14 @@
   "periods": [
    {
     "name": "Tonight",
-    "text": "S winds 5 to 10 kt, becoming SW 10 to 15 kt after midnight. Seas 2 to 4 ft."
+    "text": "W winds 5 to 10 kt, becoming NW after midnight. Seas 2 to 3 ft."
    },
    {
-    "name": "Sat",
-    "text": "SW winds 10 to 15 kt. Seas 2 to 4 ft."
+    "name": "Sun",
+    "text": "E winds 5 to 10 kt. Seas around 2 ft."
    }
   ],
-  "source": "NWS AMZ158, issued Fri 3:00 AM ET"
+  "source": "NWS AMZ158, issued Sat 3:36 AM ET"
  },
  "reason": "scheduled",
  "region": {
@@ -148,10 +186,12 @@
  "regionId": "crystal-coast",
  "sources": "NOAA NDBC, NOAA CO-OPS, NWS (api.weather.gov)",
  "take": [
-  "Offshore water is 8°F warmer than inshore."
+  "Dense Fog Advisory now in effect until Sat 10:00 AM ET — S of Cape Lookout NC to Surf City NC out to 20 NM.",
+  "Seas are short-period wind chop, so expect a steep, close-together ride.",
+  "Offshore water is 5°F warmer than inshore."
  ],
  "validation": {
-  "checkedAt": "2026-12-04T10:15:00.254368+00:00",
+  "checkedAt": "2026-12-05T10:15:00.199248+00:00",
   "checks": [
    "region",
    "location",
@@ -165,5 +205,5 @@
   "status": "ok"
  },
  "waterType": "saltwater",
- "words": 187
+ "words": 236
 }

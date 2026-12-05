@@ -1,62 +1,62 @@
 {
  "astro": {
-  "date": "2026-12-04",
+  "date": "2026-12-05",
   "label": "Cape Hatteras",
   "lat": 35.2515,
   "lon": -75.5288,
   "moon": {
    "calculatedFor": "local noon ET",
-   "fraction": 0.1668,
-   "illuminationPct": 17,
+   "fraction": 0.1003,
+   "illuminationPct": 10,
    "name": "Waning Crescent",
    "waxing": false
   },
   "regionId": "hatteras",
   "source": "Computed locally from the NOAA Solar Calculator equations and Meeus (Astronomical Algorithms, ch. 48). Not a live USNO fetch.",
   "status": "ok",
-  "sunrise": "2026-12-04T06:55:01.687027-05:00",
+  "sunrise": "2026-12-05T06:55:52.626004-05:00",
   "sunriseEt": "6:55 AM",
-  "sunset": "2026-12-04T16:49:35.355851-05:00",
+  "sunset": "2026-12-05T16:49:34.573983-05:00",
   "sunsetEt": "4:49 PM",
   "tz": "America/New_York"
  },
- "forecastUpdated": "2026-12-04T08:30:05+00:00",
+ "forecastUpdated": "2026-12-05T08:40:49+00:00",
  "freshness": [
   {
    "label": "Wind (coastal backup)",
    "stale": false,
    "station": "8654467",
-   "time": "5:18 AM ET"
+   "time": "5:06 AM ET"
   },
   {
    "label": "Seas",
    "stale": false,
    "station": "41120",
-   "time": "4:56 AM ET"
+   "time": "4:26 AM ET"
   },
   {
    "label": "Swell",
    "stale": false,
    "station": "41120",
-   "time": "4:56 AM ET"
+   "time": "4:26 AM ET"
   },
   {
    "label": "Barometer",
    "stale": false,
    "station": "8654467",
-   "time": "5:18 AM ET"
+   "time": "5:06 AM ET"
   },
   {
    "label": "Water level",
    "stale": false,
    "station": "8654467",
-   "time": "5:18 AM ET"
+   "time": "5:06 AM ET"
   },
   {
    "label": "Water temp",
    "stale": false,
    "station": "8654467",
-   "time": "5:18 AM ET"
+   "time": "5:06 AM ET"
   }
  ],
  "hazards": {
@@ -65,9 +65,9 @@
   "status": "clear",
   "upcoming": []
  },
- "issueDate": "2026-12-04",
- "issuedAt": "2026-12-04T10:27:02.866823+00:00",
- "issuedEt": "Fri Dec 4, 5:27 AM ET",
+ "issueDate": "2026-12-05",
+ "issuedAt": "2026-12-05T10:15:00.854558+00:00",
+ "issuedEt": "Sat Dec 5, 5:15 AM ET",
  "items": [
   [
    "Advisories",
@@ -75,42 +75,42 @@
   ],
   [
    "Wind",
-   "Coastal backup, USCG Station Hatteras (shore station at Hatteras Inlet), observed 5:18 AM ET: 6 kt from the NNE, gusting 7. Offshore buoy 41025 not reporting, not used. Shore wind usually reads lighter than offshore."
+   "Coastal backup, USCG Station Hatteras (shore station at Hatteras Inlet), observed 5:06 AM ET: 7 kt from the SW, gusting 10. Offshore buoy 41025 not reporting, not used. Shore wind usually reads lighter than offshore."
   ],
   [
    "Seas",
-   "2.0 ft every 7 s from the SE at Cape Hatteras East (CDIP 250); easing from 2.6 ft 10 h earlier. Offshore buoy observation, not a beach surf height."
+   "4.6 ft every 6 s from the SSE at Cape Hatteras East (CDIP 250); building from 2.6 ft 10 h earlier. Offshore buoy observation, not a beach surf height."
   ],
   [
    "Swell",
-   "0.3 ft at 11.8 s from the ESE (split from the buoy spectrum). Offshore buoy observation, not a beach surf height."
+   "0.3 ft at 10.5 s from the SE (split from the buoy spectrum). Offshore buoy observation, not a beach surf height."
   ],
   [
    "Pressure",
-   "30.32 inHg, steady."
+   "30.11 inHg, falling."
   ],
   [
    "Marine forecast",
-   "Today: N winds around 5 kt, becoming E late this morning and early afternoon, then becoming S late. (NWS AMZ154)"
+   "Today: SW winds 10 to 15 kt, becoming W 5 to 10 kt late. (NWS AMZ154)"
   ],
   [
    "Outlook",
-   "Tonight: S winds 10 to 15 kt. Seas 2 to 4 ft. Sat: SW winds 15 to 20 kt. Gusts up to 25 kt in the morning. (NWS AMZ154, issued Fri 3:00 AM ET)."
+   "Tonight: W winds 5 to 10 kt, becoming N after midnight. Seas 2 to 3 ft. Sun: NE winds 5 to 10 kt, becoming E in the afternoon. Seas around 2 ft. (NWS AMZ154, issued Sat 3:36 AM ET)."
   ],
   [
    "Rain",
-   "27% chance through tonight; chance rain showers then mostly cloudy, high 67°F."
+   "29% chance through tonight; areas of fog, high 67°F."
   ],
   [
    "Tides",
-   "high 4:50 AM ET (0.6 ft), low 11:52 AM ET (0.2 ft), high 5:09 PM ET (0.5 ft), low 11:43 PM ET (0.2 ft) at USCG Station Hatteras, MLLW."
+   "high 5:38 AM ET (0.6 ft), low 12:42 PM ET (0.2 ft), high 5:57 PM ET (0.4 ft) at USCG Station Hatteras, MLLW."
   ],
   [
    "Water temp",
-   "58°F inshore (USCG Station Hatteras), 67°F offshore (buoy 41120)."
+   "60°F inshore (USCG Station Hatteras), 71°F offshore (buoy 41120)."
   ]
  ],
- "marineUpdated": "2026-12-04T03:00:00-05:00",
+ "marineUpdated": "2026-12-05T03:36:00-05:00",
  "marineZone": "AMZ154",
  "missing": [
   "offshore wind, offshore buoy 41025 (not reporting, not used; coastal backup shown)"
@@ -120,14 +120,14 @@
   "periods": [
    {
     "name": "Tonight",
-    "text": "S winds 10 to 15 kt. Seas 2 to 4 ft."
+    "text": "W winds 5 to 10 kt, becoming N after midnight. Seas 2 to 3 ft."
    },
    {
-    "name": "Sat",
-    "text": "SW winds 15 to 20 kt. Gusts up to 25 kt in the morning."
+    "name": "Sun",
+    "text": "NE winds 5 to 10 kt, becoming E in the afternoon. Seas around 2 ft."
    }
   ],
-  "source": "NWS AMZ154, issued Fri 3:00 AM ET"
+  "source": "NWS AMZ154, issued Sat 3:36 AM ET"
  },
  "reason": "scheduled",
  "region": {
@@ -150,10 +150,11 @@
  "regionId": "hatteras",
  "sources": "NOAA NDBC, NOAA CO-OPS, NWS (api.weather.gov)",
  "take": [
-  "Offshore water is 8°F warmer than inshore."
+  "Seas are short-period wind chop, so expect a steep, close-together ride.",
+  "Offshore water is 10°F warmer than inshore."
  ],
  "validation": {
-  "checkedAt": "2026-12-04T10:27:02.866823+00:00",
+  "checkedAt": "2026-12-05T10:15:00.854558+00:00",
   "checks": [
    "region",
    "location",
@@ -169,7 +170,7 @@
  "waterType": "saltwater",
  "windSource": {
   "name": "USCG Station Hatteras",
-  "observed": "2026-12-04T10:18:00Z",
+  "observed": "2026-12-05T10:06:00Z",
   "primary": {
    "lastReport": null,
    "state": "not reporting",
@@ -179,5 +180,5 @@
   "station": "8654467",
   "type": "coastal"
  },
- "words": 206
+ "words": 209
 }
