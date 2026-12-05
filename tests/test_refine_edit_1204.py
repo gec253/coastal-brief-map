@@ -280,9 +280,119 @@ class TideNextHeadingPreviewAuthT744u(unittest.TestCase):
         self.assertNotIn(b"NEXT HIGH TIDE", body)
         self.assertNotIn(b"NEXT LOW TIDE", body)
         self.assertNotIn(b"refine-tide-heading", body)
+        self.assertNotIn(b"High and low predictions only.", body)
+        self.assertNotIn(b"refine-tide-hilo", body)
         z = _tide_zone(body.decode("utf-8", "replace"))
         if z:
             self.assertIn('<p class="kicker">Tide</p>', z)
+
+    def test_public_home_keeps_tide_off_on_hilo_only_regions(self):
+        for rid in ("emerald-isle", "topsail"):
+            st, body = self._get("/?region=%s" % rid)
+            self.assertEqual(st, 200, rid)
+            self.assertNotIn(b"High and low predictions only.", body, rid)
+            self.assertNotIn(b"refine-tide-hilo", body, rid)
+            self.assertNotIn(b"rb-ev-tick", body, rid)
+
+    def test_preview_hilo_only_regions_get_the_new_legend_when_events_exist(self):
+        ck = "%s=%s" % (server.PREVIEW_COOKIE, server._preview_cookie_value(KEY))
+        for rid in ("emerald-isle", "topsail"):
+            st, body = self._get("/preview/helm-phase1?region=%s" % rid, ck)
+            self.assertEqual(st, 200, rid)
+            html = body.decode("utf-8", "replace")
+            z = _tide_zone(html)
+            if z and "tnum" in z:
+                self.assertIn("High and low predictions only.", html, rid)
+                self.assertNotIn("Tide predictions are unavailable right now.", html, rid)
+                self.assertIn("rb-ev-tick", html, rid)
+                self.assertNotIn("class=\"tfill\"", html, rid)
+                self.assertNotIn("class=\"tline\"", html, rid)
+            else:
+                self.assertIn("Tide predictions are unavailable right now.", html, rid)
+                self.assertNotIn("High and low predictions only.", html, rid)
+
+    def test_preview_curved_region_does_not_get_the_hilo_only_legend(self):
+        ck = "%s=%s" % (server.PREVIEW_COOKIE, server._preview_cookie_value(KEY))
+        st, body = self._get("/preview/helm-phase1?region=crystal-coast", ck)
+        self.assertEqual(st, 200)
+        self.assertNotIn(b"High and low predictions only.", body)
+
+
+
+class TideRibbonHiloT748u(unittest.TestCase):
+    """Preview-only Tide & Light wording and time-axis markers when the curve is missing."""
+
+    def setUp(self):
+        freeze_modules(self, NOW, "signature_helm", "sprint_home", "homepage_boot", "conditions", "alert_status")
+        self._now = mock.patch.object(sprint_home, "_now_ms", lambda: MS(NOW))
+        self._now.start()
+        self._alerts = mock.patch.object(sprint_home, "_raw_alert_records", lambda a: {})
+        self._alerts.start()
+
+    def tearDown(self):
+        self._now.stop()
+        self._alerts.stop()
+
+    def _page(self, events, curve=None, status="ok"):
+        payload = _payload(events, status=status)
+        if curve is not None:
+            payload["tides"]["curve"] = list(curve)
+        html = signature_helm.build(
+            "emerald-isle", now=NOW, salt_payload=payload, fetch=False,
+        )
+        return H.apply_home(html.encode(), "emerald-isle", None, public=False), payload
+
+    def test_hilo_without_curve_replaces_tide_off_exactly(self):
+        before, payload = self._page(_events("L"), curve=[])
+        self.assertIn("Tide predictions are unavailable right now.", before.decode())
+        after = RE_.tide_ribbon_hilo_rewrite(before, payload["tides"], MS(NOW)).decode()
+        self.assertIn(">High and low predictions only.</span>", after)
+        self.assertEqual(after.count("High and low predictions only."), 1)
+        self.assertNotIn("Tide predictions are unavailable right now.", after)
+        self.assertIn("Sun times computed locally for Beaufort Inlet", after)
+
+    def test_no_events_keeps_tide_off(self):
+        before, payload = self._page([], curve=[], status="unavailable")
+        after = RE_.tide_ribbon_hilo_rewrite(before, payload["tides"], MS(NOW))
+        self.assertEqual(after, before)
+        self.assertIn(b"Tide predictions are unavailable right now.", after)
+        self.assertNotIn(b"High and low predictions only.", after)
+
+    def test_curve_present_is_unchanged(self):
+        before, payload = self._page(_events("H"))  # default 240-point curve
+        self.assertNotIn("Tide predictions are unavailable right now.", before.decode())
+        after = RE_.tide_ribbon_hilo_rewrite(before, payload["tides"], MS(NOW))
+        self.assertEqual(after, before)
+        self.assertNotIn(b"High and low predictions only.", after)
+
+    def test_markers_sit_on_the_time_axis_without_a_curve(self):
+        evs = _events("L")
+        before, payload = self._page(evs, curve=[])
+        after = RE_.tide_ribbon_hilo_rewrite(before, payload["tides"], MS(NOW)).decode()
+        # +3 h is 7 h into a 24 h window -> x = 7/24*330 = 96.25
+        self.assertIn('x1="96.2"', after)
+        self.assertIn('y1="72"', after)
+        self.assertIn('y2="80"', after)
+        self.assertIn('class="rb-ev-tick"', after)
+        self.assertIn("<b>L</b>2:00 PM · 0.2 ft", after)
+        self.assertIn("<b>H</b>8:00 PM · 3.4 ft", after)
+        ribbon = _re.search(r'<figure class="ribbon".*?</figure>', after, _re.S).group(0)
+        self.assertNotIn("tfill", ribbon)
+        self.assertNotIn("tline", ribbon)
+        self.assertNotIn("class=\"odot\"", ribbon)
+        # no path connecting the events
+        self.assertIsNone(_re.search(r'<path[^>]*class="t', ribbon))
+
+    def test_server_hooks_the_ribbon_fix_only_on_the_gated_preview_route(self):
+        src = (ROOT / "server.py").read_text()
+        self.assertEqual(src.count("tide_ribbon_hilo_apply("), 1)
+        i = src.index("tide_ribbon_hilo_apply(")
+        route = src.rfind("def _helm_phase1_route", 0, i)
+        self.assertGreater(route, src.rfind("\n    def ", 0, i) - 1)
+        self.assertIn("if not self._preview_ok():", src[route:i])
+        pub = src[src.index("def _send_public_home"):src.index("def _brief_consistency_route")]
+        self.assertNotIn("tide_ribbon_hilo_apply", pub)
+
 
 
 if __name__ == "__main__":
