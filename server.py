@@ -4856,6 +4856,7 @@ class Handler(SimpleHTTPRequestHandler):
                     data = refine_seas_1204.apply(data, q)
                     import refine_moon_1204   # Ed t724u: Moon Phase instrument, preview only
                     data = refine_moon_1204.apply(data, q)
+                    data = refine_edit_1204.tide_heading_apply(data, rid or "")  # Ed t744u: NEXT HIGH/LOW TIDE, preview only
                 except Exception as e:
                     sys.stderr.write("helm phase1 home failed: %s\n" % e)
                     return self.send_error(500, "preview failed")
