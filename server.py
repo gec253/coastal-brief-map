@@ -4858,6 +4858,8 @@ class Handler(SimpleHTTPRequestHandler):
                     data = refine_moon_1204.apply(data, q)
                     data = refine_edit_1204.tide_heading_apply(data, rid or "")  # Ed t744u: NEXT HIGH/LOW TIDE, preview only
                     data = refine_edit_1204.tide_ribbon_hilo_apply(data, rid or "")  # Ed t748u: hi/lo-only Tide & Light, preview only
+                    import refine_daylight_1205   # Ed t744u (CBS-117): Daylight instrument + tick clip fix, preview only
+                    data = refine_daylight_1205.apply(data, q)
                 except Exception as e:
                     sys.stderr.write("helm phase1 home failed: %s\n" % e)
                     return self.send_error(500, "preview failed")
