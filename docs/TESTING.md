@@ -157,3 +157,20 @@ production. Rollback: revert the `tide_heading_apply` hook in `server.py` and
 the heading helpers in `refine_edit_1204.py`. Focused tests:
 `tests.test_refine_edit_1204.TideNextHeadingT744u` and
 `TideNextHeadingPreviewAuthT744u`.
+
+## Tide & Light hi/lo-only preview (Ed t748u, 5 Dec 2026)
+
+Private preview only, on cookie-gated `/preview/helm-phase1`. When official high
+and low events exist but the continuous 6-minute curve is missing, the Tide &
+Light legend becomes **High and low predictions only.** instead of
+`TIDE_OFF` ("Tide predictions are unavailable right now."). If no official
+events are present either, `TIDE_OFF` is unchanged. Accurately placed H/L
+markers sit on the existing time axis (short bottom ticks and a label row with
+time and predicted height). No connecting path, fill, or height-scaled curve is
+drawn. Public `/` does not call `refine_edit_1204.tide_ribbon_hilo_apply`, so
+public HTML stays byte-identical to production. Rollback: revert the
+`tide_ribbon_hilo_apply` hook in `server.py` and the ribbon helpers in
+`refine_edit_1204.py` (this piece is in its own commits, independent of the
+Tide heading). Focused tests: `TideRibbonHiloT748u` and the preview-auth
+cases in `TideNextHeadingPreviewAuthT744u`.
+
