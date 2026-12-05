@@ -38,6 +38,8 @@ ASSEMBLED_TTL = 300
 # refresh runs, so a visitor never waits on slow USGS calls. Every reading keeps its own observation time.
 ASSEMBLED_SERVE_MAX = 1200
 WARM_EVERY = 240
+# Public regions warm together (bounded); the private region follows. Ed t750u item 3.
+WARM_PARALLEL = 3
 # Freshwater-only fetch bound (installed from server.py). Saltwater fetch_url stays 45s / 4 tries.
 # Chosen from the t460u Render-host distribution (cb-fw-v3-test-37227f, 24 Nov 2026):
 #   usgs_iv   p50 11.5s, p90 30.1s, max 31.0s (n=24, all ok)
@@ -1419,26 +1421,55 @@ def _refresh(rid):
     ev.wait()
 
 
-def warm_ids() -> list:
-    """Regions worth keeping warm: public ones, plus the preview-only ones."""
-    out = []
+def warm_groups() -> tuple:
+    """(public, private) region ids worth keeping warm. Public ones first (Ed t750u item 3).
+
+    Public means enabled in regions.json (Falls, Jordan, Neuse). Private is the cookie-gated
+    preview-only set (Cape Fear). Order inside each group follows regions.json.
+    """
+    public, private = [], []
     for rid, r in regions().items():
         if r.get("previewReady") and not r.get("draft"):
-            out.append(rid)
-    return out
+            (public if r.get("enabled") else private).append(rid)
+    return public, private
+
+
+def warm_ids() -> list:
+    """Regions worth keeping warm: public ones first, then the preview-only ones."""
+    public, private = warm_groups()
+    return public + private
+
+
+def _warm_pass():
+    """One warm pass: public regions in bounded parallel, then private ones one at a time.
+
+    The USGS_CONCURRENCY semaphore still caps the real upstream requests; starting the public
+    refreshes together only removes the sum-of-waits from their cold-start time. A private
+    region never delays a public one.
+    """
+    public, private = warm_groups()
+
+    def due(rid):
+        hit, age = peek_age(rid)
+        if hit is not None and _is_complete(rid) and age is not None and age < ASSEMBLED_TTL:
+            return False
+        return backoff_remaining(rid) <= 0
+
+    flights = []
+    for rid in public[:WARM_PARALLEL]:
+        if due(rid):
+            flights.append(ensure_refresh(rid))
+    for ev in flights:
+        ev.wait()
+    for rid in public[WARM_PARALLEL:] + private:
+        if due(rid):
+            ensure_refresh(rid).wait()
 
 
 def start_warmer():
     """Keep every freshwater page assembled in the background so the Freshwater tab opens instantly."""
     def loop():
         while True:
-            for rid in warm_ids():
-                hit, age = peek_age(rid)
-                if hit is not None and _is_complete(rid) and age is not None and age < ASSEMBLED_TTL:
-                    continue
-                if backoff_remaining(rid) > 0:
-                    continue
-                ev = ensure_refresh(rid)
-                ev.wait()
+            _warm_pass()
             time.sleep(WARM_EVERY)
     threading.Thread(target=loop, name="freshwater-warmer", daemon=True).start()
