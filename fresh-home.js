@@ -33,6 +33,10 @@
     if (!el || !requested) return false;
     if (liveRegion(el) && liveRegion(el) !== requested) return false;
     if (data && data.region && data.region.id && data.region.id !== requested) return false;
+    // Item 2 (Ed t750u): readings that already loaded are never replaced by a loading shell, so a
+    // late or partial response cannot turn loaded tiles back into "Loading" or "unavailable".
+    if (data && data.html && String(data.html).indexOf('data-fresh-pending="1"') >= 0 &&
+        el.getAttribute("data-fresh-pending") !== "1") return false;
     return !!(data && data.html);
   }
 
@@ -106,7 +110,10 @@
           }
           var next = liveConditions();
           if (next && data && data.retryAfterS) {
-            setStatus(next, "Readings still unavailable. Try again in a moment.");
+            // Only the loading slot or the retry box may carry this wording; loaded tiles are never relabelled.
+            var rs = next.querySelector(".cg-retry-status");
+            if (rs) rs.textContent = "Readings still unavailable. Try again in a moment.";
+            else if (next.getAttribute("data-fresh-pending") === "1") setStatus(next, "Readings still unavailable. Try again in a moment.");
           }
           var done = data && data.complete;
           var elapsed = Date.now() - started;
