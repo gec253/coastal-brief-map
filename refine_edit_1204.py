@@ -57,11 +57,7 @@ def apply(data: bytes, q: dict, refine_on: bool) -> bytes:
 # The heading is taken only from the verified NOAA hi/lo type (H or L). No inference from
 # height or time. Missing or unknown type -> NEXT TIDE. No next event -> leave "Tide".
 
-TIDE_HEADING_CSS_ID = "refine-tide-heading"
-TIDE_HEADING_CSS = (
-    'html[data-helm-p3="home"] .hp3-tide .hp3-zone-h .kicker'
-    "{letter-spacing:.08em;line-height:1.25}"
-)
+# No extra CSS: the existing .hp3-zone-h .kicker typography stays unchanged.
 _TIDE_ZONE_HEAD = re.compile(
     r'(<article class="hp3-zone hp3-tide" role="group" aria-label=")Tide(, predicted">'
     r'<div class="hp3-zone-h"><p class="kicker">)Tide(</p>)'
@@ -100,12 +96,6 @@ def tide_heading_rewrite(data: bytes, event_type) -> bytes:
         new, n = _TIDE_ZONE_HEAD.subn(r"\1%s\2%s\3" % (label, label), text, count=1)
         if n != 1:
             return data
-        if 'id="%s"' % TIDE_HEADING_CSS_ID not in new:
-            new = new.replace(
-                "</head>",
-                '<style id="%s">%s</style>\n</head>' % (TIDE_HEADING_CSS_ID, TIDE_HEADING_CSS),
-                1,
-            )
         return new.encode("utf-8")
     except Exception:
         return data
