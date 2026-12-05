@@ -5,7 +5,9 @@ from __future__ import annotations
 import os
 import sys
 import unittest
+from datetime import datetime
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -13,8 +15,21 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sprint_home  # noqa: E402
 import theme_toggle  # noqa: E402
 from test_hybrid_public import HybridPublic  # noqa: E402
+from test_sprint_home_preview import NOW  # noqa: E402
 
 B_MARK = b"--rf-surface-warm"
+
+
+def _frozen_datetime(ts):
+    """sprint_home's datetime with now() pinned to ts. The tide curve's x positions are computed from the
+    render-time clock, so two renders a few ms apart can round one 0.1 step apart (3.3 vs 3.2)."""
+    class _Frozen(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime.fromtimestamp(ts, tz)
+    return _Frozen
+
+
 _Base = HybridPublic
 del HybridPublic  # do not re-run the public suite from this module
 
@@ -66,8 +81,10 @@ class PreviewB(_Base):
 
     def test_b_page_text_matches_public_apart_from_css(self):
         # Preview B is a variant of the previous Hybrid homepage (still the fallback renderer for "/").
-        pub = sprint_home.page("hybrid", None, public=True)
-        _, _, prv = self._get("/preview/home-b", cookie=True)
+        # Both renders read one frozen clock (the fixtures' own NOW), so the comparison stays byte for byte.
+        with mock.patch.object(sprint_home, "datetime", _frozen_datetime(NOW)):
+            pub = sprint_home.page("hybrid", None, public=True)
+            _, _, prv = self._get("/preview/home-b", cookie=True)
         strip = lambda d: d[d.index(b"<main"):d.index(b"</main>")].replace(b'href="/preview/home-b?region=', b'href="/?region=')
         self.assertEqual(strip(pub), strip(prv))
 
