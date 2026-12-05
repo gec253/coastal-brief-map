@@ -369,11 +369,12 @@ class TideRibbonHiloT748u(unittest.TestCase):
         evs = _events("L")
         before, payload = self._page(evs, curve=[])
         after = RE_.tide_ribbon_hilo_rewrite(before, payload["tides"], MS(NOW)).decode()
-        # +3 h is 7 h into a 24 h window -> x = 7/24*330 = 96.25
-        self.assertIn('x1="96.2"', after)
-        self.assertIn('y1="72"', after)
-        self.assertIn('y2="80"', after)
+        # +3 h is 7 h into a 24 h window -> x = 7/24*330 = 96.25; tick lives
+        # outside the rounded SVG so it is not clipped by the 6 px radius.
+        self.assertIn('data-x="96.2"', after)
         self.assertIn('class="rb-ev-tick"', after)
+        svg = _re.search(r"<svg\b.*?</svg>", after, _re.S).group(0)
+        self.assertNotIn("rb-ev-tick", svg)
         self.assertIn("<b>L</b>2:00 PM · 0.2 ft", after)
         self.assertIn("<b>H</b>8:00 PM · 3.4 ft", after)
         ribbon = _re.search(r'<figure class="ribbon".*?</figure>', after, _re.S).group(0)
@@ -386,11 +387,12 @@ class TideRibbonHiloT748u(unittest.TestCase):
     # ---- label collisions (Ed t748u follow-up): rows, not curves ----------
     AXIS_PX = 270.0          # narrowest supported phone (320 px viewport)
     CHAR_PX = 4.3            # rendered label text is about 3.8 px per character
+    INSET_PX = 4.0           # labels are clamped this far inside each end
 
     def _label_boxes(self, html):
         """(row, left_px, right_px, text) for each label, on the narrow-phone axis."""
         out = []
-        hilo = _re.search(r'<div class="rb-hilo".*?</div>', html, _re.S).group(0)
+        hilo = _re.search(r'<div class="rb-hilo".*?(?=<div class="rb-ticks")', html, _re.S).group(0)
         for m in _re.finditer(r'<span class="(rb-ev[^"]*)" style="([^"]*)">(.*?)</span>', hilo, _re.S):
             cls, style, inner = m.groups()
             text = _re.sub(r"<[^>]+>", "", inner)
@@ -399,9 +401,11 @@ class TideRibbonHiloT748u(unittest.TestCase):
             rm = _re.search(r"rb-r(\d)", cls)
             row = int(rm.group(1)) if rm else 0
             if "rb-ev-edge-l" in cls:
-                lo, hi = 0.0, w
+                lo = float(_re.search(r"left:([\d.]+)%", style).group(1)) / 100.0 * self.AXIS_PX
+                hi = lo + w
             elif "rb-ev-edge-r" in cls:
-                lo, hi = self.AXIS_PX - w, self.AXIS_PX
+                inset = float(_re.search(r"right:([\d.]+)%", style).group(1)) / 100.0 * self.AXIS_PX
+                hi, lo = self.AXIS_PX - inset, self.AXIS_PX - inset - w
             else:
                 c = float(_re.search(r"left:([\d.]+)%", style).group(1)) / 100.0 * self.AXIS_PX
                 lo, hi = c - w / 2, c + w / 2
@@ -416,8 +420,8 @@ class TideRibbonHiloT748u(unittest.TestCase):
                 if a[0] == b[0]:
                     self.assertTrue(a[2] <= b[1] or b[2] <= a[1], "overlap: %r vs %r" % (a, b))
         for row, lo, hi, text in boxes:
-            self.assertGreaterEqual(lo, -0.01, text)
-            self.assertLessEqual(hi, self.AXIS_PX + 0.01, text)
+            self.assertGreaterEqual(lo, self.INSET_PX - 0.01, text)
+            self.assertLessEqual(hi, self.AXIS_PX - self.INSET_PX + 0.01, text)
 
     def _events_at(self, hours):
         return [{"t": MS(NOW + timedelta(hours=h)), "v": 1.0 + i * 0.5, "type": "H" if i % 2 == 0 else "L"}
@@ -439,7 +443,7 @@ class TideRibbonHiloT748u(unittest.TestCase):
         self._assert_no_label_overlap(after)
         self.assertGreater(len({b[0] for b in self._label_boxes(after)}), 1)
         # every event keeps its own tick at its true time: x = (h + 4) / 24 * 330
-        xs = [float(v) for v in _re.findall(r'<line x1="([\d.]+)"[^>]*class="rb-ev-tick"', after)]
+        xs = [float(v) for v in _re.findall(r'<i class="rb-ev-tick[^"]*" data-x="([\d.]+)"', after)]
         self.assertEqual(len(xs), len(hours))
         for h, x in zip(hours, xs):
             self.assertAlmostEqual(x, (h + 4) / 24.0 * 330.0, delta=0.1)
@@ -459,12 +463,45 @@ class TideRibbonHiloT748u(unittest.TestCase):
         payload["tides"]["events"] = self._events_at(hours)
         after = RE_.tide_ribbon_hilo_rewrite(before, payload["tides"], MS(NOW)).decode()
         ribbon = _re.search(r'<figure class="ribbon".*?</figure>', after, _re.S).group(0)
-        for ln in _re.findall(r'<line[^>]*class="rb-ev-tick"[^>]*/>', ribbon):
-            self.assertIn('y1="72"', ln)   # same y for every tick: no height encoding
-            self.assertIn('y2="80"', ln)
+        svg = _re.search(r"<svg\b.*?</svg>", ribbon, _re.S).group(0)
+        self.assertNotIn("rb-ev-tick", svg)
+        self.assertEqual(len(_re.findall(r'<i class="rb-ev-tick', ribbon)), 4)
         self.assertNotIn("<path", ribbon)
         self.assertNotIn("tfill", ribbon)
         self.assertIn("High and low predictions only.", after)
+
+
+    def test_window_edge_label_is_not_clipped(self):
+        """Events at the exact window ends keep their true time and a fully inside label.
+
+        A tick drawn inside the rounded SVG at x=0 / x=330 is clipped by the
+        6 px corner radius; this test fails if the mark is put back there, or
+        if the label is centered on the edge (half of it would hang outside).
+        """
+        hours = [-4.0, 20.0]
+        before, payload = self._page(self._events_at(hours), curve=[])
+        payload["tides"]["events"] = self._events_at(hours)
+        after = RE_.tide_ribbon_hilo_rewrite(before, payload["tides"], MS(NOW)).decode()
+        ribbon = _re.search(r'<figure class="ribbon".*?</figure>', after, _re.S).group(0)
+        svg = _re.search(r"<svg\b.*?</svg>", ribbon, _re.S).group(0)
+        self.assertNotIn("rb-ev-tick", svg)
+        ticks = _re.findall(
+            r'<i class="(rb-ev-tick[^"]*)" data-x="([^"]+)" style="([^"]*)"', after,
+        )
+        self.assertEqual(len(ticks), 2, after[after.find("rb-hilo"):after.find("rb-ticks")+20])
+        self.assertAlmostEqual(float(ticks[0][1]), 0.0, delta=0.1)
+        self.assertAlmostEqual(float(ticks[1][1]), 330.0, delta=0.1)
+        self.assertIn("rb-ev-tick-l", ticks[0][0])
+        self.assertIn("rb-ev-tick-r", ticks[1][0])
+        boxes = self._label_boxes(after)
+        self.assertEqual(len(boxes), 2)
+        self._assert_no_label_overlap(after)
+        self.assertIn("rb-ev-edge-l", after)
+        self.assertIn("rb-ev-edge-r", after)
+        # labels are inset, not flush at 0 / 100 %
+        self.assertNotRegex(after, r'class="rb-ev rb-ev-edge-l" style="left:0(?:px|%)?"')
+        self.assertNotRegex(after, r'class="rb-ev rb-ev-edge-r"[^>]*style="right:0(?:px|%)?"')
+
 
     def test_server_hooks_the_ribbon_fix_only_on_the_gated_preview_route(self):
         src = (ROOT / "server.py").read_text()
