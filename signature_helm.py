@@ -1341,19 +1341,21 @@ def build(rid: str | None, *, now: datetime | None = None, salt_payload=None, fr
 # Freshwater fill, same contract as fresh-home.js on the previous homepage: poll /api/fresh-home every
 # 2 s for up to 60 s; once verified readings exist, re-read this page (rendered on the server from the
 # same cache, never invented) and replace only #helm. Ignore answers for a region the visitor left.
-# On timeout: "Readings unavailable" with a Retry button (retry=1 reuses the single-flight refresh).
-FRESH_JS = r"""<script>(function(){var P=2000,M=60000,busy=0;function H(){return document.getElementById("helm")}
+# On timeout: "Readings unavailable" with a Retry button (retry=1 reuses the single-flight refresh)
+# only when nothing is in flight. While the server still reports a fetch in flight (d.pending), the
+# wording is "Still waiting on official readings" and polling slows for a bounded extra window (Ed t750u).
+FRESH_JS = r"""<script>(function(){var P=2000,M=60000,X=150000,Q=5000,W="Still waiting on official readings…",D="Still waiting on official readings. Try again in a moment.",busy=0;function H(){return document.getElementById("helm")}
 function R(e){return e?e.getAttribute("data-fresh-region")||"":""}
 function S(e,t){var s=e&&e.querySelector(".cg-load");if(s)s.textContent=t}
-function off(rid){var e=H();if(!e||R(e)!==rid||e.getAttribute("data-fresh-pending")!=="1")return;S(e,"Readings unavailable");e.removeAttribute("aria-busy");
+function off(rid,t){var e=H();if(!e||R(e)!==rid||e.getAttribute("data-fresh-pending")!=="1")return;S(e,t||"Readings unavailable");e.removeAttribute("aria-busy");
 if(!e.querySelector(".cg-retry")){var b=document.createElement("button");b.type="button";b.className="cg-retry";b.textContent="Retry readings";var s=e.querySelector(".cg-load");(s?s.parentNode:e).insertBefore(b,s?s.nextSibling:null)}}
 function swap(rid){return fetch(location.pathname+"?region="+encodeURIComponent(rid),{credentials:"same-origin"}).then(function(r){return r.text()}).then(function(t){
 var e=H();if(!e||R(e)!==rid)return;var d=new DOMParser().parseFromString(t,"text/html"),n=d.getElementById("helm");if(n&&n.getAttribute("data-fresh-pending")!=="1"){e.replaceWith(document.importNode(n,true));
 var s=document.getElementById("rp");if(s)s.addEventListener("change",function(){location.href=location.pathname+"?region="+encodeURIComponent(s.value)})}})}
 function run(rid,retry){var t0=Date.now(),last="";busy=1;function tick(poll,rt){fetch("/api/fresh-home?region="+encodeURIComponent(rid)+"&public=1"+(rt?"&retry=1":"")+(poll?"&poll=1":""),{credentials:"same-origin"}).then(function(r){return r.json()}).then(function(d){
 var e=H();if(R(e)&&R(e)!==rid)return;var ready=d&&d.ok&&d.html&&d.html.indexOf('data-fresh-pending="1"')<0;var p=Promise.resolve();
-if(ready&&d.html!==last){last=d.html;p=swap(rid)}return p.then(function(){var done=d&&d.complete;if(!done&&Date.now()-t0<M)setTimeout(function(){tick(true,false)},P);else{busy=0;if(!done)off(rid)}})})
-.catch(function(){if(Date.now()-t0<M)setTimeout(function(){tick(true,false)},P);else{busy=0;off(rid)}})}tick(false,retry)}
+if(ready&&d.html!==last){last=d.html;p=swap(rid)}return p.then(function(){var done=d&&d.complete,el=Date.now()-t0,fl=!!(d&&d.pending);if(!done&&el<M)setTimeout(function(){tick(true,false)},P);else if(!done&&fl&&el<X){var h=H();if(h&&h.getAttribute("data-fresh-pending")==="1")S(h,W);setTimeout(function(){tick(true,false)},Q)}else{busy=0;if(!done)off(rid,fl?D:null)}})})
+.catch(function(){if(Date.now()-t0<M)setTimeout(function(){tick(true,false)},P);else{busy=0;off(rid,D)}})}tick(false,retry)}
 document.addEventListener("click",function(ev){var b=ev.target&&ev.target.closest&&ev.target.closest(".cg-retry");if(!b||busy)return;var e=H();if(!e)return;b.disabled=true;e.setAttribute("data-fresh-pending","1");S(e,"Loading official readings…");run(R(e),true)});
 var e=H();if(e&&e.getAttribute("data-fresh-pending")==="1"&&R(e))run(R(e),false)})();</script>"""
 
