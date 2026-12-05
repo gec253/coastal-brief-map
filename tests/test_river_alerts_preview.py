@@ -541,9 +541,11 @@ class IsolationAndAds(unittest.TestCase):
     def test_protected_files_are_byte_identical_to_production(self):
         import subprocess
         # Re-based for the integration (Ed t680u): protected public files must equal the live production tip 49895b1 (wording + clamp releases), not the pre-release 7581971.
+        # Ed t753u: signature_helm.py only is re-pinned to the reviewed reliability commit 08cfa0f.
+        pins = {"signature_helm.py": "08cfa0f"}
         for rel in ("brief_preview.py", "brief.py", "brief_format.py", "signature_helm.py", "sprint_home.py", "homepage_boot.py",
                     "dashboard.js", "lake.js"):
-            out = subprocess.run(["git", "diff", "--name-only", "49895b1", "--", rel], cwd=ROOT, capture_output=True, text=True)
+            out = subprocess.run(["git", "diff", "--name-only", pins.get(rel, "49895b1"), "--", rel], cwd=ROOT, capture_output=True, text=True)
             if out.returncode == 0:
                 self.assertEqual(out.stdout.strip(), "", rel)
 

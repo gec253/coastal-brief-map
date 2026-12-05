@@ -529,11 +529,16 @@ class Frozen(unittest.TestCase):
         # Ed t576u (Phase 3C.1): wind-viewer.js (approved wind-direction standard) and sprint_home.py
         # (legacy tile dial arrow, no public output) are pinned to approved commit 960ebe1; all else stays on BASELINE.
         approved = ("wind-viewer.js", "sprint_home.py")
-        out = subprocess.run(["git", "diff", "--name-only", BASELINE, "HEAD", "--", *[p for p in FROZEN if p not in approved and p not in _t633u_pins.APPROVED and p not in _t643u_asset_pins.OPTIMIZED]], cwd=ROOT, capture_output=True, text=True)
+        # Ed t753u: freshwater.py only is re-pinned to the reviewed reliability commit 254f6c3.
+        reliability = {"freshwater.py": "254f6c3"}
+        out = subprocess.run(["git", "diff", "--name-only", BASELINE, "HEAD", "--", *[p for p in FROZEN if p not in approved and p not in reliability and p not in _t633u_pins.APPROVED and p not in _t643u_asset_pins.OPTIMIZED]], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(out.stdout.strip(), "")
         rest = [p for p in approved if p not in _t633u_pins.APPROVED]
         if rest:   # an empty pathspec would diff the whole tree
             out = subprocess.run(["git", "diff", "--name-only", "960ebe1", "HEAD", "--", *rest], cwd=ROOT, capture_output=True, text=True)
+            self.assertEqual(out.stdout.strip(), "")
+        for rel, pin in reliability.items():
+            out = subprocess.run(["git", "diff", "--name-only", pin, "HEAD", "--", rel], cwd=ROOT, capture_output=True, text=True)
             self.assertEqual(out.stdout.strip(), "")
         # Ed t633u/t634u D1 (wind observation quality): sprint_home.py / homepage_boot.py / wind-viewer.js keeps its previous pin, now checked as
         # "previous pinned bytes + exactly the approved hunks in tests/_t633u_pins.py" (no other change passes).

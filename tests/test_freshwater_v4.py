@@ -139,7 +139,9 @@ class V4StatsDoNotBlockReadings(unittest.TestCase):
         self.assertIsNotNone(stat)
         self.assertIsNone(iv)
         self.assertEqual(sum(1 for u in calls if "/nwis/stat" in u), 2)
-        self.assertEqual(sum(1 for u in calls if "/nwis/iv" in u), 1)
+        # Ed t753u: one bounded extra try on a fast usgs_iv 502; still fails the payload (iv is None).
+        self.assertEqual(freshwater.IV_EXTRA_TRIES, 1)
+        self.assertEqual(sum(1 for u in calls if "/nwis/iv" in u), 1 + freshwater.IV_EXTRA_TRIES)
 
 
 class V4SharedFlights(unittest.TestCase):
