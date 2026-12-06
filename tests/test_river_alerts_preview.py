@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import river_alerts as ra  # noqa: E402
+from tests._clock import freeze_modules  # noqa: E402
 
 NOW = datetime(2026, 12, 2, 13, 0, tzinfo=timezone.utc)
 
@@ -320,6 +321,7 @@ class Wording(unittest.TestCase):
 
 class BylPreview(unittest.TestCase):
     def setUp(self):
+        freeze_modules(self, NOW, "river_alerts")   # Ed <named authorization>: fixture instant, not the real date
         import byl_data
         import byl_page
         self.bd, self.bp = byl_data, byl_page
@@ -392,6 +394,9 @@ class BriefPreview(unittest.TestCase):
             '<meta name="twitter:description" content="x"></head><main><section class="mb-adv is-clear"><p>No NWS marine advisories for this area.</p></section>'
             '<p>No advisories and no big overnight changes in the readings.</p></main>')
 
+    def setUp(self):
+        freeze_modules(self, NOW, "river_alerts")   # Ed <named authorization>: fixture instant, not the real date
+
     def test_scoped_wording_and_active_first_in_share_text(self):
         out = ra.apply_brief(self.PAGE, "topsail", fetcher({"NCC141": body(BURGAW)}))
         self.assertIn('id="mb-river"', out)
@@ -419,6 +424,9 @@ class IncompleteCoverageAndLinks(unittest.TestCase):
                 desc="* WHAT...Northeast winds 20 to 25 kt.\n\n* WHERE...Coastal waters from Surf City to Cape Fear NC out 20 nm.\n\n* WHEN...Until 7 PM EST.",
                 aid="urn:oid:2.49.0.1.840.0.fixture.marine", ends="2026-12-02T19:00:00-05:00")
     LINK = "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.fixture.1"
+
+    def setUp(self):
+        freeze_modules(self, NOW, "river_alerts")   # Ed <named authorization>: fixture instant, not the real date
 
     def test_county_feed_down_marine_warning_still_shown(self):
         res = ra.check_region("wilmington", fetcher({"NCC129": None, "AMZ250": body(self.WARN)}), NOW)
