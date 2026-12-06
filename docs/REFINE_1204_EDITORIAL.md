@@ -42,3 +42,16 @@ Headings without Roman numerals, identity lanes, and the footer Send feedback co
 
 Revert `1132ef0` (code, removes the `server.py` editorial hook), `58b158e` (tests), `11413d1` (docs). Moon and Seas do not
 depend on it.
+
+## Release 2: public Tide heading and hi/lo-only ribbon (Ed t762u / t765u, Dec 6, 2026)
+Branch `release/visual-2-1206` from production `2d84c1c`. Public `/` now applies `tide_heading_apply` (NEXT HIGH /
+NEXT LOW TIDE from the official NOAA hi/lo type) and `tide_ribbon_hilo_apply` (high-and-low-predictions-only wording
+and time-axis markers, with the f997a63 edge-marker inset) through `server._refine_step`, after
+`refine_moon_1204.apply` and inside the existing refinement `try` (outer fallback unchanged). Exactly two call sites
+each: the gated `_helm_phase1_route` and `_send_public_home`. Freshwater pages have no tide zone, so both helpers
+return them unchanged. When no region id is passed (bare `/`, bare preview), the helpers use the page's selected
+`<option>` region, so bare `/` and `/?region=crystal-coast` render the same instruments.
+Also integrated: advisory readability fix (merge of `7ab4f6f`, `preview/helm/helm.css`).
+Commits: advisory merge, code, tests, docs (see `git log 2d84c1c..release/visual-2-1206`).
+Rollback (revert-based only): `git revert --no-edit <docs> <tests> <code>` then `git revert --no-edit -m 1 <merge>`;
+the resulting tree equals `2d84c1c`.

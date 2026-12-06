@@ -29,3 +29,14 @@ Preview only: revert the branch commits, or never merge. Production is unaffecte
 ## Tests
 `tests/test_daylight_1205.py` (20 tests): per-region times vs the existing calculation, date and zone label,
 DST and midnight, preview auth, public never carries it, source gating, clip-fix geometry.
+
+## Release 2: public activation (Ed t762u / t765u, Dec 6, 2026)
+Branch `release/visual-2-1206` from production `2d84c1c` (Release 1). The Daylight instrument is now applied on
+public `/` for all nine public regions (six salt regions, Falls Lake, Jordan Lake, Neuse River) and bare `/`, in
+`server._send_public_home` after `refine_moon_1204.apply`, through `server._refine_step("daylight", ...)`: a failure
+writes one stderr line and skips only Daylight; Moon Phase, Seas & Swell, editorial and the Tide refinements stay.
+`?daylight=off` is not a public switch. Cape Fear stays preview-only (public 404); the preview route is unchanged.
+Public tests: amended `PreviewHttp.test_public_home_never_carries_it` and
+`GatingSource.test_server_calls_the_module_only_inside_the_preview_route` (exactly two permitted callers), plus
+`tests/test_release2_public_1205.py`. Rollback: `git revert -m 1` of the Release 2 commits (see
+`docs/REFINE_1204_EDITORIAL.md`, Release 2 section) restores the `2d84c1c` tree exactly.
