@@ -241,6 +241,10 @@ class Isolation(unittest.TestCase):
             "tests/test_freshwater_first_paint.py",
             # Ed t763u (Dec 5, 2026): allowlist only, exactly this one file (preview-b clock freeze authorized by Ed t763u).
             "tests/test_preview_b_1121.py",
+            # Ed t750u / t762u (Dec 5, 2026): allowlist only, the three advisory-overflow files, named one by one.
+            "preview/helm/helm.css",
+            "tests/test_advisory_overflow_1205.py",
+            "docs/ADVISORY_OVERFLOW_1205.md",
         }
         self.assertTrue(changed <= allowed, changed - allowed)
         self.assertIn("byl_data.py", changed)
