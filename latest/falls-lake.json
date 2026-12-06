@@ -1,22 +1,22 @@
 {
  "astro": {
-  "date": "2026-12-05",
+  "date": "2026-12-06",
   "label": "Falls Lake Dam",
   "lat": 35.9411,
   "lon": -78.5833,
   "moon": {
    "calculatedFor": "local noon ET",
-   "fraction": 0.1003,
-   "illuminationPct": 10,
+   "fraction": 0.0499,
+   "illuminationPct": 5,
    "name": "Waning Crescent",
    "waxing": false
   },
   "regionId": "falls-lake",
   "source": "Computed locally from the NOAA Solar Calculator equations and Meeus (Astronomical Algorithms, ch. 48). Not a live USNO fetch.",
   "status": "ok",
-  "sunrise": "2026-12-05T07:09:51.160178-05:00",
-  "sunriseEt": "7:09 AM",
-  "sunset": "2026-12-05T17:00:02.399809-05:00",
+  "sunrise": "2026-12-06T07:10:41.899097-05:00",
+  "sunriseEt": "7:10 AM",
+  "sunset": "2026-12-06T17:00:02.907119-05:00",
   "sunsetEt": "5:00 PM",
   "tz": "America/New_York"
  },
@@ -25,34 +25,34 @@
    "label": "Lake level",
    "stale": false,
    "station": "02087182",
-   "time": "4:30 AM ET"
+   "time": "4:45 AM ET"
   },
   {
    "label": "Water temp",
    "stale": false,
    "station": "02087182",
-   "time": "4:15 AM ET"
+   "time": "4:45 AM ET"
   }
  ],
  "hazards": {
   "current": [
    {
-    "areas": "Person; Granville; Vance; Warren; Halifax; Forsyth; Guilford; Alamance; Orange; Durham; Franklin; Nash; Edgecombe; Davidson; Randolph; Chatham; Wake; Johnston; Wilson; Stanly; Montgomery; Moore; Lee; Harnett; Wayne; Anson; Richmond; Scotland; Hoke; Cumberland; Sampson",
-    "ends": "2026-12-05T11:00:00-05:00",
+    "areas": "Person; Granville; Vance; Warren; Halifax; Forsyth; Guilford; Alamance; Orange; Durham; Franklin; Wake",
+    "ends": "2026-12-06T10:00:00-05:00",
     "event": "Dense Fog Advisory",
     "kind": "advisory",
-    "onset": "2026-12-04T20:56:00-05:00",
+    "onset": "2026-12-06T02:14:00-05:00",
     "products": [
      {
-      "areas": "Person; Granville; Vance; Warren; Halifax; Forsyth; Guilford; Alamance; Orange; Durham; Franklin; Nash; Edgecombe; Davidson; Randolph; Chatham; Wake; Johnston; Wilson; Stanly; Montgomery; Moore; Lee; Harnett; Wayne; Anson; Richmond; Scotland; Hoke; Cumberland; Sampson",
+      "areas": "Person; Granville; Vance; Warren; Halifax; Forsyth; Guilford; Alamance; Orange; Durham; Franklin; Wake",
       "certainty": "Likely",
-      "description": "* WHAT...Visibility one quarter mile or less in dense fog.\n\n* WHERE...A portion of central North Carolina.\n\n* WHEN...Until 11 AM EST Saturday.\n\n* IMPACTS...Low visibility could make driving conditions hazardous.\n\n* ADDITIONAL DETAILS...Dense fog has already developed along and east\nof US-1. Fog will become increasingly dense across the western\nPiedmont through the overnight hours, resulting in hazardous\ndriving conditions. Visibilities will be slow to improve Saturday\nmorning, with fog likely to linger through mid/late morning.",
-      "headline": "Dense Fog Advisory issued December 4 at 8:56PM EST until December 5 at 11:00AM EST by NWS Raleigh NC",
-      "id": "urn:oid:2.49.0.1.840.0.f5d9791239d4f3ebfb9f5cc0d806f0d385f1d464.001.1",
-      "instruction": "If driving, slow down, use your headlights, and leave plenty of\ndistance ahead of you. Be on the lookout for sudden changes in\nvisibility.",
+      "description": "* WHAT...Visibility one quarter mile or less in dense fog. Some\nlocations will have near zero visibility.\n\n* WHERE...Most of central North Carolina.\n\n* WHEN...Until 10 AM EST this morning.\n\n* IMPACTS...Low visibility could make driving conditions hazardous.",
+      "headline": "Dense Fog Advisory issued December 6 at 2:14AM EST until December 6 at 10:00AM EST by NWS Raleigh NC",
+      "id": "urn:oid:2.49.0.1.840.0.78e4c7fbfbf849dbda97d13a052ba7ee20ee6cc3.001.1",
+      "instruction": "If driving, slow down, use your headlights, and leave plenty of\ndistance ahead of you.",
       "messageType": "Alert",
       "sender": "NWS Raleigh NC",
-      "sent": "2026-12-04T20:56:00-05:00",
+      "sent": "2026-12-06T02:14:00-05:00",
       "severity": "Moderate",
       "ugc": [
        "NCZ007",
@@ -66,33 +66,14 @@
        "NCZ024",
        "NCZ025",
        "NCZ026",
-       "NCZ027",
-       "NCZ028",
-       "NCZ038",
-       "NCZ039",
-       "NCZ040",
-       "NCZ041",
-       "NCZ042",
-       "NCZ043",
-       "NCZ073",
-       "NCZ074",
-       "NCZ075",
-       "NCZ076",
-       "NCZ077",
-       "NCZ078",
-       "NCZ083",
-       "NCZ084",
-       "NCZ085",
-       "NCZ086",
-       "NCZ088",
-       "NCZ089"
+       "NCZ041"
       ],
       "urgency": "Expected"
      }
     ],
     "severity": "Moderate",
     "status": "current",
-    "text": "Dense Fog Advisory now in effect until Sat 11:00 AM ET — Person; Granville; Vance; Warren; Halifax; Forsyth; Guilford; Alamance; Orange; Durham; Franklin; Nash; Edgecombe; Davidson; Randolph; Chatham; Wake; Johnston; Wilson; Stanly; Montgomery; Moore; Lee; Harnett; Wayne; Anson; Richmond; Scotland; Hoke; Cumberland; Sampson.",
+    "text": "Dense Fog Advisory now in effect until Sun 10:00 AM ET — Person; Granville; Vance; Warren; Halifax; Forsyth; Guilford; Alamance; Orange; Durham; Franklin; Wake.",
     "ugc": [
      "NCZ007",
      "NCZ008",
@@ -105,44 +86,25 @@
      "NCZ024",
      "NCZ025",
      "NCZ026",
-     "NCZ027",
-     "NCZ028",
-     "NCZ038",
-     "NCZ039",
-     "NCZ040",
-     "NCZ041",
-     "NCZ042",
-     "NCZ043",
-     "NCZ073",
-     "NCZ074",
-     "NCZ075",
-     "NCZ076",
-     "NCZ077",
-     "NCZ078",
-     "NCZ083",
-     "NCZ084",
-     "NCZ085",
-     "NCZ086",
-     "NCZ088",
-     "NCZ089"
+     "NCZ041"
     ]
    }
   ],
-  "line": "CURRENT: Dense Fog Advisory now in effect until Sat 11:00 AM ET — Person; Granville; Vance; Warren; Halifax; Forsyth; Guilford; Alamance; Orange; Durham; Franklin; Nash; Edgecombe; Davidson; Randolph; Chatham; Wake; Johnston; Wilson; Stanly; Montgomery; Moore; Lee; Harnett; Wayne; Anson; Richmond; Scotland; Hoke; Cumberland; Sampson.",
+  "line": "CURRENT: Dense Fog Advisory now in effect until Sun 10:00 AM ET — Person; Granville; Vance; Warren; Halifax; Forsyth; Guilford; Alamance; Orange; Durham; Franklin; Wake.",
   "status": "active",
   "upcoming": []
  },
- "issueDate": "2026-12-05",
- "issuedAt": "2026-12-05T10:15:01.648044+00:00",
- "issuedEt": "Sat Dec 5, 5:15 AM ET",
+ "issueDate": "2026-12-06",
+ "issuedAt": "2026-12-06T10:15:01.897475+00:00",
+ "issuedEt": "Sun Dec 6, 5:15 AM ET",
  "items": [
   [
    "Alerts",
-   "CURRENT: Dense Fog Advisory now in effect until Sat 11:00 AM ET — Person; Granville; Vance; Warren; Halifax; Forsyth; Guilford; Alamance; Orange; Durham; Franklin; Nash; Edgecombe; Davidson; Randolph; Chatham; Wake; Johnston; Wilson; Stanly; Montgomery; Moore; Lee; Harnett; Wayne; Anson; Richmond; Scotland; Hoke; Cumberland; Sampson."
+   "CURRENT: Dense Fog Advisory now in effect until Sun 10:00 AM ET — Person; Granville; Vance; Warren; Halifax; Forsyth; Guilford; Alamance; Orange; Durham; Franklin; Wake."
   ],
   [
    "Lake level",
-   "245.88 ft (NGVD29), 5.62 ft below the 251.5 ft guide curve; -0.01 ft in 24 h."
+   "245.88 ft (NGVD29), 5.62 ft below the 251.5 ft guide curve; +0.00 ft in 24 h."
   ],
   [
    "Dam release",
@@ -150,19 +112,19 @@
   ],
   [
    "Inflows",
-   "Eno River near Durham 12 cfs, below normal; Flat River at Bahama 8 cfs, below normal."
+   "Eno River near Durham 12.6 cfs, below normal; Flat River at Bahama 5.9 cfs, much below normal."
   ],
   [
    "Water temp",
-   "54°F at the dam sensor."
+   "58°F at the dam sensor."
   ],
   [
    "Rain",
-   "0.00 in last 24 h at the dam; NWS forecast 0.01 in in next 24 h."
+   "0.00 in last 24 h at the dam; NWS forecast 0.16 in in next 24 h."
   ],
   [
    "Weather",
-   "Areas Of Fog then Mostly Cloudy, high 75°F, wind W 2 to 7 mph."
+   "Patchy Fog then Mostly Cloudy, high 72°F, wind E 2 to 7 mph."
   ]
  ],
  "missing": [],
@@ -188,7 +150,7 @@
   "Check the Dense Fog Advisory before an early start."
  ],
  "validation": {
-  "checkedAt": "2026-12-05T10:15:01.648044+00:00",
+  "checkedAt": "2026-12-06T10:15:01.897475+00:00",
   "checks": [
    "region",
    "location",
@@ -200,5 +162,5 @@
   "status": "ok"
  },
  "waterType": "freshwater",
- "words": 165
+ "words": 146
 }
