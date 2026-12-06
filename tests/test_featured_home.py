@@ -164,12 +164,17 @@ class Routes(unittest.TestCase):
         # Ed t738ua0: public homes also serve the approved refinement stack (same calls as _send_public_home).
         import helm_phase1
         import refine_edit_1204
+        import refine_daylight_1205
         import refine_moon_1204
         import refine_seas_1204
         data = helm_phase1.rf_apply(data, rid or "", {"seas": "", "refine": True})
         data = refine_edit_1204.apply(data, {}, True)
         data = refine_seas_1204.apply(data, {})
-        return refine_moon_1204.apply(data, {})
+        data = refine_moon_1204.apply(data, {})
+        # Ed t762u (Release 2): the same three added calls as _send_public_home.
+        data = refine_edit_1204.tide_heading_apply(data, rid or "")
+        data = refine_edit_1204.tide_ribbon_hilo_apply(data, rid or "")
+        return refine_daylight_1205.apply(data, {})
 
     def test_no_cookie_section_absent_and_body_matches_pipeline(self):
         os.environ["HOME_SHOWCASE"] = "1"

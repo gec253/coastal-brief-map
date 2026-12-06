@@ -391,6 +391,8 @@ class Budget(unittest.TestCase):
             "preview/helm/helm.css",
             "tests/test_advisory_overflow_1205.py",
             "docs/ADVISORY_OVERFLOW_1205.md",
+            # Ed t762u (Dec 5, 2026): Release 2 public integration, exactly this one new test file.
+            "tests/test_release2_public_1205.py",
         }
         self.assertLessEqual(changed, authorized, changed - authorized)
 

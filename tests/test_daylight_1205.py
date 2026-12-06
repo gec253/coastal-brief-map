@@ -191,16 +191,23 @@ class Illustrations(unittest.TestCase):
 
 class GatingSource(unittest.TestCase):
     def test_server_calls_the_module_only_inside_the_preview_route(self):
+        # Ed t762u (Release 2): exactly two permitted callers, _helm_phase1_route (gated preview) and
+        # _send_public_home (inside its refinement try block, so a failure is caught and the homepage still serves).
         src = (ROOT / "server.py").read_text()
         tree = ast.parse(src)
         hits = [n.lineno for n in ast.walk(tree) if isinstance(n, ast.Name) and n.id == "refine_daylight_1205"]
         hits += [n.lineno for n in ast.walk(tree) if isinstance(n, ast.Import) and any(a.name == "refine_daylight_1205" for a in n.names)]
         self.assertTrue(hits)
-        fn = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "_helm_phase1_route")
+        fns = {n.name: n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name in ("_helm_phase1_route", "_send_public_home")}
         for ln in hits:
-            self.assertTrue(fn.lineno <= ln <= fn.end_lineno, ln)
-        pub = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "_send_public_home")
-        self.assertNotIn("daylight", ast.get_source_segment(src, pub))
+            self.assertTrue(any(f.lineno <= ln <= f.end_lineno for f in fns.values()), ln)
+        pub = fns["_send_public_home"]
+        pub_try = next(t for t in ast.walk(pub) if isinstance(t, ast.Try) and "refine_moon_1204" in ast.get_source_segment(src, t))
+        pub_hits = [h for h in hits if pub.lineno <= h <= pub.end_lineno]
+        self.assertTrue(pub_hits)
+        self.assertTrue(all(pub_try.lineno <= h <= pub_try.body[-1].end_lineno for h in pub_hits))
+        self.assertTrue(any(isinstance(h, ast.ExceptHandler) for h in pub_try.handlers))
+        self.assertIn("_preview_ok", ast.get_source_segment(src, fns["_helm_phase1_route"]))
 
     def test_no_shared_module_imports_it(self):
         for p in ROOT.glob("*.py"):
@@ -285,12 +292,22 @@ class PreviewHttp(unittest.TestCase):
         self.assertNotIn(b"refine-daylight", body)
 
     def test_public_home_never_carries_it(self):
-        for rid in ("crystal-coast", "falls-lake"):
-            for q in ("", "&daylight=on"):
-                st, body, _ = self._get("/?region=%s%s" % (rid, q))
-                self.assertEqual(st, 200, rid)
-                for bad in (b"dl-inst", b"refine-daylight", b"Ed t744u", b'id="daylight"'):
-                    self.assertNotIn(bad, body, (rid, bad))
+        # Ed t762u (Release 2): Daylight is on every public home (six salt regions, Falls Lake,
+        # Jordan Lake, Neuse River and bare "/"); Cape Fear stays 404 publicly. No preview-only marker leaks,
+        # the frozen Moon Phase stays, and ?daylight=off is not a public switch.
+        for path in ("/", "/?region=crystal-coast", "/?region=emerald-isle", "/?region=hatteras",
+                     "/?region=nags-head", "/?region=topsail", "/?region=wilmington",
+                     "/?region=falls-lake", "/?region=jordan-lake", "/?region=neuse-river",
+                     "/?region=crystal-coast&daylight=off", "/?region=falls-lake&daylight=off"):
+            st, body, _ = self._get(path)
+            self.assertEqual(st, 200, path)
+            self.assertEqual(body.count(b'id="daylight"'), 1, path)
+            self.assertIn(b'class="led mi" id="moon"', body, path)
+            for bad in (b"Ed t744u", b"Daylight instrument (CBS-117)"):
+                self.assertNotIn(bad, body, (path, bad))
+        st, body, _ = self._get("/?region=cape-fear-river")
+        self.assertEqual(st, 404)
+        self.assertNotIn(b"dl-inst", body)
 
 
 if __name__ == "__main__":

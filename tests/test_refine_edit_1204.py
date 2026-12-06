@@ -115,6 +115,28 @@ def _without_heading_and_css(html: str) -> str:
     return page
 
 
+
+def _hook_sites(src, name):
+    """Call sites of `name(` in server.py as [(enclosing method, offset)]."""
+    return [(re.findall(r"\n    def (\w+)\(", src[:m.start()])[-1], m.start()) for m in re.finditer(re.escape(name) + r"\(", src)]
+
+
+def _assert_two_sites_preview_gated_and_public_fenced(tc, src, name):
+    """Release 2 (Ed t762u): exactly two call sites. The preview route keeps its _preview_ok gate;
+    the public "/" site sits inside _send_public_home's refinement try block, after refine_moon_1204.apply and
+    before its `except Exception` fallback, so a failure can never take the homepage down."""
+    sites = _hook_sites(src, name)
+    tc.assertEqual([e for e, _ in sites], ["_send_public_home", "_helm_phase1_route"])
+    (_, pub_i), (_, prev_i) = sites
+    route = src.rfind("def _helm_phase1_route", 0, prev_i)
+    tc.assertIn("if not self._preview_ok():", src[route:prev_i])
+    fn = src.rfind("def _send_public_home", 0, pub_i)
+    tc.assertGreater(src.rfind("refine_moon_1204.apply(", 0, pub_i), fn)
+    tc.assertGreater(src.rfind("try:", 0, pub_i), src.rfind("from compass_rose import", 0, pub_i))
+    tc.assertLess(pub_i, src.index("except Exception", pub_i))
+    tc.assertLess(src.index("except Exception", pub_i), src.index("def _brief_consistency_route"))
+
+
 class TideNextHeadingT744u(unittest.TestCase):
     """Preview-only NEXT HIGH TIDE / NEXT LOW TIDE / NEXT TIDE heading from verified NOAA type."""
 
@@ -214,14 +236,9 @@ class TideNextHeadingT744u(unittest.TestCase):
         self.assertIs(RE_.tide_heading_apply(data, "falls-lake"), data)
 
     def test_server_hooks_the_heading_only_on_the_gated_preview_route(self):
+        # Ed t762u: Release 2 adds the one fenced public site; no third site, preview gate unchanged.
         src = (ROOT / "server.py").read_text()
-        self.assertEqual(src.count("tide_heading_apply("), 1)
-        i = src.index("tide_heading_apply(")
-        route = src.rfind("def _helm_phase1_route", 0, i)
-        self.assertGreater(route, src.rfind("\n    def ", 0, i) - 1)
-        self.assertIn("if not self._preview_ok():", src[route:i])
-        pub = src[src.index("def _send_public_home"):src.index("def _brief_consistency_route")]
-        self.assertNotIn("tide_heading_apply", pub)
+        _assert_two_sites_preview_gated_and_public_fenced(self, src, "tide_heading_apply")
 
 
 class TideNextHeadingPreviewAuthT744u(unittest.TestCase):
@@ -275,24 +292,38 @@ class TideNextHeadingPreviewAuthT744u(unittest.TestCase):
                 self.assertIn('<p class="kicker">Tide</p>', z)
 
     def test_public_home_stays_on_the_production_heading(self):
-        st, body = self._get("/?region=crystal-coast")
-        self.assertEqual(st, 200)
-        self.assertNotIn(b"NEXT HIGH TIDE", body)
-        self.assertNotIn(b"NEXT LOW TIDE", body)
-        self.assertNotIn(b"refine-tide-heading", body)
-        self.assertNotIn(b"High and low predictions only.", body)
-        self.assertNotIn(b"refine-tide-hilo", body)
-        z = _tide_zone(body.decode("utf-8", "replace"))
-        if z:
-            self.assertIn('<p class="kicker">Tide</p>', z)
+        # Ed t762u (Release 2): public salt homes, bare "/" included, use the typed heading when
+        # predictions exist (same rule as the gated preview); with predictions off the heading stays Tide.
+        for path in ("/?region=crystal-coast", "/"):
+            st, body = self._get(path)
+            self.assertEqual(st, 200, path)
+            self.assertNotIn(b"refine-tide-heading", body, path)
+            z = _tide_zone(body.decode("utf-8", "replace"))
+            if z and "tnum" in z:
+                self.assertTrue(any(h in z for h in ("NEXT HIGH TIDE", "NEXT LOW TIDE", "NEXT TIDE")), (path, z[:400]))
+                self.assertNotIn('<p class="kicker">Tide</p>', z, path)
+            else:
+                self.assertNotIn(b"NEXT HIGH TIDE", body, path)
+                self.assertNotIn(b"NEXT LOW TIDE", body, path)
+                if z:
+                    self.assertIn('<p class="kicker">Tide</p>', z, path)
 
     def test_public_home_keeps_tide_off_on_hilo_only_regions(self):
+        # Ed t762u (Release 2): hi/lo-only regions get the predictions-only legend and time-axis
+        # markers when events exist; otherwise the production unavailable wording is kept. No curve, fill or line.
         for rid in ("emerald-isle", "topsail"):
             st, body = self._get("/?region=%s" % rid)
             self.assertEqual(st, 200, rid)
-            self.assertNotIn(b"High and low predictions only.", body, rid)
-            self.assertNotIn(b"refine-tide-hilo", body, rid)
-            self.assertNotIn(b"rb-ev-tick", body, rid)
+            html = body.decode("utf-8", "replace")
+            z = _tide_zone(html)
+            self.assertNotIn('class="tfill"', html, rid)
+            self.assertNotIn('class="tline"', html, rid)
+            if z and "tnum" in z:
+                self.assertIn("High and low predictions only.", html, rid)
+                self.assertNotIn("Tide predictions are unavailable right now.", html, rid)
+            else:
+                self.assertNotIn("High and low predictions only.", html, rid)
+                self.assertNotIn("rb-ev-tick", html, rid)
 
     def test_preview_hilo_only_regions_get_the_new_legend_when_events_exist(self):
         ck = "%s=%s" % (server.PREVIEW_COOKIE, server._preview_cookie_value(KEY))
@@ -504,15 +535,9 @@ class TideRibbonHiloT748u(unittest.TestCase):
 
 
     def test_server_hooks_the_ribbon_fix_only_on_the_gated_preview_route(self):
+        # Ed t762u: Release 2 adds the one fenced public site; no third site, preview gate unchanged.
         src = (ROOT / "server.py").read_text()
-        self.assertEqual(src.count("tide_ribbon_hilo_apply("), 1)
-        i = src.index("tide_ribbon_hilo_apply(")
-        route = src.rfind("def _helm_phase1_route", 0, i)
-        self.assertGreater(route, src.rfind("\n    def ", 0, i) - 1)
-        self.assertIn("if not self._preview_ok():", src[route:i])
-        pub = src[src.index("def _send_public_home"):src.index("def _brief_consistency_route")]
-        self.assertNotIn("tide_ribbon_hilo_apply", pub)
-
+        _assert_two_sites_preview_gated_and_public_fenced(self, src, "tide_ribbon_hilo_apply")
 
 
 if __name__ == "__main__":
