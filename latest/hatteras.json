@@ -26,7 +26,7 @@
    "label": "Wind (coastal backup)",
    "stale": false,
    "station": "8654467",
-   "time": "5:12 AM ET"
+   "time": "5:18 AM ET"
   },
   {
    "label": "Seas",
@@ -44,19 +44,19 @@
    "label": "Barometer",
    "stale": false,
    "station": "8654467",
-   "time": "5:12 AM ET"
+   "time": "5:18 AM ET"
   },
   {
    "label": "Water level",
    "stale": false,
    "station": "8654467",
-   "time": "5:12 AM ET"
+   "time": "5:18 AM ET"
   },
   {
    "label": "Water temp",
    "stale": false,
    "station": "8654467",
-   "time": "5:12 AM ET"
+   "time": "5:18 AM ET"
   }
  ],
  "hazards": {
@@ -183,8 +183,8 @@
   ]
  },
  "issueDate": "2026-12-06",
- "issuedAt": "2026-12-06T10:24:04.300368+00:00",
- "issuedEt": "Sun Dec 6, 5:24 AM ET",
+ "issuedAt": "2026-12-06T10:27:04.622053+00:00",
+ "issuedEt": "Sun Dec 6, 5:27 AM ET",
  "items": [
   [
    "Advisories",
@@ -192,7 +192,7 @@
   ],
   [
    "Wind",
-   "Coastal backup, USCG Station Hatteras (shore station at Hatteras Inlet), observed 5:12 AM ET: 4 kt from the ENE, gusting 5. Offshore buoy 41025 not reporting, not used. Shore wind usually reads lighter than offshore."
+   "Coastal backup, USCG Station Hatteras (shore station at Hatteras Inlet), observed 5:18 AM ET: 3 kt from the ENE, gusting 5. Offshore buoy 41025 not reporting, not used. Shore wind usually reads lighter than offshore."
   ],
   [
    "Seas",
@@ -271,7 +271,7 @@
   "Offshore water is 7°F warmer than inshore."
  ],
  "validation": {
-  "checkedAt": "2026-12-06T10:24:04.300368+00:00",
+  "checkedAt": "2026-12-06T10:27:04.622053+00:00",
   "checks": [
    "region",
    "location",
@@ -287,7 +287,7 @@
  "waterType": "saltwater",
  "windSource": {
   "name": "USCG Station Hatteras",
-  "observed": "2026-12-06T10:12:00Z",
+  "observed": "2026-12-06T10:18:00Z",
   "primary": {
    "lastReport": null,
    "state": "not reporting",
