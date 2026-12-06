@@ -26,37 +26,37 @@
    "label": "Wind (coastal backup)",
    "stale": false,
    "station": "8654467",
-   "time": "5:06 AM ET"
+   "time": "5:12 AM ET"
   },
   {
    "label": "Seas",
    "stale": false,
    "station": "41120",
-   "time": "4:26 AM ET"
+   "time": "4:56 AM ET"
   },
   {
    "label": "Swell",
    "stale": false,
    "station": "41120",
-   "time": "4:26 AM ET"
+   "time": "4:56 AM ET"
   },
   {
    "label": "Barometer",
    "stale": false,
    "station": "8654467",
-   "time": "5:06 AM ET"
+   "time": "5:12 AM ET"
   },
   {
    "label": "Water level",
    "stale": false,
    "station": "8654467",
-   "time": "5:06 AM ET"
+   "time": "5:12 AM ET"
   },
   {
    "label": "Water temp",
    "stale": false,
    "station": "8654467",
-   "time": "5:06 AM ET"
+   "time": "5:12 AM ET"
   }
  ],
  "hazards": {
@@ -183,8 +183,8 @@
   ]
  },
  "issueDate": "2026-12-06",
- "issuedAt": "2026-12-06T10:15:01.110047+00:00",
- "issuedEt": "Sun Dec 6, 5:15 AM ET",
+ "issuedAt": "2026-12-06T10:24:04.300368+00:00",
+ "issuedEt": "Sun Dec 6, 5:24 AM ET",
  "items": [
   [
    "Advisories",
@@ -192,11 +192,11 @@
   ],
   [
    "Wind",
-   "Coastal backup, USCG Station Hatteras (shore station at Hatteras Inlet), observed 5:06 AM ET: 4 kt from the ENE, gusting 5. Offshore buoy 41025 not reporting, not used. Shore wind usually reads lighter than offshore."
+   "Coastal backup, USCG Station Hatteras (shore station at Hatteras Inlet), observed 5:12 AM ET: 4 kt from the ENE, gusting 5. Offshore buoy 41025 not reporting, not used. Shore wind usually reads lighter than offshore."
   ],
   [
    "Seas",
-   "2.0 ft every 9 s from the SE at Cape Hatteras East (CDIP 250); little changed from 2.3 ft 10 h earlier. Offshore buoy observation, not a beach surf height."
+   "2.0 ft every 6 s from the SE at Cape Hatteras East (CDIP 250); little changed from 2.3 ft 10 h earlier. Offshore buoy observation, not a beach surf height."
   ],
   [
    "Swell",
@@ -224,7 +224,7 @@
   ],
   [
    "Water temp",
-   "63°F inshore (USCG Station Hatteras), 68°F offshore (buoy 41120)."
+   "63°F inshore (USCG Station Hatteras), 69°F offshore (buoy 41120)."
   ]
  ],
  "marineUpdated": "2026-12-06T03:41:00-05:00",
@@ -268,10 +268,10 @@
  "sources": "NOAA NDBC, NOAA CO-OPS, NWS (api.weather.gov)",
  "take": [
   "Dense Fog Advisory now in effect until Sun 10:00 AM ET — Pamlico Sound.",
-  "Offshore water is 6°F warmer than inshore."
+  "Offshore water is 7°F warmer than inshore."
  ],
  "validation": {
-  "checkedAt": "2026-12-06T10:15:01.110047+00:00",
+  "checkedAt": "2026-12-06T10:24:04.300368+00:00",
   "checks": [
    "region",
    "location",
@@ -287,7 +287,7 @@
  "waterType": "saltwater",
  "windSource": {
   "name": "USCG Station Hatteras",
-  "observed": "2026-12-06T10:06:00Z",
+  "observed": "2026-12-06T10:12:00Z",
   "primary": {
    "lastReport": null,
    "state": "not reporting",
