@@ -1,6 +1,7 @@
 """Ed t724u (Dec 4, 2026): homepage identity lanes, on top of helm_phase1.rf_refine_html. PRIVATE PREVIEW ONLY.
 Applied on the cookie-gated /preview/helm-phase1 home route when the refine candidate is on; ?edit=0 shows
-rf_refine_html alone. Public "/" never imports this."""
+rf_refine_html alone. Release 2 (Ed t762u/t765u, Dec 6 2026): public "/" also calls the two tide helpers
+below (tide_heading_apply, tide_ribbon_hilo_apply) through server._refine_step; apply() stays preview-only."""
 from __future__ import annotations
 
 import html
@@ -52,8 +53,8 @@ def apply(data: bytes, q: dict, refine_on: bool) -> bytes:
 
 
 # ------------------------------------------------------------------ Tide instrument heading (Ed t744u, Dec 5 2026)
-# Cookie-gated /preview/helm-phase1 only. server.py calls tide_heading_apply() on that route
-# after the frozen refinements. Public "/" never calls it, so public bytes stay unchanged.
+# server.py calls tide_heading_apply() on the cookie-gated /preview/helm-phase1 route after the frozen
+# refinements and, since Release 2 (Ed t762u/t765u), on public "/" through server._refine_step.
 # The heading is taken only from the verified NOAA hi/lo type (H or L). No inference from
 # height or time. Missing or unknown type -> NEXT TIDE. No next event -> leave "Tide".
 
@@ -101,12 +102,26 @@ def tide_heading_rewrite(data: bytes, event_type) -> bytes:
         return data
 
 
+_SELECTED_REGION = re.compile(rb'<option value="([a-z0-9-]{1,40})" selected>')
+
+
+def _effective_rid(data: bytes, rid: str) -> str:
+    """Bare "/" and a bare preview pass no region id, but the page names the region it is showing (the selected
+    option, the same anchor the Daylight instrument uses). Use it so bare and ?region= render the same
+    instruments for the same location. An explicit id always wins."""
+    if rid:
+        return rid
+    m = _SELECTED_REGION.search(data)
+    return m.group(1).decode("ascii") if m else ""
+
+
 def tide_heading_apply(data: bytes, rid: str, now_ms: float | None = None) -> bytes:
     """Look up the region's next predicted event and rewrite the heading if one is present."""
     try:
         if b'class="hp3-zone hp3-tide"' not in data:
             return data
         import signature_helm
+        rid = _effective_rid(data, rid)
         payload = signature_helm._salt(rid) if rid else None
         ev = tide_next_event((payload or {}).get("tides") or {}, now_ms)
         if ev is None:
@@ -117,7 +132,7 @@ def tide_heading_apply(data: bytes, rid: str, now_ms: float | None = None) -> by
 
 
 # ------------------------------------------------------------------ Tide & Light, hi/lo only (Ed t748u, Dec 5 2026)
-# Cookie-gated /preview/helm-phase1 only. Public "/" never calls this.
+# Gated preview route and, since Release 2 (Ed t762u/t765u), public "/" through server._refine_step.
 # When official high/low events exist but the 6-minute curve is missing, the
 # shared ribbon() still prints TIDE_OFF. This preview path replaces that wording
 # and, when it can be done cleanly, adds time-axis markers. Markers sit on the
@@ -332,6 +347,7 @@ def tide_ribbon_hilo_apply(data: bytes, rid: str, now_ms: float | None = None) -
         if b"Tide predictions are unavailable right now." not in data:
             return data
         import signature_helm
+        rid = _effective_rid(data, rid)
         payload = signature_helm._salt(rid) if rid else None
         tides = (payload or {}).get("tides") or {}
         return tide_ribbon_hilo_rewrite(data, tides, now_ms)

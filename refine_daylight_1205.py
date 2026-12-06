@@ -1,7 +1,7 @@
-"""Ed t744u (Dec 5, 2026), CBS-117: Daylight instrument. PRIVATE PREVIEW ONLY.
+"""Ed t744u (Dec 5, 2026), CBS-117: Daylight instrument. Release 2 (Ed t762u/t765u, Dec 6 2026): public too.
 
-server.py calls apply() on the cookie-gated /preview/helm-phase1 home route only; public "/" never imports
-this module, so public output is unchanged.
+server.py calls apply() on the cookie-gated /preview/helm-phase1 home route and on public "/" (every public
+region and bare "/", through server._refine_step, so a failure skips only this instrument).
   default          the Daylight instrument, placed in Conditions at a Glance immediately above the
                    Tide & Light (salt) or Sun & Moon (fresh) chart, plus the tide-chart tick clip fix
   ?daylight=off    the page without either change, for comparison

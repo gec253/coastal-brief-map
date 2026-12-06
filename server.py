@@ -3920,6 +3920,18 @@ def _theme_live(handler) -> None:
     ramp_finder.CAPE_FEAR_PREVIEW.set(ok)   # Ed t667u Decision C: Cape Fear ramp filter for preview-cookie requests only
 
 
+def _refine_step(name, fn, data):
+    """Apply one public refinement (Release 2, Ed t762u/t765u). On any failure (or an empty result) write one
+    stderr line, the same way the surrounding refinement block does, and return the page unchanged.
+    Visitors never see the error."""
+    try:
+        out = fn(data)
+        return out if isinstance(out, (bytes, bytearray)) and out else data
+    except Exception as e:
+        sys.stderr.write("helm public refinement %s failed, skipped: %s\n" % (name, e))
+        return data
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
@@ -4746,6 +4758,12 @@ class Handler(SimpleHTTPRequestHandler):
                 data = refine_seas_1204.apply(data, {})
                 import refine_moon_1204
                 data = refine_moon_1204.apply(data, {})
+                # Release 2 (Ed t762u/t765u): each new refinement is isolated; one failing is skipped alone and
+                # logged, the rest stay. Tide helpers no-op on freshwater pages (no tide zone).
+                data = _refine_step("tide heading", lambda d: refine_edit_1204.tide_heading_apply(d, rid or ""), data)
+                data = _refine_step("tide ribbon", lambda d: refine_edit_1204.tide_ribbon_hilo_apply(d, rid or ""), data)
+                import refine_daylight_1205
+                data = _refine_step("daylight", lambda d: refine_daylight_1205.apply(d, {}), data)
             except Exception as e:
                 sys.stderr.write("helm public refine failed, serving unrefined helm: %s\n" % e)
                 data = before
