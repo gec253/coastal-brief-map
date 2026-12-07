@@ -586,7 +586,20 @@ def _alert_row(sv: str, name: str, same: list, compact: bool) -> str:
 
 
 def hazards_html(a: dict, raw: dict | None, fresh: bool = False) -> str:
-    """Warnings first, then watches, advisories, statements. Unknown alert state is never shown as clear."""
+    """Warnings first, then watches, advisories, statements. Unknown alert state is never shown as clear.
+    Ed t790u: on freshwater pages the answer carries its read time and end times so an already-open page re-reads it
+    before the 300 s limit, drops ended products, and turns Unavailable (coverage unverified) rather than stale."""
+    h = _hazards_core(a, raw, fresh)
+    if not fresh:
+        return h
+    c = a.get("client")
+    if c and c.get("checkedAt"):
+        h = h.replace(' id="hazards"', ' id="hazards" data-alert-checked="%s" data-alert-fresh-s="%d" data-alert-items="%s"' % (
+            _a(c["checkedAt"]), ALERT_FRESH_S, _a(json.dumps(c.get("items") or [], separators=(",", ":")))), 1)
+    return h + HAZ_JS
+
+
+def _hazards_core(a: dict, raw: dict | None, fresh: bool = False) -> str:
     st = a.get("state")
     if st == "clear":
         # Names exactly what was checked: a Clear never speaks for river or inland county products.
@@ -599,6 +612,15 @@ def hazards_html(a: dict, raw: dict | None, fresh: bool = False) -> str:
         return ('<div class="haz unknown" id="hazards" role="status"><div class="haz-rows"><p><b>Checking NWS alerts…</b></p>'
                 '<p>Not yet confirmed. Do not assume there are none.</p></div>'
                 '<a class="haz-link" href="%s" rel="noopener">NWS details</a></div>') % _a(homepage_boot.NWS_DETAILS)
+    if st != "active" and a.get("lastKnown"):
+        # Ed t790u P2: coverage unverified, then each last-known product with its ET read time (never active styling)
+        its = a.get("items") or []
+        rows = "".join('<p class="haz-lk"%s><b>%s</b> %s</p>' % (
+            (' data-ends="%s"' % _a(it["ends"])) if it.get("ends") else "", _e(it.get("event")), _e(it.get("meta") or ""))
+            for it in its[1:])
+        return ('<div class="haz unknown" id="hazards" role="alert" data-coverage="unverified"><div class="haz-rows"><p><b>%s</b></p><p>%s</p>%s</div>'
+                '<a class="haz-link" href="%s" rel="noopener">NWS details</a></div>') % (
+            _e(its[0].get("event")), _e(its[0].get("meta")), rows, _a(homepage_boot.NWS_DETAILS))
     if st != "active":
         it = (a.get("items") or [{}])[0]
         return ('<div class="haz unknown" id="hazards" role="alert"><div class="haz-rows"><p><b>%s</b></p><p>%s</p></div>'
@@ -1344,6 +1366,30 @@ def build(rid: str | None, *, now: datetime | None = None, salt_payload=None, fr
 # On timeout: "Readings unavailable" with a Retry button (retry=1 reuses the single-flight refresh)
 # only when nothing is in flight. While the server still reports a fetch in flight (d.pending), the
 # wording is "Still waiting on official readings" and polling slows for a bounded extra window (Ed t750u).
+# Ed t790u: already-open freshwater homepage. Every 30 s: a listed product that has ended, or an answer older than
+# (limit - 60 s), re-reads this page's server-rendered #hazards (served from the in-memory cache; no NWS request).
+# If the answer is still older than the 300 s limit after that, the box turns Unavailable / coverage unverified and
+# lists unended products as LAST KNOWN with their read time. It never turns into a Clear.
+ALERT_FRESH_S = 300
+HAZ_JS = r"""<script>(function(){if(window.__cbHaz)return;window.__cbHaz=1;var G=60000;
+function E(){return document.getElementById("hazards")}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function et(t){try{return new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit"}).format(new Date(t))+" ET"}catch(e){return ""}}
+function st(h){var c=Date.parse(h.getAttribute("data-alert-checked")||""),f=1000*(+h.getAttribute("data-alert-fresh-s")||300),it=[];try{it=JSON.parse(h.getAttribute("data-alert-items")||"[]")}catch(e){}return{c:c,f:f,it:it}}
+function ended(x,now){var t=Date.parse(x.ends||"");return !!t&&t<=now}
+function unverified(h,s,now){var lk=s.it.filter(function(x){return x.event&&!ended(x,now)}),w=et(s.c),r='<p><b>Alerts unavailable</b></p>';
+r+=lk.length?'<p>Current NWS coverage unverified. Last known as of '+esc(w)+'; these may have changed or ended. Check weather.gov before heading out.</p>'+lk.map(function(x){return'<p class="haz-lk"><b>LAST KNOWN · '+esc(x.event)+'</b> retrieved '+esc(w)+(x.ends?'; listed until '+esc(et(x.ends)):'')+'</p>'}).join(""):'<p>Current NWS coverage unverified. See weather.gov before heading out.</p>';
+var n=document.createElement("div");n.className="haz unknown";n.id="hazards";n.setAttribute("role","alert");n.setAttribute("data-coverage","unverified");
+n.innerHTML='<div class="haz-rows">'+r+'</div><a class="haz-link" href="https://www.weather.gov/alerts" rel="noopener">NWS details</a>';h.replaceWith(n)}
+function check(){var h=E();if(!h)return;var now=Date.now();
+var lk=h.querySelectorAll(".haz-lk[data-ends]");for(var i=0;i<lk.length;i++){var t=Date.parse(lk[i].getAttribute("data-ends"));if(t&&t<=now)lk[i].remove()}
+if(!h.hasAttribute("data-alert-checked"))return;var s=st(h),gone=s.it.some(function(x){return ended(x,now)});
+if(!gone&&now-s.c<=s.f-G)return;
+fetch(location.pathname+location.search,{credentials:"same-origin"}).then(function(r){return r.text()}).then(function(t){var n=new DOMParser().parseFromString(t,"text/html").getElementById("hazards"),o=E();if(n&&o)o.replaceWith(document.importNode(n,true))}).catch(function(){}).then(function(){
+var o=E();if(!o||!o.hasAttribute("data-alert-checked"))return;var s2=st(o),n2=Date.now();if(n2-s2.c>s2.f||s2.it.some(function(x){return ended(x,n2)}))unverified(o,s2,n2)})}
+window.__cbHazCheck=check;setInterval(check,30000)})();</script>"""
+
+
 FRESH_JS = r"""<script>(function(){var P=2000,M=60000,X=150000,Q=5000,W="Still waiting on official readings…",D="Still waiting on official readings. Try again in a moment.",busy=0;function H(){return document.getElementById("helm")}
 function R(e){return e?e.getAttribute("data-fresh-region")||"":""}
 function S(e,t){var s=e&&e.querySelector(".cg-load");if(s)s.textContent=t}

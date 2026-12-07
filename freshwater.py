@@ -38,6 +38,13 @@ ASSEMBLED_TTL = 300
 # refresh runs, so a visitor never waits on slow USGS calls. Every reading keeps its own observation time.
 ASSEMBLED_SERVE_MAX = 1200
 WARM_EVERY = 240
+# Ed t790u: NWS alerts are refreshed on their own, ahead of the 300 s presentation limit (ASSEMBLED_TTL), so the
+# slower USGS cycle above never leaves a public page Unavailable under normal conditions. An answer this old is
+# re-read (worst case ALERT_REFRESH_AT + ALERT_WARM_EVERY + one bounded fetch, well under 300 s). After a failed
+# re-read the next attempt waits ALERT_RETRY_S; the 300 s limit itself is unchanged, so real failures still show.
+ALERT_REFRESH_AT = 150
+ALERT_WARM_EVERY = 30
+ALERT_RETRY_S = 60
 # Public regions warm together (bounded); the private region follows. Ed t750u item 3.
 WARM_PARALLEL = 3
 # Freshwater-only fetch bound (installed from server.py). Saltwater fetch_url stays 45s / 4 tries.
@@ -278,7 +285,7 @@ def _get_body(url, ttl, accept="application/json"):
 
     def _do():
         cg = hooks.get("cache_get")
-        if cg:
+        if cg and ttl > 0:   # Ed t790u: ttl <= 0 (NWS alerts) always reads upstream, never a cached copy
             raw = _cached_body(cg(url))
             if raw is not None:
                 return raw
@@ -335,7 +342,7 @@ def _get_body(url, ttl, accept="application/json"):
                 break
         if status == 200 and raw:
             put = hooks.get("cache_put_ttl")
-            if put:
+            if put and ttl > 0:
                 put(url, ttl, raw)
             return raw
         anyg = hooks.get("cache_get_any")
@@ -595,7 +602,10 @@ def qpf_block(fcfg, now):
 
 
 def alerts_point(lat, lon):
-    d = _get_json("https://api.weather.gov/alerts/active?status=actual&point=%.4f,%.4f" % (lat, lon), 300)
+    # Ed t790u: read upstream every time (ttl 0: no cached copy can renew checkedAt). checkedAt is the request start,
+    # so an answer is never presented as newer than it is. Concurrent callers still share one request.
+    started = datetime.now(timezone.utc)
+    d = _get_json("https://api.weather.gov/alerts/active?status=actual&point=%.4f,%.4f" % (lat, lon), 0)
     if d is None:
         return {"status": "unavailable", "items": []}
     items, seen = [], {}
@@ -616,7 +626,7 @@ def alerts_point(lat, lon):
         items.append(it)
     # Ed t782u Q1: checkedAt is when this answer was read; _view never presents it as current after ASSEMBLED_TTL.
     return {"status": "ok", "items": items, "sourceUrl": "https://www.weather.gov/alerts",
-            "checkedAt": datetime.now(timezone.utc).isoformat()}
+            "checkedAt": started.isoformat()}
 
 
 # ---------- USACE guide curve check ----------
@@ -1094,6 +1104,8 @@ def reset_caches():
         _REFRESHING.clear()
         _KEY_FLIGHT.clear()
         _FETCH_COUNTS.clear()
+        _AL_FLIGHT.clear()
+        _AL_TRIED.clear()
         _USGS_INFLIGHT = 0
         _USGS_INFLIGHT_PEAK = 0
     for ev in evs:
@@ -1307,8 +1319,9 @@ def _assemble_build(rid):
                    for gs, gp, gper in _iv_flow_groups(flow_sites, iv_params, "P1D")]
     f_fc = _pool().submit(conditions.forecast_block, r["forecast"]) if r.get("forecast") else None
     f_qpf = _pool().submit(qpf_block, r["forecast"], now) if lake and r.get("forecast") else None
-    alert_pt = r.get("alertPoint") or [r["anchor"]["lat"], r["anchor"]["lon"]]
-    f_al = _pool().submit(alerts_point, *alert_pt)
+    alert_pt = _alert_point(r)
+    al_reuse = _recent_alerts(rid)   # Ed t790u: a just-read answer is reused as is (its own checkedAt), not re-fetched
+    f_al = None if al_reuse else _pool().submit(alerts_point, *alert_pt)
     f_guide = _pool().submit(usace_guide_check, lake["guideCurveFt"]) if lake and lake.get("guideCurveFt") is not None else None
     lids = [s["nwps"] for s in river + ([rel] if rel else []) if s.get("nwps")]
     if lake and lake.get("nwps"):
@@ -1427,7 +1440,7 @@ def _assemble_build(rid):
                "lake": lake_out, "waterTemp": water, "rain": rain, "release": release,
                "inflows": inflow_out, "river": river_out,
                "forecast": _wait_from(f_fc, {"status": "unavailable"}, wave0) if f_fc is not None else {"status": "unavailable"},
-               "alerts": _wait_from(f_al, {"status": "unavailable", "items": []}, wave0),
+               "alerts": al_reuse or _wait_from(f_al, {"status": "unavailable", "items": []}, wave0),
                "guideCheck": _wait_from(f_guide, {"status": "unavailable"}, wave0) if f_guide is not None else None,
                "links": r.get("links") or [], "staleRuleH": STALE_H}
     old, old_age = peek_age(rid)
@@ -1437,6 +1450,9 @@ def _assemble_build(rid):
     with _LOCK:
         if epoch != _EPOCH:
             return 200, payload
+        cur = _ASSEMBLED.get(rid)
+        if cur:   # Ed t790u: an alert answer read by the alert refresher meanwhile is newer; never replace it with older
+            payload["alerts"] = _newer_alerts(payload.get("alerts"), (cur[1] or {}).get("alerts"))
         if usgs_ok:
             # A complete official USGS refresh earns the 5-minute success TTL.
             _ASSEMBLED[rid] = (time.time(), payload)
@@ -1543,3 +1559,106 @@ def start_warmer():
             _warm_pass()
             time.sleep(WARM_EVERY)
     threading.Thread(target=loop, name="freshwater-warmer", daemon=True).start()
+
+    def alert_loop():   # Ed t790u: alerts on their own cadence, independent of USGS
+        while True:
+            time.sleep(ALERT_WARM_EVERY)
+            try:
+                _alert_pass()
+            except Exception as e:  # never let the alert loop die
+                import sys
+                sys.stderr.write("freshwater alert pass failed: %s\n" % type(e).__name__)
+    threading.Thread(target=alert_loop, name="freshwater-alerts", daemon=True).start()
+
+
+# ---------- Ed t790u: NWS alert refresh, decoupled from USGS ----------
+
+_AL_FLIGHT = set()     # regions with an alert re-read in flight (single-flight per region)
+_AL_TRIED = {}         # rid -> time of the last alert re-read attempt that failed
+
+
+def _alert_point(r):
+    return r.get("alertPoint") or [r["anchor"]["lat"], r["anchor"]["lon"]]
+
+
+def _alert_age(al, now=None):
+    """Seconds since an ok alert answer was read (its own checkedAt), else None."""
+    if not isinstance(al, dict) or al.get("status") != "ok":
+        return None
+    t = _parse_iso(al.get("checkedAt"))
+    if t is None:
+        return None
+    return ((now or datetime.now(timezone.utc)) - t).total_seconds()
+
+
+def _recent_alerts(rid):
+    """The cached ok alert answer when it was read less than ALERT_REFRESH_AT ago (unchanged), else None."""
+    with _LOCK:
+        hit = _ASSEMBLED.get(rid)
+    al = (hit[1] or {}).get("alerts") if hit else None
+    age = _alert_age(al)
+    return al if age is not None and 0 <= age < ALERT_REFRESH_AT else None
+
+
+def _newer_alerts(a, b):
+    """Of two alert blocks, the ok answer with the later checkedAt; an ok answer always beats a non-ok one."""
+    ta, tb = _alert_age(a), _alert_age(b)
+    if tb is None:
+        return a
+    if ta is None or tb < ta:
+        return b
+    return a
+
+
+def refresh_alerts(rid):
+    """Re-read one region's NWS point alerts and store the answer in its cached payload (instrument stamps and
+    readings unchanged). Single-flight per region. A failed read changes nothing, so the 300 s limit applies."""
+    regs = regions()
+    if rid not in regs:
+        return None
+    with _LOCK:
+        if rid in _AL_FLIGHT:
+            return None
+        _AL_FLIGHT.add(rid)
+        epoch = _EPOCH
+    try:
+        res = alerts_point(*_alert_point(regs[rid]))
+        with _LOCK:
+            if epoch != _EPOCH:
+                return res
+            if res.get("status") != "ok":
+                _AL_TRIED[rid] = time.time()
+                return res
+            _AL_TRIED.pop(rid, None)
+            hit = _ASSEMBLED.get(rid)
+            if hit:
+                body = hit[1] or {}
+                best = _newer_alerts(body.get("alerts"), res)
+                if best is res:
+                    _ASSEMBLED[rid] = (hit[0], dict(body, alerts=res))
+        return res
+    finally:
+        with _LOCK:
+            _AL_FLIGHT.discard(rid)
+
+
+def _alert_pass(now=None):
+    """Re-read alerts for public regions whose answer is ALERT_REFRESH_AT old, missing or not ok. Skips a region
+    with a full refresh in flight (that refresh reads alerts itself) or a failed re-read under ALERT_RETRY_S ago."""
+    public, _private = warm_groups()
+    t = time.time()
+    done = []
+    for rid in public:
+        with _LOCK:
+            hit = _ASSEMBLED.get(rid)
+            tried = _AL_TRIED.get(rid)
+        if not hit or _in_flight(rid):
+            continue
+        if tried is not None and t - tried < ALERT_RETRY_S:
+            continue
+        age = _alert_age((hit[1] or {}).get("alerts"), now)
+        if age is not None and age < ALERT_REFRESH_AT:
+            continue
+        refresh_alerts(rid)
+        done.append(rid)
+    return done

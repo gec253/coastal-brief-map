@@ -366,12 +366,47 @@ def _alerts(a, fresh: bool = False) -> dict:
         for it in items:
             meta = ("until " + et_time(it["ends"])) if it.get("ends") else ""
             out.append({"event": it.get("event") or "", "meta": meta})
-        return {"state": "active", "items": out}
+        m = {"state": "active", "items": out}
+        if fresh:
+            m["client"] = _client_alerts(a)
+        return m
     if a.get("status") == "ok":
         ev, scope = ((homepage_boot.ALLCLEAR_POINT_EV, homepage_boot.ALLCLEAR_POINT_SCOPE) if fresh
                      else (homepage_boot.ALLCLEAR_COASTAL_EV, homepage_boot.ALLCLEAR_COASTAL_SCOPE))
-        return {"state": "clear", "items": [{"event": ev, "meta": scope}]}
+        m = {"state": "clear", "items": [{"event": ev, "meta": scope}]}
+        if fresh:
+            m["client"] = _client_alerts(a)
+        return m
+    if fresh and a.get("coverage") == "unverified":
+        return _last_known_alerts(a)
     return {"state": "unknown", "items": [{"event": ALERTS_OFF[0], "meta": ALERTS_OFF[1]}]}
+
+
+# Ed t790u P2: freshwater homepage, same model as the dashboard. Coverage unverified; last-known products (read in
+# the last 12 h, unended) listed with their ET read time, labelled LAST KNOWN, never as active or Clear.
+UNVERIFIED_META = "Current NWS coverage unverified. See weather.gov before heading out."
+
+
+def _last_known_alerts(a: dict) -> dict:
+    lk = a.get("lastKnown") or {}
+    lki = [it for it in (lk.get("items") or []) if it.get("event")]
+    if not lki:
+        return {"state": "unknown", "coverage": "unverified",
+                "items": [{"event": ALERTS_OFF[0], "meta": UNVERIFIED_META}]}
+    when = lk.get("retrievedAtET") or "an earlier check"
+    rows = [{"event": ALERTS_OFF[0],
+             "meta": "Current NWS coverage unverified. Last known as of %s; these may have changed or ended. "
+                     "Check weather.gov before heading out." % when}]
+    for it in lki:
+        meta = "retrieved " + when + (("; listed until " + et_time(it["ends"])) if it.get("ends") else "")
+        rows.append({"event": "LAST KNOWN · " + it["event"], "meta": meta, "ends": it.get("ends")})
+    return {"state": "unknown", "coverage": "unverified", "lastKnown": True, "items": rows}
+
+
+def _client_alerts(a: dict) -> dict:
+    """What an already-open page needs to age its alert answer on its own (read time, end times)."""
+    return {"checkedAt": a.get("checkedAt"),
+            "items": [{"event": it.get("event") or "", "ends": it.get("ends")} for it in (a.get("items") or [])]}
 
 
 def _raw_alert_records(a: dict) -> dict:

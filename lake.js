@@ -170,11 +170,35 @@
     box.innerHTML = f.periods.slice(0, 4).map((p) => "<div><b>" + esc(p.name) + '</b><span class="t">' + (isNum(p.tempF) ? p.tempF + "°" : "") + "</span><span>" + esc(p.short) + "</span><span>" + esc((p.windDir || "") + " " + (p.windMph || "")) + "</span></div>").join("");
     $("fw-fc-meta").innerHTML = "NWS Raleigh point forecast for " + esc(label || "this location") + (f.updated ? ", updated " + esc(when(f.updated)) : "") + '. <a href="' + esc(f.sourceUrl) + '" target="_blank" rel="noopener">Full forecast</a>';
   }
+  // Ed t790u: alerts on an open page age on their own. FRESH_MS is the server's 300 s limit (freshwater.ASSEMBLED_TTL).
+  const FRESH_MS = 300000, REREAD_MS = 60000;
+  let shownAlerts = null, shownWhere = "";
+  function ended(it, now) { const t = Date.parse((it && it.ends) || ""); return !!t && t <= now; }
+  function etTime(s) { try { return tfmt.format(new Date(s)).replace(/^\w+ \d+, /, "") + " ET"; } catch (e) { return ""; } }
+  // Ed t790u P2: same model as the dashboard. Coverage unverified; unended products from an answer read in the last
+  // 12 h listed as LAST KNOWN with the ET read time, never as active and never as Clear.
+  function lastKnownHtml(a, now) {
+    const lk = a && a.lastKnown;
+    const items = ((lk && lk.items) || []).filter((it) => it.event && !ended(it, now));
+    if (!items.length) return '<div class="al-item"><span class="al-dot"></span><span class="al-ev">Alerts unavailable</span><span class="al-meta">' + (a && a.coverage === "unverified" ? "Current NWS coverage unverified. See weather.gov before heading out." : "Could not check NWS alerts. See weather.gov.") + "</span></div>";
+    const w = lk.retrievedAtET || etTime(lk.retrievedAt);
+    return '<div class="al-item"><span class="al-dot"></span><span class="al-ev">Alerts unavailable</span><span class="al-meta">Current NWS coverage unverified. Last known as of ' + esc(w) + "; these may have changed or ended. Check weather.gov before heading out.</span></div>" +
+      items.map((it) => '<div class="al-item al-lk"><span class="al-dot"></span><span class="al-ev">LAST KNOWN · ' + esc(it.event) + '</span><span class="al-meta">Retrieved ' + esc(w) + (it.ends ? "; listed until " + esc(when(it.ends)) : "") + "</span></div>").join("");
+  }
+  function aged(a, now) {
+    // An ok answer past the limit (or with ended products) becomes Unavailable with its unended items as last known.
+    if (!a || a.status !== "ok") return a;
+    const t = Date.parse(a.checkedAt || "");
+    if (t && now - t <= FRESH_MS) return Object.assign({}, a, { items: (a.items || []).filter((it) => !ended(it, now)) });
+    return { status: "unavailable", items: [], coverage: "unverified", lastKnown: t && now - t <= 12 * 3600000 ? { items: a.items || [], retrievedAt: a.checkedAt } : null };
+  }
   function renderAlerts(a, where) {
     const box = $("fw-alert");
     const link = '<a class="al-link" href="https://www.weather.gov/alerts" target="_blank" rel="noopener">NWS alerts</a>';
     const loc = where || "this location";
-    if (!a || a.status !== "ok") { box.className = "dash-alert is-unknown"; box.innerHTML = '<div class="al-item"><span class="al-dot"></span><span class="al-ev">Alerts unavailable</span><span class="al-meta">Could not check NWS alerts. See weather.gov.</span></div>' + link; return; }
+    shownAlerts = a; shownWhere = where || "";
+    a = aged(a, Date.now());
+    if (!a || a.status !== "ok") { box.className = "dash-alert is-unknown"; box.innerHTML = lastKnownHtml(a, Date.now()) + link; return; }
     if (!a.items.length) { box.className = "dash-alert is-clear"; box.innerHTML = '<div class="al-item"><span class="al-dot"></span><span class="al-ev">No NWS alerts at this point</span><span class="al-meta">None right now at ' + esc(loc) + ". River gauges and counties elsewhere, including upstream, are not checked here.</span></div>" + link; return; }
     box.className = "dash-alert is-active";
     box.innerHTML = a.items.map((it) => '<div class="al-item"><span class="al-dot"></span><span class="al-ev">' + esc(it.event) + '</span><span class="al-meta">' + (it.ends ? "until " + esc(when(it.ends)) : "") + "</span></div>").join("") + link;
@@ -219,6 +243,20 @@
       else a.removeAttribute("aria-current");
     } catch (e) {}
   });
+  // Ed t790u: re-read the alert answer (from the server's cache; no NWS request) before it reaches the limit, or when a
+  // listed product ends. If the re-read fails, the answer ages into Unavailable / coverage unverified on its own.
+  function alertCheck() {
+    const a = shownAlerts, now = Date.now();
+    if (!a || a.status !== "ok") { if (a) renderAlerts(a, shownWhere); return; }
+    const t = Date.parse(a.checkedAt || "");
+    const gone = (a.items || []).some((it) => ended(it, now));
+    if (!gone && t && now - t <= FRESH_MS - REREAD_MS) return;
+    fetch("/api/freshwater?region=" + encodeURIComponent(rid)).then((r) => r.json()).then(function (d) {
+      if (d && d.ok && d.alerts) renderAlerts(d.alerts, shownWhere); else renderAlerts(shownAlerts, shownWhere);
+    }).catch(function () { renderAlerts(shownAlerts, shownWhere); });
+  }
+  if (typeof window !== "undefined") window.__cbLakeAlertCheck = alertCheck;
+  if (typeof setInterval === "function") setInterval(alertCheck, 30000);
   fetch("/api/freshwater?region=" + encodeURIComponent(rid)).then((r) => r.json()).then(function (d) {
     if (!d.ok) throw new Error(d.error || "unavailable");
     const isRiver = (d.region && d.region.instrumentSet) === "freshwater-river";
