@@ -70,8 +70,9 @@ class ClearClampCss(unittest.TestCase):
 class UnchangedSources(unittest.TestCase):
     def test_dashboard_and_lake_js_match_322e5b6(self):
         for rel in ("dashboard.js", "lake.js"):
+            # Ed t776u P1 / t782u: both files are re-pinned to the reviewed stale-alert correction commit e0fe48e.
             pinned = subprocess.run(
-                ["git", "show", "%s:%s" % (BASE, rel)], cwd=ROOT, capture_output=True, text=True, check=True
+                ["git", "show", "%s:%s" % ("e0fe48e", rel)], cwd=ROOT, capture_output=True, text=True, check=True
             ).stdout
             self.assertEqual((ROOT / rel).read_text(), pinned, rel)
 

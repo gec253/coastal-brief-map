@@ -221,7 +221,7 @@ class IdentityPreview(unittest.TestCase):
     def test_folded_alert_zones_are_in_the_dom(self):
         status, body, _ = self._req("/")
         self.assertEqual(status, 200)
-        self.assertIn(b'href="https://www.weather.gov/mhx/"', body)
+        self.assertIn(b'href="https://www.weather.gov/alerts"', body)   # Ed t782u/t786u: NWS Active Alerts page for every region
         self.assertIn(b"NWS details", body)
         zones = __import__("re").findall(br'<details class="al-zones"><summary>([^<]+)</summary><p>([^<]+)</p></details>', body)
         # When alerts have a long zone list, the names are one tap away in <details>.

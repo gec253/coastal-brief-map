@@ -538,6 +538,10 @@ class HttpGate(unittest.TestCase):
                      'River gauges and counties elsewhere, including upstream, are not checked here.</span></div>"')
         self.assertEqual(prod.count(old_clear), 1)
         prod = prod.replace(old_clear, new_clear)
+        # Ed t776u P1 / t782u: plus exactly the official-link change (alerts.weather.gov was decommissioned Dec 2, 2025).
+        old_link = 'href="https://alerts.weather.gov/" target="_blank" rel="noopener">NWS alerts</a>'
+        self.assertEqual(prod.count(old_link), 1)
+        prod = prod.replace(old_link, 'href="https://www.weather.gov/alerts" target="_blank" rel="noopener">NWS alerts</a>')
         st, pub, _ = self._get("/lake.js")
         self.assertEqual((st, pub), (200, prod))
         self.assertEqual((ROOT / "lake.js").read_text(), prod)

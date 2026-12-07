@@ -393,6 +393,11 @@ class Budget(unittest.TestCase):
             "docs/ADVISORY_OVERFLOW_1205.md",
             # Ed t762u (Dec 5, 2026): Release 2 public integration, exactly this one new test file.
             "tests/test_release2_public_1205.py",
+            # Ed t776u P1 / t782u (Dec 6, 2026): stale NWS alert correction, exactly these named files
+            # (server.py, dashboard.js, freshwater.py, homepage_boot.py, lake.js and the amended tests are already listed above).
+            "conditions.py",
+            "tests/test_alert_safety_1206.py",
+            "tests/test_identity_preview.py",
         }
         self.assertLessEqual(changed, authorized, changed - authorized)
 

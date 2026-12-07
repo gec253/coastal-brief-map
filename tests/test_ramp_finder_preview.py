@@ -274,7 +274,8 @@ class Gating(unittest.TestCase):
         # Every other public page stays on PROD.
         # t489u: conditions.py is pinned to the approved Full Dashboard alert-display repair (d5ea520,
         # SHA-256 c7378650749acacc7948b53976b4fbad25d7fc5cd320e9487ec8f0bd5b618017).
-        t449u = {"conditions.py": "d5ea520", "freshwater.py": "HEAD",
+        # Ed t776u P1 / t782u: conditions.py re-pinned to the reviewed stale-alert correction commit e0fe48e.
+        t449u = {"conditions.py": "e0fe48e", "freshwater.py": "HEAD",
                  "wind.html": "f05fb4539b2354132bf0d0c2b7828896d03c931a"}
         for rel in PROTECTED_PUBLIC_PATHS:
             if rel in ("brief.py", "brief.css"):

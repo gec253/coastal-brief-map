@@ -646,6 +646,9 @@ class ServerFetchAndGuards(unittest.TestCase):
         pins.update({"dashboard.js": "960ebe1", "wind-viewer.js": "960ebe1"})
         # Ed t753u (Dec 5, 2026): pin only these two public files to the reviewed reliability commits.
         pins.update({"freshwater.py": "254f6c3", "fresh-home.js": "08cfa0f"})
+        # Ed t776u P1 / t782u (Dec 6, 2026): conditions.py, freshwater.py and lake.js only are re-pinned to the reviewed
+        # stale-alert correction commit e0fe48e (dashboard.js / homepage_boot.py: approved hunks in tests/_t633u_pins.py).
+        pins.update({"conditions.py": "e0fe48e", "freshwater.py": "e0fe48e", "lake.js": "e0fe48e"})
         for rel in ("conditions.py", "homepage_boot.py", "dashboard.js", "app.js", "styles.css", "index.html",
                     "freshwater.py", "radar.html", "radar-viewer.js", "wind-lab.js", "wind.html", "wind-viewer.js",
                     "brief_preview.py", "brief_strings.py", "lake.js", "fresh-home.js"):

@@ -284,6 +284,9 @@ class ProtectedSources(unittest.TestCase):
                 for before, after in T674U_BRIEF_HUNKS:
                     self.assertEqual(expect.count(before), 1, before[:60])
                     expect = expect.replace(before, after, 1)
+                # Ed t786u: plus exactly the two retired-host links (alerts.weather.gov, decommissioned Dec 2, 2025) -> NWS Active Alerts.
+                self.assertEqual(expect.count("https://alerts.weather.gov/"), 2)
+                expect = expect.replace("https://alerts.weather.gov/", "https://www.weather.gov/alerts")
                 self.assertEqual((ROOT / rel).read_text(), expect, rel)
                 continue
             # Ed t678u (clear-state clamp): production styles.css plus exactly one added rule.
@@ -298,8 +301,9 @@ class ProtectedSources(unittest.TestCase):
                 expect = expect.replace(old_clamp, new_clamp, 1)
                 self.assertEqual((ROOT / rel).read_text(), expect, rel)
                 continue
+            # Ed t776u P1 / t782u: conditions.py only is re-pinned to the reviewed stale-alert correction commit e0fe48e.
             out = subprocess.run(
-                ["git", "diff", "--name-only", BASE, "--", rel],
+                ["git", "diff", "--name-only", "e0fe48e" if rel == "conditions.py" else BASE, "--", rel],
                 cwd=ROOT, capture_output=True, text=True, check=True,
             )
             self.assertEqual(out.stdout.strip(), "", rel)

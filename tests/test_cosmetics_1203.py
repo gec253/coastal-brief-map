@@ -247,6 +247,23 @@ class Isolation(unittest.TestCase):
             "docs/ADVISORY_OVERFLOW_1205.md",
             # Ed t762u (Dec 5, 2026): Release 2 public integration, exactly this one new test file.
             "tests/test_release2_public_1205.py",
+            # Ed t776u P1 / t782u (Dec 6, 2026): stale NWS alert correction, exactly these 16 files (brief.py: Ed t786u), named one by one.
+            "dashboard.js",
+            "conditions.py",
+            "homepage_boot.py",
+            "lake.js",
+            "brief.py",   # Ed t786u: retired-host NWS links only
+            "tests/test_alert_safety_1206.py",
+            "tests/_t633u_pins.py",
+            "tests/test_public_allclear_wording.py",
+            "tests/test_clear_clamp_1202.py",
+            "tests/test_alert_display_1126.py",
+            "tests/test_ramp_finder_preview.py",
+            "tests/test_signature_helm_preview.py",
+            "tests/test_brief_consistency_preview.py",
+            "tests/test_cape_fear.py",
+            "tests/test_identity_preview.py",
+            "tests/test_freshwater_first_paint.py",
         }
         self.assertTrue(changed <= allowed, changed - allowed)
         self.assertIn("byl_data.py", changed)

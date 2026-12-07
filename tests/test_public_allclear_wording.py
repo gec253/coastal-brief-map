@@ -96,7 +96,8 @@ class Scripts(unittest.TestCase):
         self.assertIn("River and inland county products are not checked here.", s)
         self.assertNotIn("No NWS alerts right now", s)
         self.assertNotIn("No watches, warnings, or advisories", s)
-        self.assertEqual(s.count("Alerts unavailable"), 2)   # could-not-check states untouched
+        # Ed t776u P1: a third could-not-check state (Unavailable with last-known history); the two existing ones are untouched.
+        self.assertEqual(s.count("Alerts unavailable"), 3)
 
     def test_lake_js(self):
         s = _src("lake.js")

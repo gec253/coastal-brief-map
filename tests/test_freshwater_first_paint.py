@@ -605,7 +605,8 @@ class NegativeCache(unittest.TestCase):
             status, body = freshwater.assemble("falls-lake", force=True, wait=5)
         self.assertEqual(status, 200)
         self.assertEqual(body["lake"]["elevation"]["value"], 250.12)
-        self.assertEqual(body["alerts"]["status"], "ok")
+        # Ed t782u Q1: the alert re-check failed, so the response is Unavailable, never the earlier "ok" (was: "ok").
+        self.assertEqual(body["alerts"]["status"], "unavailable")
         hit, age = freshwater.peek_age("falls-lake")
         self.assertEqual(hit["lake"]["elevation"]["value"], 250.12)
         # Original success timestamp is preserved (not rewritten as a new 5-min TTL).
@@ -644,8 +645,8 @@ class MergeAndRetry(unittest.TestCase):
         self.assertEqual(merged["lake"]["elevation"]["value"], 250.12)
         self.assertEqual(merged["lake"]["elevation"]["time"], old["lake"]["elevation"]["time"])
         self.assertEqual(merged["release"]["flowCfs"]["value"], 80.0)
-        # Failed alerts re-check must not drop a prior official "no alerts" result.
-        self.assertEqual(merged["alerts"]["status"], "ok")
+        # Ed t782u Q1: a failed alerts re-check never keeps a prior "no alerts" answer as verified (was: status "ok").
+        self.assertEqual(merged["alerts"]["status"], "unavailable")
 
     def test_successful_alerts_recheck_replaces_previous_set(self):
         old = _payload_falls()

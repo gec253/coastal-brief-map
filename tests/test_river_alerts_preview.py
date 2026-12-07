@@ -498,8 +498,8 @@ class IncompleteCoverageAndLinks(unittest.TestCase):
 
     def test_link_is_only_an_nws_alert_url(self):
         self.assertEqual(ra.item_link("https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.x"), "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.x")
-        self.assertEqual(ra.item_link("javascript:alert(1)"), "https://alerts.weather.gov/")
-        self.assertEqual(ra.item_link("https://evil.example/alerts/x"), "https://alerts.weather.gov/")
+        self.assertEqual(ra.item_link("javascript:alert(1)"), "https://www.weather.gov/alerts")   # Ed t786u: retired host replaced
+        self.assertEqual(ra.item_link("https://evil.example/alerts/x"), "https://www.weather.gov/alerts")
 
     def test_byl_item_keeps_office_times_link(self):
         import byl_data
@@ -551,6 +551,9 @@ class IsolationAndAds(unittest.TestCase):
         # Re-based for the integration (Ed t680u): protected public files must equal the live production tip 49895b1 (wording + clamp releases), not the pre-release 7581971.
         # Ed t753u: signature_helm.py only is re-pinned to the reviewed reliability commit 08cfa0f.
         pins = {"signature_helm.py": "08cfa0f"}
+        # Ed t776u P1 / t782u: dashboard.js, homepage_boot.py and lake.js only are re-pinned to the reviewed stale-alert correction commit e0fe48e.
+        pins.update({"dashboard.js": "e0fe48e", "homepage_boot.py": "e0fe48e", "lake.js": "e0fe48e"})
+        pins["brief.py"] = "e0fe48e"   # Ed t786u: brief.py re-pinned for the two retired-host link replacements only
         for rel in ("brief_preview.py", "brief.py", "brief_format.py", "signature_helm.py", "sprint_home.py", "homepage_boot.py",
                     "dashboard.js", "lake.js"):
             out = subprocess.run(["git", "diff", "--name-only", pins.get(rel, "49895b1"), "--", rel], cwd=ROOT, capture_output=True, text=True)
