@@ -651,6 +651,8 @@ class ServerFetchAndGuards(unittest.TestCase):
         pins.update({"conditions.py": "e0fe48e", "freshwater.py": "e0fe48e", "lake.js": "e0fe48e"})
         # Ed t790u: freshwater.py and lake.js only are re-pinned to the reviewed freshwater alert refresh commit baa3b8c.
         pins.update({"freshwater.py": "baa3b8c", "lake.js": "baa3b8c"})
+        # Ed t791u: freshwater.py and lake.js only are re-pinned to the reviewed targeted-review commit 8b8a538.
+        pins.update({"freshwater.py": "8b8a538", "lake.js": "8b8a538"})
         for rel in ("conditions.py", "homepage_boot.py", "dashboard.js", "app.js", "styles.css", "index.html",
                     "freshwater.py", "radar.html", "radar-viewer.js", "wind-lab.js", "wind.html", "wind-viewer.js",
                     "brief_preview.py", "brief_strings.py", "lake.js", "fresh-home.js"):

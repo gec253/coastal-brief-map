@@ -545,7 +545,8 @@ class HttpGate(unittest.TestCase):
         # Ed t790u: the result is exactly the reviewed e0fe48e lake.js; public lake.js is now the reviewed freshwater
         # alert refresh commit baa3b8c (last-known rendering and open-page aging in renderAlerts only).
         self.assertEqual(prod, subprocess.run(["git", "show", "e0fe48e:lake.js"], cwd=ROOT, capture_output=True, text=True, check=True).stdout)
-        prod = subprocess.run(["git", "show", "baa3b8c:lake.js"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+        # Ed t791u: public lake.js is now the reviewed targeted-review commit 8b8a538 (open-page alert recovery only).
+        prod = subprocess.run(["git", "show", "8b8a538:lake.js"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
         st, pub, _ = self._get("/lake.js")
         self.assertEqual((st, pub), (200, prod))
         self.assertEqual((ROOT / "lake.js").read_text(), prod)

@@ -73,7 +73,8 @@ class UnchangedSources(unittest.TestCase):
             # Ed t776u P1 / t782u: both files are re-pinned to the reviewed stale-alert correction commit e0fe48e.
             # Ed t790u: lake.js only is re-pinned to the reviewed freshwater alert refresh commit baa3b8c.
             pinned = subprocess.run(
-                ["git", "show", "%s:%s" % ("baa3b8c" if rel == "lake.js" else "e0fe48e", rel)], cwd=ROOT, capture_output=True, text=True, check=True
+                # Ed t791u: lake.js only is re-pinned to the reviewed targeted-review commit 8b8a538.
+                ["git", "show", "%s:%s" % ("8b8a538" if rel == "lake.js" else "e0fe48e", rel)], cwd=ROOT, capture_output=True, text=True, check=True
             ).stdout
             self.assertEqual((ROOT / rel).read_text(), pinned, rel)
 
