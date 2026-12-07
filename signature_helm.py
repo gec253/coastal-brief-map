@@ -596,6 +596,12 @@ def hazards_html(a: dict, raw: dict | None, fresh: bool = False) -> str:
     if c and c.get("checkedAt"):
         h = h.replace(' id="hazards"', ' id="hazards" data-alert-checked="%s" data-alert-fresh-s="%d" data-alert-items="%s"' % (
             _a(c["checkedAt"]), ALERT_FRESH_S, _a(json.dumps(c.get("items") or [], separators=(",", ":")))), 1)
+    elif a.get("lastKnown") and ((raw or {}).get("lastKnown") or {}).get("retrievedAt"):
+        # Ed t791u: an open page re-applies the 12 h last-known limit and drops ended products on its own clock.
+        lk = raw["lastKnown"]
+        its = [{"event": it.get("event") or "", "ends": it.get("ends")} for it in (lk.get("items") or []) if it.get("event")]
+        h = h.replace(' data-coverage="unverified"', ' data-coverage="unverified" data-alert-lk-at="%s" data-alert-lk="%s"' % (
+            _a(lk["retrievedAt"]), _a(json.dumps(its, separators=(",", ":")))), 1)
     return h + HAZ_JS
 
 
@@ -1370,24 +1376,40 @@ def build(rid: str | None, *, now: datetime | None = None, salt_payload=None, fr
 # (limit - 60 s), re-reads this page's server-rendered #hazards (served from the in-memory cache; no NWS request).
 # If the answer is still older than the 300 s limit after that, the box turns Unavailable / coverage unverified and
 # lists unended products as LAST KNOWN with their read time. It never turns into a Clear.
+# Ed t791u: the box ages locally on every tick before any request (a hanging request never holds it), re-reads while it
+# is Unavailable or Checking (recovery with no reload), one request at a time (abandoned after 45 s), ignores answers
+# read before one already shown, re-applies the 12 h last-known limit and ended products, and checks at once when a
+# backgrounded tab becomes visible again.
 ALERT_FRESH_S = 300
-HAZ_JS = r"""<script>(function(){if(window.__cbHaz)return;window.__cbHaz=1;var G=60000;
+HAZ_JS = r"""<script>(function(){if(window.__cbHaz)return;window.__cbHaz=1;var G=60000,LK=43200000,HANG=45000,seq=0,busy=0,busyAt=0,best=0;
 function E(){return document.getElementById("hazards")}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function et(t){try{return new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit"}).format(new Date(t))+" ET"}catch(e){return ""}}
-function st(h){var c=Date.parse(h.getAttribute("data-alert-checked")||""),f=1000*(+h.getAttribute("data-alert-fresh-s")||300),it=[];try{it=JSON.parse(h.getAttribute("data-alert-items")||"[]")}catch(e){}return{c:c,f:f,it:it}}
+function js(v){try{return JSON.parse(v||"[]")}catch(e){return[]}}
+function st(h){var c=Date.parse(h.getAttribute("data-alert-checked")||""),f=1000*(+h.getAttribute("data-alert-fresh-s")||300);return{c:c,f:f,it:js(h.getAttribute("data-alert-items"))}}
 function ended(x,now){var t=Date.parse(x.ends||"");return !!t&&t<=now}
-function unverified(h,s,now){var lk=s.it.filter(function(x){return x.event&&!ended(x,now)}),w=et(s.c),r='<p><b>Alerts unavailable</b></p>';
+function unv(h,it,at,now){var ok=at&&now>=at&&now-at<=LK,lk=ok?it.filter(function(x){return x.event&&!ended(x,now)}):[],w=et(at),r='<p><b>Alerts unavailable</b></p>';
 r+=lk.length?'<p>Current NWS coverage unverified. Last known as of '+esc(w)+'; these may have changed or ended. Check weather.gov before heading out.</p>'+lk.map(function(x){return'<p class="haz-lk"><b>LAST KNOWN · '+esc(x.event)+'</b> retrieved '+esc(w)+(x.ends?'; listed until '+esc(et(x.ends)):'')+'</p>'}).join(""):'<p>Current NWS coverage unverified. See weather.gov before heading out.</p>';
 var n=document.createElement("div");n.className="haz unknown";n.id="hazards";n.setAttribute("role","alert");n.setAttribute("data-coverage","unverified");
-n.innerHTML='<div class="haz-rows">'+r+'</div><a class="haz-link" href="https://www.weather.gov/alerts" rel="noopener">NWS details</a>';h.replaceWith(n)}
-function check(){var h=E();if(!h)return;var now=Date.now();
-var lk=h.querySelectorAll(".haz-lk[data-ends]");for(var i=0;i<lk.length;i++){var t=Date.parse(lk[i].getAttribute("data-ends"));if(t&&t<=now)lk[i].remove()}
-if(!h.hasAttribute("data-alert-checked"))return;var s=st(h),gone=s.it.some(function(x){return ended(x,now)});
-if(!gone&&now-s.c<=s.f-G)return;
-fetch(location.pathname+location.search,{credentials:"same-origin"}).then(function(r){return r.text()}).then(function(t){var n=new DOMParser().parseFromString(t,"text/html").getElementById("hazards"),o=E();if(n&&o)o.replaceWith(document.importNode(n,true))}).catch(function(){}).then(function(){
-var o=E();if(!o||!o.hasAttribute("data-alert-checked"))return;var s2=st(o),n2=Date.now();if(n2-s2.c>s2.f||s2.it.some(function(x){return ended(x,n2)}))unverified(o,s2,n2)})}
-window.__cbHazCheck=check;setInterval(check,30000)})();</script>"""
+if(lk.length){n.setAttribute("data-alert-lk-at",new Date(at).toISOString());n.setAttribute("data-alert-lk",JSON.stringify(lk.map(function(x){return{event:x.event,ends:x.ends||null}})))}
+n.innerHTML='<div class="haz-rows">'+r+'</div><a class="haz-link" href="https://www.weather.gov/alerts" rel="noopener">NWS details</a>';h.replaceWith(n);return n}
+function age(h,now){if(h.hasAttribute("data-alert-checked")){var s=st(h);if(!s.c||now-s.c>s.f||s.it.some(function(x){return ended(x,now)}))return unv(h,s.it,s.c,now);return h}
+if(!h.hasAttribute("data-alert-lk"))return h;var at=Date.parse(h.getAttribute("data-alert-lk-at")||""),it=js(h.getAttribute("data-alert-lk"));
+if(!at||now-at>LK||it.some(function(x){return ended(x,now)}))return unv(h,it,at,now);return h}
+function take(t){var n=new DOMParser().parseFromString(t,"text/html").getElementById("hazards"),o=E();if(!n||!o)return;var now=Date.now(),c=Date.parse(n.getAttribute("data-alert-checked")||"");
+if(c){if(c<best)return;best=c;o.replaceWith(document.importNode(n,true));return}
+var so=o.hasAttribute("data-alert-checked")?st(o):null,la=Date.parse(n.getAttribute("data-alert-lk-at")||"")||0,oa=so?so.c:(Date.parse(o.getAttribute("data-alert-lk-at")||"")||0);
+if(oa&&oa>la){unv(o,so?so.it:js(o.getAttribute("data-alert-lk")),oa,now);return}
+o.replaceWith(document.importNode(n,true))}
+function check(){var h=E();if(!h)return;var now=Date.now();h=age(h,now);
+var need=!h.hasAttribute("data-alert-checked");if(!need){var s=st(h);need=now-s.c>s.f-G}
+if(!need||(busy&&now-busyAt<HANG))return;var my=++seq;busy=1;busyAt=now;
+fetch(location.pathname+location.search,{credentials:"same-origin"}).then(function(r){return r.text()}).then(function(t){if(my===seq)take(t)}).catch(function(){}).then(function(){
+if(my!==seq)return;busy=0;var o=E();if(o)age(o,Date.now())})}
+var h0=E();if(h0)best=Date.parse(h0.getAttribute("data-alert-checked")||"")||0;
+window.__cbHazCheck=check;setInterval(check,30000);
+if(document.addEventListener)document.addEventListener("visibilitychange",function(){if(document.visibilityState!=="hidden")check()});
+if(window.addEventListener)window.addEventListener("pageshow",check)})();</script>"""
 
 
 FRESH_JS = r"""<script>(function(){var P=2000,M=60000,X=150000,Q=5000,W="Still waiting on official readings…",D="Still waiting on official readings. Try again in a moment.",busy=0;function H(){return document.getElementById("helm")}

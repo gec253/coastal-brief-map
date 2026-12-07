@@ -171,16 +171,26 @@
     $("fw-fc-meta").innerHTML = "NWS Raleigh point forecast for " + esc(label || "this location") + (f.updated ? ", updated " + esc(when(f.updated)) : "") + '. <a href="' + esc(f.sourceUrl) + '" target="_blank" rel="noopener">Full forecast</a>';
   }
   // Ed t790u: alerts on an open page age on their own. FRESH_MS is the server's 300 s limit (freshwater.ASSEMBLED_TTL).
-  const FRESH_MS = 300000, REREAD_MS = 60000;
+  const FRESH_MS = 300000, REREAD_MS = 60000, LK_MS = 12 * 3600000, HANG_MS = 45000;
   let shownAlerts = null, shownWhere = "";
   function ended(it, now) { const t = Date.parse((it && it.ends) || ""); return !!t && t <= now; }
   function etTime(s) { try { return tfmt.format(new Date(s)).replace(/^\w+ \d+, /, "") + " ET"; } catch (e) { return ""; } }
+  // Ed t791u: last-known products still eligible on an open page: read in the last 12 h, not ended. Re-checked on every
+  // render, so an open page drops them on its own clock (no request needed).
+  function lkOf(a, now) {
+    const lk = a && a.lastKnown;
+    if (!lk) return null;
+    const t = Date.parse(lk.retrievedAt || "");
+    const items = (lk.items || []).filter((it) => it.event && !ended(it, now));
+    if (!t || now < t || now - t > LK_MS || !items.length) return null;
+    return Object.assign({}, lk, { items });
+  }
   // Ed t790u P2: same model as the dashboard. Coverage unverified; unended products from an answer read in the last
   // 12 h listed as LAST KNOWN with the ET read time, never as active and never as Clear.
   function lastKnownHtml(a, now) {
-    const lk = a && a.lastKnown;
-    const items = ((lk && lk.items) || []).filter((it) => it.event && !ended(it, now));
-    if (!items.length) return '<div class="al-item"><span class="al-dot"></span><span class="al-ev">Alerts unavailable</span><span class="al-meta">' + (a && a.coverage === "unverified" ? "Current NWS coverage unverified. See weather.gov before heading out." : "Could not check NWS alerts. See weather.gov.") + "</span></div>";
+    const lk = lkOf(a, now);
+    if (!lk) return '<div class="al-item"><span class="al-dot"></span><span class="al-ev">Alerts unavailable</span><span class="al-meta">' + (a && a.coverage === "unverified" ? "Current NWS coverage unverified. See weather.gov before heading out." : "Could not check NWS alerts. See weather.gov.") + "</span></div>";
+    const items = lk.items;
     const w = lk.retrievedAtET || etTime(lk.retrievedAt);
     return '<div class="al-item"><span class="al-dot"></span><span class="al-ev">Alerts unavailable</span><span class="al-meta">Current NWS coverage unverified. Last known as of ' + esc(w) + "; these may have changed or ended. Check weather.gov before heading out.</span></div>" +
       items.map((it) => '<div class="al-item al-lk"><span class="al-dot"></span><span class="al-ev">LAST KNOWN · ' + esc(it.event) + '</span><span class="al-meta">Retrieved ' + esc(w) + (it.ends ? "; listed until " + esc(when(it.ends)) : "") + "</span></div>").join("");
@@ -190,7 +200,7 @@
     if (!a || a.status !== "ok") return a;
     const t = Date.parse(a.checkedAt || "");
     if (t && now - t <= FRESH_MS) return Object.assign({}, a, { items: (a.items || []).filter((it) => !ended(it, now)) });
-    return { status: "unavailable", items: [], coverage: "unverified", lastKnown: t && now - t <= 12 * 3600000 ? { items: a.items || [], retrievedAt: a.checkedAt } : null };
+    return { status: "unavailable", items: [], coverage: "unverified", lastKnown: t ? { items: a.items || [], retrievedAt: a.checkedAt } : null };
   }
   function renderAlerts(a, where) {
     const box = $("fw-alert");
@@ -243,20 +253,54 @@
       else a.removeAttribute("aria-current");
     } catch (e) {}
   });
-  // Ed t790u: re-read the alert answer (from the server's cache; no NWS request) before it reaches the limit, or when a
-  // listed product ends. If the re-read fails, the answer ages into Unavailable / coverage unverified on its own.
+  // Ed t790u / t791u: an open page keeps its alert box honest on its own. Every tick (30 s, and at once when a hidden
+  // tab becomes visible again) it first ages the answer locally (300 s limit, ended products, 12 h last-known limit),
+  // whatever the network is doing; then it re-reads /api/freshwater (the server's cache; no NWS request) when the
+  // answer is near the limit, a listed product has ended, or the box is Unavailable (so it recovers with no reload).
+  // One request at a time; a request that hangs past HANG_MS is abandoned. A response from an abandoned request, or
+  // an ok answer read before one already accepted, is ignored: an older state is never restored.
+  let alSeq = 0, alBusy = false, alBusyAt = 0, alNewest = 0, alAbort = null;
+  function okAt(a) { return a && a.status === "ok" ? (Date.parse(a.checkedAt || "") || 0) : 0; }
+  function lkAt(a) { return (a && a.lastKnown && Date.parse(a.lastKnown.retrievedAt || "")) || 0; }
+  function acceptAlerts(n) {
+    const cur = shownAlerts;
+    if (n.status === "ok") {
+      const t = okAt(n);
+      if (!t || t < alNewest) return;
+      alNewest = t; renderAlerts(n, shownWhere); return;
+    }
+    // Unavailable: keep the newest last-known products this page has seen (still subject to the 12 h / ended rules).
+    const mine = okAt(cur) ? { items: cur.items || [], retrievedAt: cur.checkedAt } : (cur && cur.lastKnown);
+    const keep = mine && (Date.parse(mine.retrievedAt || "") || 0) > lkAt(n) ? mine : n.lastKnown;
+    renderAlerts(Object.assign({}, n, { lastKnown: keep || null }), shownWhere);
+  }
   function alertCheck() {
-    const a = shownAlerts, now = Date.now();
-    if (!a || a.status !== "ok") { if (a) renderAlerts(a, shownWhere); return; }
-    const t = Date.parse(a.checkedAt || "");
-    const gone = (a.items || []).some((it) => ended(it, now));
-    if (!gone && t && now - t <= FRESH_MS - REREAD_MS) return;
-    fetch("/api/freshwater?region=" + encodeURIComponent(rid)).then((r) => r.json()).then(function (d) {
-      if (d && d.ok && d.alerts) renderAlerts(d.alerts, shownWhere); else renderAlerts(shownAlerts, shownWhere);
-    }).catch(function () { renderAlerts(shownAlerts, shownWhere); });
+    if (!shownAlerts) return;
+    const now = Date.now();
+    renderAlerts(shownAlerts, shownWhere);
+    const a = shownAlerts;
+    if (a.status === "ok") {
+      const t = okAt(a);
+      const gone = (a.items || []).some((it) => ended(it, now));
+      if (!gone && t && now - t <= FRESH_MS - REREAD_MS) return;
+    }
+    if (alBusy && now - alBusyAt < HANG_MS) return;
+    if (alAbort) { try { alAbort.abort(); } catch (e) {} }
+    const my = ++alSeq;
+    alBusy = true; alBusyAt = now;
+    alAbort = typeof AbortController === "function" ? new AbortController() : null;
+    fetch("/api/freshwater?region=" + encodeURIComponent(rid), alAbort ? { signal: alAbort.signal } : undefined).then((r) => r.json()).then(function (d) {
+      if (my === alSeq && d && d.ok && d.alerts) acceptAlerts(d.alerts);
+    }).catch(function () {}).then(function () {
+      if (my !== alSeq) return;
+      alBusy = false; alAbort = null;
+      if (shownAlerts) renderAlerts(shownAlerts, shownWhere);
+    });
   }
   if (typeof window !== "undefined") window.__cbLakeAlertCheck = alertCheck;
   if (typeof setInterval === "function") setInterval(alertCheck, 30000);
+  if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("visibilitychange", function () { if (document.visibilityState !== "hidden") alertCheck(); });
+  if (typeof window !== "undefined" && window.addEventListener) window.addEventListener("pageshow", alertCheck);
   fetch("/api/freshwater?region=" + encodeURIComponent(rid)).then((r) => r.json()).then(function (d) {
     if (!d.ok) throw new Error(d.error || "unavailable");
     const isRiver = (d.region && d.region.instrumentSet) === "freshwater-river";
@@ -265,7 +309,7 @@
     if ($("fw-eyebrow")) $("fw-eyebrow").textContent = isRiver ? "Live river instruments" : "Live lake instruments";
     $("fw-badge").textContent = "Updated " + tfmt.format(new Date(d.generatedAt)).replace(/^\w+ \d+, /, "") + " ET";
     if (isRiver && $("fw-footer-note")) $("fw-footer-note").textContent = "Not boating or safety advice. Water levels change; always check official sources before going out.";
-    renderAlerts(d.alerts, where);
+    alNewest = okAt(d.alerts); renderAlerts(d.alerts, where);
     if (isRiver) {
       hide("fw-grid");
     } else {
