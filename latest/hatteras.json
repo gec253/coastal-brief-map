@@ -26,37 +26,37 @@
    "label": "Wind (coastal backup)",
    "stale": false,
    "station": "8654467",
-   "time": "5:06 AM ET"
+   "time": "5:18 AM ET"
   },
   {
    "label": "Seas",
    "stale": false,
    "station": "41120",
-   "time": "4:26 AM ET"
+   "time": "4:56 AM ET"
   },
   {
    "label": "Swell",
    "stale": false,
    "station": "41120",
-   "time": "4:26 AM ET"
+   "time": "4:56 AM ET"
   },
   {
    "label": "Barometer",
    "stale": false,
    "station": "8654467",
-   "time": "5:06 AM ET"
+   "time": "5:18 AM ET"
   },
   {
    "label": "Water level",
    "stale": false,
    "station": "8654467",
-   "time": "5:06 AM ET"
+   "time": "5:18 AM ET"
   },
   {
    "label": "Water temp",
    "stale": false,
    "station": "8654467",
-   "time": "5:06 AM ET"
+   "time": "5:18 AM ET"
   }
  ],
  "hazards": {
@@ -145,8 +145,8 @@
   "upcoming": []
  },
  "issueDate": "2026-12-07",
- "issuedAt": "2026-12-07T10:15:00.842018+00:00",
- "issuedEt": "Mon Dec 7, 5:15 AM ET",
+ "issuedAt": "2026-12-07T10:27:02.358143+00:00",
+ "issuedEt": "Mon Dec 7, 5:27 AM ET",
  "items": [
   [
    "Advisories",
@@ -154,19 +154,19 @@
   ],
   [
    "Wind",
-   "Coastal backup, USCG Station Hatteras (shore station at Hatteras Inlet), observed 5:06 AM ET: 13 kt from the SSW, gusting 18. Offshore buoy 41025 not reporting, not used. Shore wind usually reads lighter than offshore."
+   "Coastal backup, USCG Station Hatteras (shore station at Hatteras Inlet), observed 5:18 AM ET: 10 kt from the SSW, gusting 17. Offshore buoy 41025 not reporting, not used. Shore wind usually reads lighter than offshore."
   ],
   [
    "Seas",
-   "6.9 ft every 6 s from the SE at Cape Hatteras East (CDIP 250); building from 4.9 ft 10 h earlier. Offshore buoy observation, not a beach surf height."
+   "6.6 ft every 7 s from the SE at Cape Hatteras East (CDIP 250); building from 5.6 ft 10 h earlier. Offshore buoy observation, not a beach surf height."
   ],
   [
    "Swell",
-   "0.3 ft at 10.5 s from the ESE (split from the buoy spectrum). Offshore buoy observation, not a beach surf height."
+   "0.3 ft at 10.5 s from the SSE (split from the buoy spectrum). Offshore buoy observation, not a beach surf height."
   ],
   [
    "Pressure",
-   "29.84 inHg, falling."
+   "29.83 inHg, falling."
   ],
   [
    "Marine forecast",
@@ -229,11 +229,10 @@
  "regionId": "hatteras",
  "sources": "NOAA NDBC, NOAA CO-OPS, NWS (api.weather.gov)",
  "take": [
-  "Small Craft Advisory now in effect until Tue 1:00 PM ET — S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM; S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM.",
-  "Seas are short-period wind chop, so expect a steep, close-together ride."
+  "Small Craft Advisory now in effect until Tue 1:00 PM ET — S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM; S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM."
  ],
  "validation": {
-  "checkedAt": "2026-12-07T10:15:00.842018+00:00",
+  "checkedAt": "2026-12-07T10:27:02.358143+00:00",
   "checks": [
    "region",
    "location",
@@ -249,7 +248,7 @@
  "waterType": "saltwater",
  "windSource": {
   "name": "USCG Station Hatteras",
-  "observed": "2026-12-07T10:06:00Z",
+  "observed": "2026-12-07T10:18:00Z",
   "primary": {
    "lastReport": null,
    "state": "not reporting",
@@ -259,5 +258,5 @@
   "station": "8654467",
   "type": "coastal"
  },
- "words": 295
+ "words": 284
 }
