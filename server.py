@@ -3079,6 +3079,7 @@ def _folio_home_html(
         data = data.replace(a, b_)
     data = _apply_preview_dateline(_apply_chrome(data))
     data = homepage_boot.inject(data, region_id, preview=assemble_preview)
+    data = _boot_alert_coverage(data, region_id)   # Ed t776u P1
     photo = _featured_photo(photo_id)
     strip = _folio_photo_html(photo) + b"\n    " + _folio_rail_html() + b"\n\n"
     mid = data.find(_IDENTITY_COND_END)
@@ -3894,7 +3895,123 @@ PREVIEW_HUB = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><met
 <a class="card" href="/preview/photos-check"><b>Photo setup check</b><span>A private status report: storage, image tools, and the pending queue. It never shows keys.</span></a>
 <p><a href="/preview?lock=1">Lock this browser again</a></p></main></body></html>""" % PREVIEW_DAYS
 
-conditions.install(cache_get, cache_get_any, cache_put_ttl, lambda url: fetch_url(url, tries=2))
+# ---- Ed t776u P1 (Dec 6, 2026): stale NWS alert fallback correction ----
+# conditions.get_json (and freshwater._get_body, which shares these hooks) fall back to an expired cached copy
+# of ANY age when an upstream read fails. That is fine for readings that carry their own observation time, but
+# an NWS alert list carries no such time: an old list would be shown as the current state ("ok"). So NWS alert
+# answers (/alerts and /alerts/active) are never taken from an expired copy. The fresh cache (TTL_ALERTS, five
+# minutes) is unchanged; timeouts, retries and every other source's fallback are unchanged.
+
+def _is_nws_alerts_url(url) -> bool:
+    return isinstance(url, str) and (url == NWS_ALERTS_HISTORY or url.startswith(NWS_ALERTS_HISTORY + "/")
+                                     or url.startswith(NWS_ALERTS_HISTORY + "?"))
+
+
+def cache_get_any_except_alerts(url: str):
+    """Outage fallback for conditions/freshwater: the last cached copy, except NWS alert answers (None)."""
+    if _is_nws_alerts_url(url):
+        return None
+    return cache_get_any(url)
+
+
+ALERT_LAST_KNOWN_MAX_S = 12 * 3600   # an older retrieval is not shown at all
+ALERT_OFFICIAL_URL = "https://www.weather.gov/alerts"   # NWS Active Alerts; alerts.weather.gov was decommissioned Dec 2, 2025 (NWS SCN 25-73)
+
+
+def _alert_end(p: dict):
+    raw = p.get("ends") or p.get("expires")
+    try:
+        dt = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+        return dt if dt.tzinfo else None
+    except (TypeError, ValueError):
+        return None
+
+
+def alerts_last_known(zones, now: datetime | None = None) -> dict | None:
+    """Last successfully retrieved NWS alerts for these zones, for an Unavailable alert box only.
+
+    Shown as historical ("last known", with the retrieval time in ET), never as current: the caller keeps the
+    Unavailable state. Products whose end time has passed are dropped; cancelled/replaced and test products are
+    dropped (same rules as conditions.alerts_block). None when nothing usable was retrieved in the last 12 h."""
+    if not zones:
+        return None
+    url = "https://api.weather.gov/alerts/active?status=actual&zone=" + ",".join(zones)
+    ent = cache_entry(url)
+    if not ent or ent.get("status") != 200 or not ent.get("stored"):
+        return None
+    clock = now or now_utc()
+    stored = datetime.fromtimestamp(float(ent["stored"]), tz=timezone.utc)
+    if (clock - stored).total_seconds() > ALERT_LAST_KNOWN_MAX_S or stored > clock:
+        return None
+    try:
+        d = json.loads(ent["body"].decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError, AttributeError):
+        return None
+    items, seen = [], set()
+    for f in (d.get("features") if isinstance(d, dict) else None) or []:
+        p = (f or {}).get("properties") or {}
+        if (p.get("status") or "Actual") != "Actual" or conditions._nws_replaced(p):
+            continue
+        end = _alert_end(p)
+        if end is not None and end <= clock:
+            continue   # expired: never listed, not even as last known
+        key = (p.get("event"), p.get("onset"), p.get("ends") or p.get("expires"))
+        if key in seen:
+            continue
+        seen.add(key)
+        items.append({"event": p.get("event"), "severity": p.get("severity"), "areas": p.get("areaDesc"),
+                      "onset": p.get("onset"), "ends": p.get("ends") or p.get("expires"), "sender": p.get("senderName")})
+    if not items:
+        return None   # a last-known empty list is never shown: it would read as an all-clear
+    local = stored.astimezone(ZoneInfo("America/New_York"))
+    return {"items": items, "retrievedAt": iso(stored),
+            "retrievedAtET": local.strftime("%-I:%M %p ET"),
+            "officialUrl": ALERT_OFFICIAL_URL}
+
+
+def with_alert_coverage(payload: dict, rid: str | None, now: datetime | None = None) -> dict:
+    """A copy of a /api/conditions payload whose alert block says plainly when coverage is unverified.
+
+    Status "ok" is untouched. Anything else becomes coverage "unverified" with the official NWS link, plus
+    lastKnown when a recent retrieval listed products that have not ended. The cached payload is not changed."""
+    al = payload.get("alerts") if isinstance(payload, dict) else None
+    if not isinstance(al, dict) or al.get("status") == "ok":
+        return payload
+    al = dict(al, status="unavailable", items=[], coverage="unverified", officialUrl=ALERT_OFFICIAL_URL)
+    try:
+        cfg = conditions.load_regions()
+        region = next((r for r in cfg.get("regions") or [] if r.get("id") == (rid or cfg.get("default"))), None)
+        zones = (region.get("alertZones") or [region["marine"]["zone"]]) if region else None
+        lk = alerts_last_known(zones, now)
+        if lk:
+            al["lastKnown"] = lk
+    except Exception:   # noqa: BLE001 - last known is optional; Unavailable stays
+        pass
+    return dict(payload, alerts=al)
+
+
+_BOOT_COND_RE = re.compile(rb'<script type="application/json" id="cb-boot-conditions">(.*?)</script>\n', re.S)
+
+
+def _boot_alert_coverage(data: bytes, region_id: str | None) -> bytes:
+    """Same coverage label on the first-paint boot JSON that dashboard.js renders from (no extra request).
+    Only touches the boot JSON when its alert status is not "ok"; any problem leaves the page as it was."""
+    try:
+        m = _BOOT_COND_RE.search(data)
+        if not m:
+            return data
+        payload = json.loads(m.group(1).decode("utf-8"))
+        al = payload.get("alerts") if isinstance(payload, dict) else None
+        if not isinstance(al, dict) or al.get("status") == "ok":
+            return data
+        rid = region_id or ((payload.get("region") or {}).get("id"))
+        out = homepage_boot._json_script(with_alert_coverage(payload, rid), "cb-boot-conditions")
+        return data[:m.start()] + out + data[m.end():]
+    except Exception:   # noqa: BLE001 - the Unavailable first paint stays as rendered
+        return data
+
+
+conditions.install(cache_get, cache_get_any_except_alerts, cache_put_ttl, lambda url: fetch_url(url, tries=2))
 
 def _freshwater_fetch(url, timeout=None, tries=None):
     # Freshwater-only bound from freshwater.FETCH_*. Saltwater still uses default fetch_url (45s / 4 or 2).
@@ -4306,6 +4423,9 @@ class Handler(SimpleHTTPRequestHandler):
                     payload = dict(payload, windSelection=wind_quality.attach_from_payload(payload))
                 except Exception:
                     pass
+            if status == 200 and isinstance(payload, dict):
+                # Ed t776u P1: unverified alert coverage is labelled; last-known products only as history.
+                payload = with_alert_coverage(payload, rid or None)
             if self._preview_ok() and (status != 200 or conditions.is_preview_salt_region(rid)):
                 # Preview-only data is never marked publicly cacheable.
                 return self._json_private(payload, status)

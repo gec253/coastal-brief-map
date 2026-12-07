@@ -1191,7 +1191,7 @@ def _hz_link(row: dict, b: dict) -> tuple[str, str]:
         if z[:2] in ("AM", "AN", "GM", "PZ", "PK", "PH", "LM", "LE", "LH", "LO", "LS", "LC", "PM", "PS"):
             return ("https://forecast.weather.gov/showsigwx.php?warnzone=%s&warncounty=marine" % z, "NWS hazard text for %s" % z)
         return ("https://forecast.weather.gov/MapClick.php?zoneid=%s" % z, "NWS forecast and hazards for %s" % z)
-    return ("https://alerts.weather.gov/", "NWS active alerts")
+    return ("https://www.weather.gov/alerts", "NWS active alerts")
 
 
 def _nws_text(t: str) -> str:
@@ -1318,7 +1318,7 @@ def _status_now_html(b: dict, sn: dict | None, esc, view_now: datetime) -> str:
         return ""
     import alert_status
     checked = brief_format.when_et(sn.get("checkedAt"), always_weekday=False)
-    link = '<p class="mb-hz-src"><a href="https://alerts.weather.gov/" target="_blank" rel="noopener">NWS active alerts</a> · live; this brief was issued %s and does not change.</p>' % esc(
+    link = '<p class="mb-hz-src"><a href="https://www.weather.gov/alerts" target="_blank" rel="noopener">NWS active alerts</a> · live; this brief was issued %s and does not change.</p>' % esc(
         (b.get("issuedEt") or "").split(", ")[-1] or "earlier")
     head = ('<div class="mb-hz-head"><h2 class="mb-hz-h" id="mb-now-h">Status now</h2>'
             '<p class="mb-hz-note">Current NWS alerts · checked %s</p></div>' % esc(checked))

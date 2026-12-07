@@ -946,7 +946,33 @@ def alerts_block(zones, in_region_areas=False):
         seen[key] = it
         items.append(it)
     return {"status": "ok", "items": items, "zones": zones,
-            "sourceUrl": "https://alerts.weather.gov/"}
+            "sourceUrl": "https://www.weather.gov/alerts"}
+
+
+
+def alert_ended(it, now) -> bool:
+    """Ed t782u Q2: True when an alert item's end time (ends, else expires) has passed."""
+    try:
+        dt = datetime.fromisoformat(str((it or {}).get("ends")).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return False
+    return dt.tzinfo is not None and dt <= now
+
+
+def current_alerts(block, now=None):
+    """An alert block without products that have ended. A cached NWS answer (5-minute fetch cache, 90 s assembled
+    cache) can outlive a product's end time; such a product is never shown as active. Other fields unchanged."""
+    if not isinstance(block, dict) or not block.get("items"):
+        return block
+    now = now or datetime.now(timezone.utc)
+    keep = [it for it in block["items"] if not alert_ended(it, now)]
+    return block if len(keep) == len(block["items"]) else dict(block, items=keep)
+
+
+def _with_current_alerts(payload):
+    al = payload.get("alerts") if isinstance(payload, dict) else None
+    cur = current_alerts(al)
+    return payload if cur is al else dict(payload, alerts=cur)
 
 
 # ---------- assemble ----------
@@ -1116,7 +1142,7 @@ def assemble(region_id: str | None, preview: bool = False) -> tuple[int, dict]:
     with _ASM_LOCK:
         hit = _ASSEMBLED.get(rid)
         if hit and time.time() - hit[0] < ASSEMBLED_TTL:
-            return 200, hit[1]
+            return 200, _with_current_alerts(hit[1])
     region = regions[rid]
     stations = cfg.get("stations") or {}
     anchor = region.get("anchor")
@@ -1157,4 +1183,4 @@ def assemble(region_id: str | None, preview: bool = False) -> tuple[int, dict]:
     }
     with _ASM_LOCK:
         _ASSEMBLED[rid] = (time.time(), payload)
-    return 200, payload
+    return 200, _with_current_alerts(payload)

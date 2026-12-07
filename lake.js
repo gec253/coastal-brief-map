@@ -172,7 +172,7 @@
   }
   function renderAlerts(a, where) {
     const box = $("fw-alert");
-    const link = '<a class="al-link" href="https://alerts.weather.gov/" target="_blank" rel="noopener">NWS alerts</a>';
+    const link = '<a class="al-link" href="https://www.weather.gov/alerts" target="_blank" rel="noopener">NWS alerts</a>';
     const loc = where || "this location";
     if (!a || a.status !== "ok") { box.className = "dash-alert is-unknown"; box.innerHTML = '<div class="al-item"><span class="al-dot"></span><span class="al-ev">Alerts unavailable</span><span class="al-meta">Could not check NWS alerts. See weather.gov.</span></div>' + link; return; }
     if (!a.items.length) { box.className = "dash-alert is-clear"; box.innerHTML = '<div class="al-item"><span class="al-dot"></span><span class="al-ev">No NWS alerts at this point</span><span class="al-meta">None right now at ' + esc(loc) + ". River gauges and counties elsewhere, including upstream, are not checked here.</span></div>" + link; return; }

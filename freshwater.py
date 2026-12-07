@@ -614,7 +614,9 @@ def alerts_point(lat, lon):
               "ends": p.get("ends") or p.get("expires"), "headline": p.get("headline")}
         seen[key] = it
         items.append(it)
-    return {"status": "ok", "items": items, "sourceUrl": "https://alerts.weather.gov/"}
+    # Ed t782u Q1: checkedAt is when this answer was read; _view never presents it as current after ASSEMBLED_TTL.
+    return {"status": "ok", "items": items, "sourceUrl": "https://www.weather.gov/alerts",
+            "checkedAt": datetime.now(timezone.utc).isoformat()}
 
 
 # ---------- USACE guide curve check ----------
@@ -945,6 +947,36 @@ def _merge_rain(old, new):
     return out
 
 
+LAST_KNOWN_MAX_S = 12 * 3600
+
+
+def _parse_iso(s):
+    try:
+        dt = datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    return dt if dt.tzinfo else None
+
+
+def unverified_alerts(old, now=None):
+    """Ed t782u Q1: Unavailable / coverage unverified. Unended products from an answer read in the last 12 h may
+    ride along only as lastKnown (with the read time). An empty last-known list is dropped: it is never a Clear."""
+    now = now or datetime.now(timezone.utc)
+    out = {"status": "unavailable", "items": [], "coverage": "unverified", "officialUrl": "https://www.weather.gov/alerts"}
+    old = old or {}
+    if old.get("status") == "ok":
+        lk = {"items": old.get("items") or [], "retrievedAt": old.get("checkedAt")}
+    else:
+        lk = old.get("lastKnown") or {}
+    t = _parse_iso(lk.get("retrievedAt"))
+    items = [it for it in (lk.get("items") or []) if not conditions.alert_ended(it, now)]
+    if t and items and 0 <= (now - t).total_seconds() <= LAST_KNOWN_MAX_S:
+        out["lastKnown"] = {"items": items, "retrievedAt": lk["retrievedAt"],
+                            "retrievedAtET": t.astimezone(conditions.ET).strftime("%-I:%M %p ET"),
+                            "officialUrl": "https://www.weather.gov/alerts"}
+    return out
+
+
 def merge_verified(old, new):
     """Keep previously verified official readings when a later fetch is missing or older.
 
@@ -1013,7 +1045,9 @@ def merge_verified(old, new):
                 merged_rv.append(block)
         out["river"] = merged_rv
     out["forecast"] = _merge_block(old.get("forecast"), new.get("forecast"), fc_ok)
-    out["alerts"] = _merge_block(old.get("alerts"), new.get("alerts"), al_ok)
+    # Ed t782u Q1: a failed re-check never carries an earlier answer forward as verified (that kept a stale Clear
+    # or Active as "ok" for as long as USGS kept refreshing). The earlier products may appear only as last known.
+    out["alerts"] = new.get("alerts") if al_ok(new.get("alerts")) else unverified_alerts(old.get("alerts"))
     if old.get("guideCheck") and (new.get("guideCheck") or {}).get("status") != "ok":
         out["guideCheck"] = old["guideCheck"]
     return out
@@ -1112,6 +1146,16 @@ def _in_flight(rid) -> bool:
 def _view(rid, body):
     """Copy of a payload with pending/complete flags for callers. Does not mutate the cache."""
     out = dict(body or {})
+    al = out.get("alerts")
+    if isinstance(al, dict) and al.get("status") == "ok":
+        # Ed t782u Q1: an alert answer is current only within ASSEMBLED_TTL of being read (the payload itself may
+        # be served for up to ASSEMBLED_SERVE_MAX). Older, or with no read time: Unavailable, last known only.
+        now = datetime.now(timezone.utc)
+        t = _parse_iso(al.get("checkedAt") or out.get("generatedAt"))
+        if t is None or (now - t).total_seconds() > ASSEMBLED_TTL:
+            out["alerts"] = unverified_alerts(al, now)
+        else:
+            out["alerts"] = conditions.current_alerts(al, now)   # Ed t782u Q2: ended products dropped
     out["complete"] = _is_complete(rid) and bool(body)
     out["pending"] = _in_flight(rid)
     left = backoff_remaining(rid)

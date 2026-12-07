@@ -17,7 +17,7 @@ import wind_quality
 
 ET = ZoneInfo("America/New_York")
 _WD = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
-NWS_DETAILS = "https://www.weather.gov/mhx/"
+NWS_DETAILS = "https://www.weather.gov/alerts"   # Ed t782u/t786u: NWS Active Alerts, every region (MHX, ILM, RAH, AKQ waters)
 
 _GLANCE_RE = re.compile(
     br'(<nav class="glance-strip" id="glance-strip"[^>]*>)(.*?)(</nav>)',

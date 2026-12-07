@@ -318,7 +318,7 @@ def item_link(ident) -> str:
         return v
     if re.fullmatch(r"urn:oid:[0-9.]+", v):
         return "https://api.weather.gov/alerts/" + v
-    return "https://alerts.weather.gov/"
+    return "https://www.weather.gov/alerts"
 
 
 def item_area(it: dict) -> str:
@@ -462,7 +462,7 @@ def brief_section(res: dict | None) -> str:
         return ""
     head = ('<div class="mb-hz-head"><h2 class="mb-hz-h" id="mb-river-h">Alerts now · marine, land and river</h2>'
             '<p class="mb-hz-note">Current NWS products · checked %s</p></div>' % _e(res["checkedAt"]))
-    src = '<p class="mb-hz-src"><a href="https://alerts.weather.gov/" target="_blank" rel="noopener">NWS active alerts</a> · live</p>'
+    src = '<p class="mb-hz-src"><a href="https://www.weather.gov/alerts" target="_blank" rel="noopener">NWS active alerts</a> · live</p>'
     if res["state"] == "unavailable":
         return ('<section class="mb-now is-unknown" id="mb-river" aria-labelledby="mb-river-h">%s<p class="mb-now-warn">%s. %s</p>%s</section>'
                 % (head, _e(unavailable_lead()), _e(unavailable_detail(res)), src))

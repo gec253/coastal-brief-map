@@ -726,6 +726,19 @@
   function renderAlerts(a, m) {
     const box = $("dash-alert");
     const items = (a && a.items) || [];
+    const lk = a && a.status !== "ok" && a.lastKnown && (a.lastKnown.items || []).length ? a.lastKnown : null;
+    if (!items.length && lk) {
+      // Ed t776u P1: current coverage unverified. Last-known products are history (retrieval time shown), never
+      // current: the box keeps the existing Unavailable (is-unknown) style, never the Active or Clear style.
+      box.hidden = false;
+      box.className = "dash-alert is-unknown";
+      box.innerHTML = '<div class="al-item"><span class="al-dot"></span><span class="al-ev">Alerts unavailable</span><span class="al-meta">Current NWS coverage unverified. Last known as of ' + esc(lk.retrievedAtET) + "; may have changed or ended. Check weather.gov before heading out.</span></div>" +
+        lk.items.map(function (it) {
+          return '<div class="al-item"><span class="al-dot"></span><span class="al-ev">LAST KNOWN · ' + esc(it.event) + "</span>" +
+            '<span class="al-meta">Retrieved ' + esc(lk.retrievedAtET) + (it.ends ? "; listed until " + esc(etTime(it.ends)) : "") + (it.areas ? " · " + esc(it.areas) : "") + "</span></div>";
+        }).join("") + '<a class="al-link" href="' + esc(lk.officialUrl || "https://www.weather.gov/alerts") + '" target="_blank" rel="noopener">Current NWS alerts</a>';
+      return;
+    }
     if (!items.length) {
       box.hidden = false;
       // Could-not-check is is-unknown, not is-clear (same rule as preview_copy.apply_advisory_kind).
@@ -734,7 +747,7 @@
       box.innerHTML = (a && a.status === "ok"
         ? '<div class="al-item"><span class="al-dot"></span><span class="al-ev">No NWS marine or coastal alerts</span><span class="al-meta">None right now for ' + esc((a.zones || []).join(", ")) + ". River and inland county products are not checked here.</span></div>"
         : '<div class="al-item"><span class="al-dot"></span><span class="al-ev">Alerts unavailable</span><span class="al-meta">Could not check NWS alerts. See weather.gov before heading out.</span></div>') +
-        '<a class="al-link" href="https://www.weather.gov/mhx/" target="_blank" rel="noopener">NWS details</a>';
+        '<a class="al-link" href="https://www.weather.gov/alerts" target="_blank" rel="noopener">NWS details</a>';
       return;
     }
     box.hidden = false;
@@ -745,7 +758,7 @@
       return '<div class="al-item"><span class="al-dot"></span><span class="al-ev">' + esc(it.event) + "</span>" +
         '<span class="al-meta">' + (up ? "UPCOMING — starts " + esc(etTime(it.onset)) + (it.ends ? ", until " : "") : "IN EFFECT" + (it.ends ? " — until " : "")) +
         (it.ends ? esc(etTime(it.ends)) : "") + (it.areas ? " · " + esc(it.areas) : "") + "</span></div>";
-    }).join("") + '<a class="al-link" href="https://www.weather.gov/mhx/" target="_blank" rel="noopener">NWS details</a>';
+    }).join("") + '<a class="al-link" href="https://www.weather.gov/alerts" target="_blank" rel="noopener">NWS details</a>';
   }
   function isUpcoming(it) {
     const s = new Date(it.onset || NaN).getTime();
@@ -1115,6 +1128,8 @@
       state.firstPaintDirty = true;
     } else if (alertPhaseStale(d.alerts)) {
       renderAlerts(d.alerts, d.marine);
+    } else if (d.alerts && d.alerts.lastKnown) {   // Ed t776u P1: paint last-known history from the boot payload
+      renderAlerts(d.alerts, d.marine);
     }
     hookGlanceIO();
     renderHeaderBits(d);
@@ -1137,7 +1152,7 @@
     const al = $("dash-alert");
     if (al && al.classList.contains("is-pending")) {
       al.className = "dash-alert is-unknown";
-      al.innerHTML = '<div class="al-item"><span class="al-dot"></span><span class="al-ev">Alerts unavailable</span><span class="al-meta">Could not check NWS alerts. See weather.gov before heading out.</span></div><a class="al-link" href="https://www.weather.gov/mhx/" target="_blank" rel="noopener">NWS details</a>';
+      al.innerHTML = '<div class="al-item"><span class="al-dot"></span><span class="al-ev">Alerts unavailable</span><span class="al-meta">Could not check NWS alerts. See weather.gov before heading out.</span></div><a class="al-link" href="https://www.weather.gov/alerts" target="_blank" rel="noopener">NWS details</a>';
     }
     const gs = $("glance-strip");
     if (gs) gs.querySelectorAll(".gs-cell.is-loading").forEach(function (c) {
