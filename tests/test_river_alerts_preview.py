@@ -554,6 +554,8 @@ class IsolationAndAds(unittest.TestCase):
         # Ed t776u P1 / t782u: dashboard.js, homepage_boot.py and lake.js only are re-pinned to the reviewed stale-alert correction commit e0fe48e.
         pins.update({"dashboard.js": "e0fe48e", "homepage_boot.py": "e0fe48e", "lake.js": "e0fe48e"})
         pins["brief.py"] = "e0fe48e"   # Ed t786u: brief.py re-pinned for the two retired-host link replacements only
+        # Ed t790u: signature_helm.py, sprint_home.py and lake.js only are re-pinned to the reviewed freshwater alert refresh commit baa3b8c.
+        pins.update({"signature_helm.py": "baa3b8c", "sprint_home.py": "baa3b8c", "lake.js": "baa3b8c"})
         for rel in ("brief_preview.py", "brief.py", "brief_format.py", "signature_helm.py", "sprint_home.py", "homepage_boot.py",
                     "dashboard.js", "lake.js"):
             out = subprocess.run(["git", "diff", "--name-only", pins.get(rel, "49895b1"), "--", rel], cwd=ROOT, capture_output=True, text=True)

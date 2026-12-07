@@ -542,6 +542,10 @@ class HttpGate(unittest.TestCase):
         old_link = 'href="https://alerts.weather.gov/" target="_blank" rel="noopener">NWS alerts</a>'
         self.assertEqual(prod.count(old_link), 1)
         prod = prod.replace(old_link, 'href="https://www.weather.gov/alerts" target="_blank" rel="noopener">NWS alerts</a>')
+        # Ed t790u: the result is exactly the reviewed e0fe48e lake.js; public lake.js is now the reviewed freshwater
+        # alert refresh commit baa3b8c (last-known rendering and open-page aging in renderAlerts only).
+        self.assertEqual(prod, subprocess.run(["git", "show", "e0fe48e:lake.js"], cwd=ROOT, capture_output=True, text=True, check=True).stdout)
+        prod = subprocess.run(["git", "show", "baa3b8c:lake.js"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
         st, pub, _ = self._get("/lake.js")
         self.assertEqual((st, pub), (200, prod))
         self.assertEqual((ROOT / "lake.js").read_text(), prod)

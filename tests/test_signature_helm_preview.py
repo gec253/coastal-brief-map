@@ -533,6 +533,9 @@ class Frozen(unittest.TestCase):
         reliability = {"freshwater.py": "254f6c3"}
         # Ed t776u P1 / t782u: conditions.py and freshwater.py re-pinned to the reviewed stale-alert correction commit e0fe48e.
         reliability.update({"conditions.py": "e0fe48e", "freshwater.py": "e0fe48e"})
+        # Ed t790u: freshwater.py only is re-pinned to the reviewed freshwater alert refresh commit baa3b8c
+        # (sprint_home.py: one approved hunk in tests/_t633u_pins.py).
+        reliability["freshwater.py"] = "baa3b8c"
         out = subprocess.run(["git", "diff", "--name-only", BASELINE, "HEAD", "--", *[p for p in FROZEN if p not in approved and p not in reliability and p not in _t633u_pins.APPROVED and p not in _t643u_asset_pins.OPTIMIZED]], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(out.stdout.strip(), "")
         rest = [p for p in approved if p not in _t633u_pins.APPROVED]

@@ -264,6 +264,11 @@ class Isolation(unittest.TestCase):
             "tests/test_cape_fear.py",
             "tests/test_identity_preview.py",
             "tests/test_freshwater_first_paint.py",
+            # Ed t790u (Dec 7, 2026): freshwater alert refresh, exactly these three files, named one by one
+            # (freshwater.py, signature_helm.py, lake.js and the amended tests are already listed above).
+            "sprint_home.py",
+            "tests/test_freshwater_alert_refresh_1207.py",
+            "tests/fw_alert_clock_harness.js",
         }
         self.assertTrue(changed <= allowed, changed - allowed)
         self.assertIn("byl_data.py", changed)

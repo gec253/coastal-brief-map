@@ -398,6 +398,10 @@ class Budget(unittest.TestCase):
             "conditions.py",
             "tests/test_alert_safety_1206.py",
             "tests/test_identity_preview.py",
+            # Ed t790u (Dec 7, 2026): freshwater alert refresh, exactly these two new test files (the changed application
+            # files and amended tests are already listed above).
+            "tests/test_freshwater_alert_refresh_1207.py",
+            "tests/fw_alert_clock_harness.js",
         }
         self.assertLessEqual(changed, authorized, changed - authorized)
 

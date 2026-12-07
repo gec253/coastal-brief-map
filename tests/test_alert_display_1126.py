@@ -649,6 +649,8 @@ class ServerFetchAndGuards(unittest.TestCase):
         # Ed t776u P1 / t782u (Dec 6, 2026): conditions.py, freshwater.py and lake.js only are re-pinned to the reviewed
         # stale-alert correction commit e0fe48e (dashboard.js / homepage_boot.py: approved hunks in tests/_t633u_pins.py).
         pins.update({"conditions.py": "e0fe48e", "freshwater.py": "e0fe48e", "lake.js": "e0fe48e"})
+        # Ed t790u: freshwater.py and lake.js only are re-pinned to the reviewed freshwater alert refresh commit baa3b8c.
+        pins.update({"freshwater.py": "baa3b8c", "lake.js": "baa3b8c"})
         for rel in ("conditions.py", "homepage_boot.py", "dashboard.js", "app.js", "styles.css", "index.html",
                     "freshwater.py", "radar.html", "radar-viewer.js", "wind-lab.js", "wind.html", "wind-viewer.js",
                     "brief_preview.py", "brief_strings.py", "lake.js", "fresh-home.js"):
