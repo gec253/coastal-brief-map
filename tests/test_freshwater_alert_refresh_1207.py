@@ -225,7 +225,7 @@ class BackgroundRefresh(Base):
         for rid in PUBLIC:
             self.assertEqual({x[1] for x in s[rid]}, {"ok"})
 
-    def test_single_flight_and_skip_while_full_refresh_in_flight(self):
+    def test_single_flight_and_not_blocked_by_full_refresh_in_flight(self):
         self.seed()
         self.clock.advance(200)
         with freshwater._LOCK:
@@ -234,10 +234,11 @@ class BackgroundRefresh(Base):
         self.assertEqual(self.up.count("falls-lake"), 0)
         with freshwater._LOCK:
             freshwater._AL_FLIGHT.discard("falls-lake")
-            freshwater._FLIGHT["neuse-river"] = threading.Event()   # a full assemble is reading alerts itself
+            freshwater._FLIGHT["neuse-river"] = threading.Event()   # a long USGS assemble in flight
         done = freshwater._alert_pass()
-        self.assertEqual(done, ["falls-lake", "jordan-lake"])
-        self.assertEqual(self.up.count("neuse-river"), 0)
+        # Ed t791u: a USGS assemble in flight no longer holds back that region's alert re-read.
+        self.assertEqual(done, ["falls-lake", "neuse-river", "jordan-lake"])
+        self.assertEqual(self.up.count("neuse-river"), 1)
 
     def test_concurrent_reads_share_one_request(self):
         gate, started = threading.Event(), threading.Event()
@@ -355,18 +356,12 @@ class AssembleMerge(Base):
         self.assertEqual(freshwater._recent_alerts("falls-lake")["checkedAt"], al["checkedAt"])   # reused, own time
         self.clock.advance(2)
         self.assertIsNone(freshwater._recent_alerts("falls-lake"))                                 # due: re-read
-        old = {"status": "ok", "items": [], "checkedAt": T0.isoformat()}
-        new = {"status": "ok", "items": [], "checkedAt": (T0 + timedelta(seconds=60)).isoformat()}
-        bad = {"status": "unavailable", "items": []}
-        self.assertIs(freshwater._newer_alerts(old, new), new)
-        self.assertIs(freshwater._newer_alerts(new, old), new)
-        self.assertIs(freshwater._newer_alerts(bad, old), old)
-        self.assertIs(freshwater._newer_alerts(old, bad), old)
 
-    def test_build_uses_reuse_and_newer_wins_at_write(self):
+    def test_build_uses_reuse_and_attempt_order_at_write(self):
         src = (ROOT / "freshwater.py").read_text()
-        self.assertIn("f_al = None if al_reuse else _pool().submit(alerts_point, *alert_pt)", src)
-        self.assertIn('payload["alerts"] = _newer_alerts(payload.get("alerts"), (cur[1] or {}).get("alerts"))', src)
+        self.assertIn("f_al = None if al_reuse else _pool().submit(_alerts_attempt, *alert_pt)", src)
+        self.assertIn('got = _apply_alerts(rid, (cur[1] or {}).get("alerts"), al_got[0], fresh.get("alerts"))', src)
+        self.assertNotIn("_newer_alerts", src)   # Ed t791u: "an ok answer always beats a non-ok one" is gone
 
     def test_api_payload_carries_last_known(self):
         self.seed(["falls-lake"])
@@ -402,7 +397,7 @@ class HomepageRender(unittest.TestCase):
             self.assertIn('href="https://www.weather.gov/alerts"', h)
             self.assertNotIn("haz clear", h)
             self.assertNotIn("al-clear", h)
-        self.assertIn('<div class="haz unknown" id="hazards" role="alert" data-coverage="unverified">', helm)
+        self.assertIn('<div class="haz unknown" id="hazards" role="alert" data-coverage="unverified"', helm)
         self.assertNotIn("haz-warn", helm)
 
     def test_empty_last_known_is_never_clear(self):
@@ -568,3 +563,422 @@ class FirstPaintMatchesRefresh(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# ======================= Ed t791u targeted review (Dec 7, 2026) =======================
+UNV = {"status": "unavailable", "items": [], "coverage": "unverified", "officialUrl": "https://www.weather.gov/alerts"}
+
+
+def _lk(at, items=(FW,)):
+    return dict(UNV, lastKnown={"items": list(items), "retrievedAt": at.isoformat(),
+                                "retrievedAtET": at.astimezone(ET).strftime("%-I:%M %p ET")})
+
+
+def _sec(n):
+    return T0 + timedelta(seconds=n)
+
+
+class T791OpenLakeRecovery(unittest.TestCase):
+    """Concern 1 on /lake (lake.js alertCheck): recovery with no reload, local aging, ordering, 12 h, background tab."""
+
+    def run_lake(self, first, steps):
+        return _run_harness("lake", {"start": int(T0.timestamp() * 1000), "rid": "falls-lake",
+                                     "first": _lake_payload(first), "steps": steps})["snaps"]
+
+    def test_unavailable_to_active(self):
+        s = self.run_lake(UNV, [{"advance_s": 30, "body": _lake_payload(_ok(_sec(25), [FW]))}])
+        self.assertEqual(s[0]["cls"], "dash-alert is-unknown")
+        self.assertEqual((s[1]["cls"], s[1]["fetches"]), ("dash-alert is-active", 2))
+
+    def test_unavailable_to_clear(self):
+        s = self.run_lake(UNV, [{"advance_s": 30, "body": _lake_payload(_ok(_sec(25), []))}])
+        self.assertEqual(s[1]["cls"], "dash-alert is-clear")
+
+    def test_active_unavailable_active(self):
+        s = self.run_lake(_ok(T0, [FW]), [
+            {"advance_s": 250, "body": _lake_payload(_lk(T0))},
+            {"advance_s": 30, "body": _lake_payload(_ok(_sec(270), [FW]))}])
+        self.assertEqual(s[1]["cls"], "dash-alert is-unknown")
+        self.assertIn("LAST KNOWN · Flood Warning", s[1]["html"])
+        self.assertEqual(s[2]["cls"], "dash-alert is-active")
+        self.assertNotIn("LAST KNOWN", s[2]["html"])
+
+    def test_clear_unavailable_active(self):
+        s = self.run_lake(_ok(T0, []), [
+            {"advance_s": 250, "body": _lake_payload(UNV)},
+            {"advance_s": 30, "body": _lake_payload(_ok(_sec(270), [FW]))}])
+        self.assertEqual([x["cls"] for x in s], ["dash-alert is-clear", "dash-alert is-unknown", "dash-alert is-active"])
+
+    def test_last_known_to_verified_current(self):
+        s = self.run_lake(_lk(_sec(-60)), [{"advance_s": 30, "body": _lake_payload(_ok(_sec(20), [FW]))}])
+        self.assertIn("LAST KNOWN · Flood Warning", s[0]["html"])
+        self.assertEqual(s[1]["cls"], "dash-alert is-active")
+        self.assertNotIn("LAST KNOWN", s[1]["html"])
+
+    def test_aging_continues_while_request_hangs(self):
+        s = self.run_lake(_ok(T0, [FW]), [{"advance_s": 250, "fetch": "hang"}, {"advance_s": 60, "fetch": "hang"}])
+        self.assertEqual(s[1]["cls"], "dash-alert is-active")      # 250 s: still inside the limit
+        self.assertEqual(s[2]["cls"], "dash-alert is-unknown")     # 310 s: aged on the page, request still hanging
+        self.assertIn("LAST KNOWN · Flood Warning", s[2]["html"])
+        self.assertEqual(s[2]["fetches"], 3)                       # hung request abandoned after 45 s, one new one
+
+    def test_no_overlapping_requests(self):
+        s = self.run_lake(_ok(T0, [FW]), [{"advance_s": 250, "fetch": "defer"}, {"advance_s": 30, "fetch": "defer"}])
+        self.assertEqual((s[1]["fetches"], s[2]["fetches"]), (2, 2))
+
+    def test_out_of_order_response_never_restores_older_state(self):
+        s = self.run_lake(_ok(T0, [FW]), [
+            {"advance_s": 250, "fetch": "defer"},                                   # fetch #1 (slow)
+            {"advance_s": 50, "fetch": "defer"},                                    # #1 abandoned, fetch #2
+            {"advance_s": 1, "tick": False, "resolve": 2, "resolve_body": _lake_payload(_ok(_sec(290), []))},
+            {"advance_s": 1, "tick": False, "resolve": 1, "resolve_body": _lake_payload(_ok(_sec(240), [FW]))}])
+        self.assertEqual(s[3]["cls"], "dash-alert is-clear")
+        self.assertEqual(s[4]["cls"], "dash-alert is-clear")       # the older Active answer arrives late: ignored
+
+    def test_older_read_time_is_ignored(self):
+        s = self.run_lake(_ok(T0, []), [{"advance_s": 250, "body": _lake_payload(_ok(_sec(-100), [FW]))}])
+        self.assertEqual(s[1]["cls"], "dash-alert is-clear")
+
+    def test_twelve_hour_limit_on_open_page(self):
+        s = self.run_lake(_lk(T0 - timedelta(hours=11, minutes=55)), [
+            {"advance_s": 30, "fetch": "fail"}, {"advance_s": 330, "fetch": "fail"}])
+        self.assertIn("LAST KNOWN · Flood Warning", s[1]["html"])
+        self.assertEqual(s[2]["cls"], "dash-alert is-unknown")
+        self.assertNotIn("LAST KNOWN", s[2]["html"])
+        self.assertIn("Current NWS coverage unverified. See weather.gov", s[2]["html"])
+
+    def test_ended_last_known_removed(self):
+        short = {"event": "Flood Advisory", "ends": _sec(60).isoformat()}
+        s = self.run_lake(_lk(T0, [FW, short]), [{"advance_s": 90, "fetch": "fail"}])
+        self.assertIn("Flood Advisory", s[0]["html"])
+        self.assertNotIn("Flood Advisory", s[1]["html"])
+        self.assertIn("LAST KNOWN · Flood Warning", s[1]["html"])
+
+    def test_tab_returns_from_background(self):
+        s = self.run_lake(_ok(T0, [FW]), [
+            {"advance_s": 7200, "tick": False, "visible": True, "fetch": "hang"},
+            {"advance_s": 50, "body": _lake_payload(_ok(_sec(7245), []))}])
+        self.assertEqual(s[1]["cls"], "dash-alert is-unknown")     # at once on return, before any network answer
+        self.assertEqual(s[1]["fetches"], 2)
+        self.assertEqual(s[2]["cls"], "dash-alert is-clear")
+
+
+class T791OpenHomepageRecovery(unittest.TestCase):
+    """Concern 1 on the freshwater homepage (signature_helm.HAZ_JS)."""
+
+    def page(self, a):
+        return "<main>" + signature_helm.hazards_html(sprint_home._alerts(a, fresh=True), a, fresh=True) + "</main>"
+
+    def run_haz(self, first, steps):
+        for st in steps:
+            for k in ("body", "resolve_body"):
+                if isinstance(st.get(k), dict):
+                    st[k] = self.page(st[k])
+        return _run_harness("haz", {"start": int(T0.timestamp() * 1000), "rid": "falls-lake",
+                                    "first": self.page(first), "steps": steps})["snaps"]
+
+    def test_unavailable_to_active(self):
+        s = self.run_haz(UNV, [{"advance_s": 30, "body": _ok(_sec(25), [FW])}])
+        self.assertEqual(s[0]["cls"], "haz unknown")
+        self.assertEqual((s[1]["cls"], s[1]["fetches"]), ("haz haz-warn", 1))
+
+    def test_unavailable_to_clear(self):
+        s = self.run_haz(UNV, [{"advance_s": 30, "body": _ok(_sec(25), [])}])
+        self.assertEqual(s[1]["cls"], "haz clear")
+
+    def test_active_unavailable_active(self):
+        s = self.run_haz(_ok(T0, [FW]), [{"advance_s": 250, "body": _lk(T0)}, {"advance_s": 30, "body": _ok(_sec(270), [FW])}])
+        self.assertEqual(s[1]["cls"], "haz unknown")
+        self.assertIn("LAST KNOWN · Flood Warning", s[1]["html"])
+        self.assertEqual(s[2]["cls"], "haz haz-warn")
+
+    def test_clear_unavailable_active(self):
+        s = self.run_haz(_ok(T0, []), [{"advance_s": 250, "body": UNV}, {"advance_s": 30, "body": _ok(_sec(270), [FW])}])
+        self.assertEqual([x["cls"] for x in s], ["haz clear", "haz unknown", "haz haz-warn"])
+
+    def test_last_known_to_verified_current(self):
+        s = self.run_haz(_lk(_sec(-60)), [{"advance_s": 30, "body": _ok(_sec(20), [FW])}])
+        self.assertIn("LAST KNOWN · Flood Warning", s[0]["html"])
+        self.assertEqual(s[1]["cls"], "haz haz-warn")
+        self.assertNotIn("LAST KNOWN", s[1]["html"])
+
+    def test_aging_continues_while_request_hangs(self):
+        s = self.run_haz(_ok(T0, [FW]), [{"advance_s": 250, "fetch": "hang"}, {"advance_s": 60, "fetch": "hang"}])
+        self.assertEqual(s[1]["cls"], "haz haz-warn")
+        self.assertEqual(s[2]["cls"], "haz unknown")
+        self.assertEqual(s[2]["attrs"].get("data-coverage"), "unverified")
+        self.assertIn("LAST KNOWN · Flood Warning", s[2]["html"])
+
+    def test_no_overlapping_requests(self):
+        s = self.run_haz(_ok(T0, [FW]), [{"advance_s": 250, "fetch": "defer"}, {"advance_s": 30, "fetch": "defer"}])
+        self.assertEqual((s[1]["fetches"], s[2]["fetches"]), (1, 1))
+
+    def test_out_of_order_response_never_restores_older_state(self):
+        s = self.run_haz(_ok(T0, [FW]), [
+            {"advance_s": 250, "fetch": "defer"}, {"advance_s": 50, "fetch": "defer"},
+            {"advance_s": 1, "tick": False, "resolve": 1, "resolve_body": _ok(_sec(290), [])},
+            {"advance_s": 1, "tick": False, "resolve": 0, "resolve_body": _ok(_sec(240), [FW])}])
+        self.assertEqual((s[3]["cls"], s[4]["cls"]), ("haz clear", "haz clear"))
+
+    def test_twelve_hour_limit_on_open_page(self):
+        s = self.run_haz(_lk(T0 - timedelta(hours=11, minutes=55)), [
+            {"advance_s": 30, "fetch": "fail"}, {"advance_s": 330, "fetch": "fail"}])
+        self.assertIn("LAST KNOWN · Flood Warning", s[1]["html"])
+        self.assertEqual(s[2]["cls"], "haz unknown")
+        self.assertNotIn("LAST KNOWN", s[2]["html"])
+        self.assertIn("Current NWS coverage unverified. See weather.gov", s[2]["html"])
+
+    def test_ended_last_known_removed(self):
+        short = {"event": "Flood Advisory", "ends": _sec(60).isoformat()}
+        s = self.run_haz(_lk(T0, [FW, short]), [{"advance_s": 90, "fetch": "fail"}])
+        self.assertIn("Flood Advisory", s[0]["html"])
+        self.assertNotIn("Flood Advisory", s[1]["html"])
+        self.assertIn("LAST KNOWN · Flood Warning", s[1]["html"])
+
+    def test_tab_returns_from_background(self):
+        s = self.run_haz(_ok(T0, [FW]), [
+            {"advance_s": 7200, "tick": False, "visible": True, "fetch": "hang"},
+            {"advance_s": 50, "body": _ok(_sec(7245), [])}])
+        self.assertEqual(s[1]["cls"], "haz unknown")
+        self.assertEqual(s[2]["cls"], "haz clear")
+
+
+class T791KnownFailedRecheck(Base):
+    """Concern 2: freshwater.refresh_alerts / attempt ordering / shared retrieval time."""
+
+    def test_failed_recheck_inside_300s_turns_active_into_last_known(self):
+        self.seed(["falls-lake"])
+        self.clock.advance(160)                       # last success 160 s old: inside the limit
+        self.up.mode["falls-lake"]["fail"] = True
+        freshwater.refresh_alerts("falls-lake")
+        a = self.view("falls-lake")["alerts"]
+        self.assertEqual((a["status"], a.get("coverage"), a["items"]), ("unavailable", "unverified", []))
+        self.assertEqual([i["event"] for i in a["lastKnown"]["items"]], ["Flood Warning"])
+        self.assertEqual(a["lastKnown"]["retrievedAt"], T0.isoformat())
+
+    def test_failed_recheck_never_leaves_clear_standing(self):
+        self.up.mode["falls-lake"]["features"] = []
+        self.seed(["falls-lake"])
+        self.clock.advance(160)
+        self.up.mode["falls-lake"]["fail"] = True
+        freshwater.refresh_alerts("falls-lake")
+        a = self.view("falls-lake")["alerts"]
+        self.assertEqual((a["status"], a.get("coverage")), ("unavailable", "unverified"))
+        self.assertNotIn("lastKnown", a)
+
+    def test_retry_after_60s_and_recovery(self):
+        self.seed(["falls-lake"])
+        self.clock.advance(160)
+        self.up.mode["falls-lake"]["fail"] = True
+        freshwater.refresh_alerts("falls-lake")                    # request 160 s, failure known at 162 s
+        self.up.mode["falls-lake"]["fail"] = False
+        self.clock.advance(59)
+        self.assertNotIn("falls-lake", freshwater._alert_pass())  # 59 s after the failure: not yet
+        self.clock.advance(2)
+        self.assertIn("falls-lake", freshwater._alert_pass())     # 61 s: retried
+        a = self.view("falls-lake")["alerts"]
+        self.assertEqual(a["status"], "ok")
+        self.assertEqual((freshwater.ASSEMBLED_TTL, freshwater.ALERT_RETRY_S), (300, 60))
+
+    def test_attempt_order(self):
+        ok_new = _ok(_sec(120), [FW])
+        self.clock.advance(200)
+        with freshwater._LOCK:
+            self.assertIs(freshwater._apply_alerts("falls-lake", None, _sec(120).timestamp(), ok_new), ok_new)
+            # an older failed attempt finishing later never overwrites the newer success
+            self.assertIsNone(freshwater._apply_alerts("falls-lake", ok_new, _sec(100).timestamp(), {"status": "unavailable", "items": []}))
+            # a newer known failure: unverified, earlier products only as last known
+            got = freshwater._apply_alerts("falls-lake", ok_new, _sec(130).timestamp(), {"status": "unavailable", "items": []})
+            self.assertEqual((got["status"], got["lastKnown"]["retrievedAt"]), ("unavailable", ok_new["checkedAt"]))
+            # an older success never overwrites the newer failure
+            self.assertIsNone(freshwater._apply_alerts("falls-lake", got, _sec(125).timestamp(), _ok(_sec(125), [])))
+
+    def test_single_flight_joiner_inherits_shared_retrieval_time(self):
+        gate, started = threading.Event(), threading.Event()
+        real = self.up.__call__
+
+        def slow(url, timeout=None, tries=None):
+            started.set()
+            gate.wait(5)
+            return real(url, timeout, tries)
+        freshwater.install_fetch(slow)
+        out = []
+        th = [threading.Thread(target=lambda: out.append(freshwater.alerts_point(35.9411, -78.5833))) for _ in range(2)]
+        th[0].start()
+        started.wait(5)
+        self.clock.advance(20)                       # the second caller joins 20 s later
+        th[1].start()
+        for _ in range(200):
+            if any(k for k in freshwater._KEY_FLIGHT if "alerts" in str(k)):
+                break
+        import time as _t
+        _t.sleep(0.2)
+        gate.set()
+        for t in th:
+            t.join(5)
+        self.assertEqual(self.up.count("falls-lake"), 1)
+        self.assertEqual([o["checkedAt"] for o in out], [T0.isoformat(), T0.isoformat()])
+
+
+class GatedUpstream:
+    """NWS fixture for the scheduling simulation: each request stays in flight on real threads until the virtual clock
+    reaches its start + latency. Regions in `fail` answer 503 when released."""
+
+    def __init__(self, clock, latency=45, fail=()):
+        self.clock, self.lat, self.fail = clock, latency, set(fail)
+        self.cv = threading.Condition()
+        self.calls, self.waiting, self.waiters = [], 0, {}
+        self.helper = Upstream(clock)
+
+    def releasable(self):
+        return any(dl <= self.clock.t for dl in self.waiters.values())
+
+    def __call__(self, url, timeout=None, tries=None):
+        rid = self.helper.rid_for(url)
+        with self.cv:
+            t0 = self.clock.t
+            self.calls.append((t0, rid))
+            self.waiting += 1
+            self.waiters[threading.get_ident()] = t0 + self.lat
+            self.cv.notify_all()
+            while self.clock.t < t0 + self.lat:
+                self.cv.wait(0.05)
+            self.waiting -= 1
+            self.waiters.pop(threading.get_ident(), None)
+            self.cv.notify_all()
+        if rid in self.fail:
+            return 503, "text/plain", b"FIXTURE outage"
+        body = {"type": "FeatureCollection", "features": [feature("Flood Warning", T0 + timedelta(hours=8))]}
+        return 200, "application/geo+json", json.dumps(body).encode()
+
+
+class T791Scheduling(Base):
+    """Concern 3: actual worst case of the background alert loop (production cadence: sleep 30 s, then one pass)."""
+
+    def simulate(self, seconds, fail=(), usgs_in_flight=False, phase=29):
+        import inspect
+        import time as _t
+        self.seed()
+        gate = GatedUpstream(self.clock, 45, fail)
+        freshwater.install_fetch(gate)
+        real = freshwater.refresh_alerts
+        st = {"active": 0, "started": 0, "submitted": 0}
+
+        def counted(rid):
+            with gate.cv:
+                st["active"] += 1
+                st["started"] += 1
+            try:
+                return real(rid)
+            finally:
+                with gate.cv:
+                    st["active"] -= 1
+                    gate.cv.notify_all()
+        p = patch.object(freshwater, "refresh_alerts", counted)
+        p.start()
+        self.addCleanup(p.stop)
+        if usgs_in_flight:
+            with freshwater._LOCK:
+                for rid in PUBLIC:
+                    freshwater._FLIGHT[rid] = threading.Event()
+        nowait = "wait" in inspect.signature(freshwater._alert_pass).parameters
+        pass_th = [None]
+
+        def run_pass():
+            done = freshwater._alert_pass(wait=False) if nowait else freshwater._alert_pass()
+            with gate.cv:
+                st["submitted"] += len(done)
+
+        def quiet():
+            if gate.releasable():   # a request whose latency is over must finish before virtual time moves on
+                return False
+            th = pass_th[0]
+            alive = th is not None and th.is_alive()
+            if alive:   # a sequential pass is quiet only while it is itself blocked on an in-flight request
+                return th.ident in gate.waiters and st["active"] == gate.waiting
+            return st["started"] == st["submitted"] and st["active"] == gate.waiting
+
+        def settle():
+            for _ in range(4000):
+                with gate.cv:
+                    if quiet():
+                        break
+                _t.sleep(0.001)
+            else:
+                self.fail("simulation did not settle")
+        t_end = self.clock.t + seconds
+        next_tick = self.clock.t + phase
+        stats = {rid: {"max_ok_age": 0, "unavail_s": 0, "first_unavail": None} for rid in PUBLIC}
+        while self.clock.t < t_end:
+            settle()
+            th = pass_th[0]
+            if th is not None and not th.is_alive() and next_tick is None:
+                next_tick = self.clock.t + freshwater.ALERT_WARM_EVERY   # loop: sleep 30 s after each pass
+            if next_tick is not None and self.clock.t >= next_tick:
+                next_tick = None
+                pass_th[0] = threading.Thread(target=run_pass, daemon=True)
+                pass_th[0].start()
+                settle()
+                if not pass_th[0].is_alive():
+                    next_tick = self.clock.t + freshwater.ALERT_WARM_EVERY
+            for rid in PUBLIC:
+                a = self.view(rid)["alerts"]
+                age = freshwater._alert_age(a, self.clock.now())
+                if a.get("status") == "ok":
+                    stats[rid]["max_ok_age"] = max(stats[rid]["max_ok_age"], age)
+                else:
+                    stats[rid]["unavail_s"] += 1
+                    if stats[rid]["first_unavail"] is None:
+                        stats[rid]["first_unavail"] = self.clock.t - T0.timestamp()
+            with gate.cv:
+                self.clock.advance(1)
+                gate.cv.notify_all()
+        settle()
+        th = pass_th[0]
+        if th is not None:
+            gate.lat = 0
+            with gate.cv:
+                gate.cv.notify_all()
+            th.join(5)
+        # staleness bound from the request log: next request start + latency - previous request start
+        gaps = {}
+        for rid in PUBLIC:
+            ts = [c[0] - T0.timestamp() for c in gate.calls if c[1] == rid]
+            gaps[rid] = {"requests": ts, "worst_staleness_s": max([0.0] + [b + 45 - a for a, b in zip([0.0] + ts, ts)])}
+        return stats, gaps
+
+    def report(self, name, data):
+        try:
+            Path("/workspace/alert-safety-1207/freshwater-fix/targeted-review").mkdir(parents=True, exist_ok=True)
+            out = Path("/workspace/alert-safety-1207/freshwater-fix/targeted-review/sched-%s.json" % name)
+            out.write_text(json.dumps(data, indent=1, default=str))
+        except OSError:
+            pass
+
+    def test_all_due_at_once_45s_each(self):
+        stats, gaps = self.simulate(1200)
+        self.report("all-due-45s", {"stats": stats, "gaps": gaps})
+        for rid in PUBLIC:
+            self.assertEqual(stats[rid]["unavail_s"], 0, (rid, stats, gaps))
+            self.assertLessEqual(stats[rid]["max_ok_age"], 225, rid)
+            self.assertLessEqual(gaps[rid]["worst_staleness_s"], 225, rid)
+
+    def test_long_usgs_assembly_in_flight(self):
+        stats, gaps = self.simulate(1200, usgs_in_flight=True)
+        self.report("usgs-in-flight", {"stats": stats, "gaps": gaps})
+        for rid in PUBLIC:
+            self.assertEqual(stats[rid]["unavail_s"], 0, (rid, stats))
+            self.assertLessEqual(stats[rid]["max_ok_age"], 225, rid)
+
+    def test_one_region_failing_repeatedly(self):
+        stats, gaps = self.simulate(1200, fail=("jordan-lake",))
+        self.report("jordan-failing", {"stats": stats, "gaps": gaps})
+        for rid in ("falls-lake", "neuse-river"):
+            self.assertEqual(stats[rid]["unavail_s"], 0, (rid, stats))
+            self.assertLessEqual(stats[rid]["max_ok_age"], 225, rid)
+        j = stats["jordan-lake"]
+        self.assertLessEqual(j["first_unavail"], 179 + 45 + 1)          # shown as Unavailable as soon as the failure is known
+        a = self.view("jordan-lake")["alerts"]
+        self.assertEqual((a["status"], a.get("coverage")), ("unavailable", "unverified"))
+        req = gaps["jordan-lake"]["requests"]
+        self.assertTrue(all(b - a >= 45 + freshwater.ALERT_RETRY_S for a, b in zip(req, req[1:])), req)   # 60 s retry kept
