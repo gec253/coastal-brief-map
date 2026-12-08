@@ -30,6 +30,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlparse, quote_plus, unquote
 from urllib.request import Request, urlopen
 
+import salt_upstream_log
+
 ROOT = Path(__file__).resolve().parent
 CACHE_DIR = ROOT / "cache"
 ADS_PATH = ROOT / "data" / "ads.json"
@@ -457,28 +459,36 @@ def fetch_url(url: str, tries: int = 4, timeout: float = 45, backoff: float | No
     """
     headers = {"User-Agent": UA, "Accept": "*/*"}
     last_status, last_ctype, last_body = 502, "text/plain; charset=utf-8", b"upstream error"
+    last_result = "error"
     for attempt in range(tries):
+        salt_upstream_log.mark_attempt(attempt + 1)
         try:
             req = Request(url, headers=headers)
             with urlopen(req, timeout=timeout) as resp:
                 body = resp.read()
                 status = getattr(resp, "status", 200)
                 ctype = resp.headers.get("Content-Type", "application/octet-stream")
+                salt_upstream_log.mark_result("ok" if status == 200 else "http")
                 return status, ctype, body
         except HTTPError as e:
             last_body = e.read() or b""
             last_status = e.code
             last_ctype = e.headers.get("Content-Type", "text/plain") if e.headers else "text/plain"
+            last_result = "http"
             if last_status in (502, 503, 504) and attempt < tries - 1:
                 time.sleep(backoff if backoff is not None else 0.8 * (2 ** attempt))
                 continue
+            salt_upstream_log.mark_result(last_result)
             return last_status, last_ctype, last_body
         except (URLError, TimeoutError, OSError) as e:
             last_status, last_ctype, last_body = 502, "text/plain; charset=utf-8", ("upstream error: %s" % e).encode()
+            last_result = "timeout" if isinstance(e, TimeoutError) or "timed out" in str(e).lower() else "error"
             if attempt < tries - 1:
                 time.sleep(backoff if backoff is not None else 0.8 * (2 ** attempt))
                 continue
+            salt_upstream_log.mark_result(last_result)
             return last_status, last_ctype, last_body
+    salt_upstream_log.mark_result(last_result)
     return last_status, last_ctype, last_body
 
 
@@ -1773,28 +1783,36 @@ def fetch_url_quiet(url: str, tries: int = 3) -> tuple[int, str, bytes]:
     """GET that never puts the request URL (which may hold a key) into error text."""
     headers = {"User-Agent": UA, "Accept": "*/*"}
     last_status, last_ctype, last_body = 502, "text/plain; charset=utf-8", b"upstream error"
+    last_result = "error"
     for attempt in range(tries):
+        salt_upstream_log.mark_attempt(attempt + 1)
         try:
             req = Request(url, headers=headers)
             with urlopen(req, timeout=45) as resp:
                 body = resp.read()
                 status = getattr(resp, "status", 200)
                 ctype = resp.headers.get("Content-Type", "application/octet-stream")
+                salt_upstream_log.mark_result("ok" if status == 200 else "http")
                 return status, ctype, body
         except HTTPError as e:
             last_body = e.read() or b""
             last_status = e.code
             last_ctype = e.headers.get("Content-Type", "text/plain") if e.headers else "text/plain"
+            last_result = "http"
             if last_status in (502, 503, 504) and attempt < tries - 1:
                 time.sleep(0.8 * (2 ** attempt))
                 continue
+            salt_upstream_log.mark_result(last_result)
             return last_status, last_ctype, last_body
-        except (URLError, TimeoutError, OSError):
+        except (URLError, TimeoutError, OSError) as e:
             last_status, last_ctype, last_body = 502, "text/plain; charset=utf-8", b"upstream error"
+            last_result = "timeout" if isinstance(e, TimeoutError) or "timed out" in str(e).lower() else "error"
             if attempt < tries - 1:
                 time.sleep(0.8 * (2 ** attempt))
                 continue
+            salt_upstream_log.mark_result(last_result)
             return last_status, last_ctype, last_body
+    salt_upstream_log.mark_result(last_result)
     return last_status, last_ctype, last_body
 
 
@@ -1873,7 +1891,15 @@ def _refresh_radar_mem(force: bool = False) -> dict:
             record_radar_cache_hit()
             return mem["client"]
         url = WEATHERAPI_ORIGIN + "/v1/radar.json?key=" + key + "&q=" + RADAR_Q
+        _radar_t0 = time.time()
         status, ctype, body = fetch_url_quiet(url, tries=3)
+        # Diagnostic only: never pass url (it contains the API key).
+        salt_upstream_log.log_event(
+            source="weatherapi", path="/v1/radar.json",
+            duration=time.time() - _radar_t0, cache="miss", status=status,
+            result=salt_upstream_log.take_result() or ("ok" if status == 200 else "http"),
+            timeout=45, tries=3, attempts=salt_upstream_log.take_attempts(),
+        )
         upstream_error = True
         try:
             if status != 200:
@@ -4011,7 +4037,14 @@ def _boot_alert_coverage(data: bytes, region_id: str | None) -> bytes:
         return data
 
 
-conditions.install(cache_get, cache_get_any_except_alerts, cache_put_ttl, lambda url: fetch_url(url, tries=2))
+# Saltwater diagnostic logging (Ed t776u/t778u proposal, ported to 6ccdd49). Timeouts, retries and cache
+# behaviour stay exactly as they were: fetch_url(..., tries=2) default timeout 45s. The alert-safety
+# stale-alert exclusion (cache_get_any_except_alerts) is passed through unchanged.
+conditions.install(*salt_upstream_log.wrap_hooks(
+    cache_get, cache_get_any_except_alerts, cache_put_ttl,
+    lambda url: fetch_url(url, tries=2),
+    timeout=45, tries=2,
+))
 
 def _freshwater_fetch(url, timeout=None, tries=None):
     # Freshwater-only bound from freshwater.FETCH_*. Saltwater still uses default fetch_url (45s / 4 or 2).
