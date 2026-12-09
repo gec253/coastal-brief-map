@@ -23,6 +23,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode
+from zoneinfo import ZoneInfo
 
 import conditions
 
@@ -1320,13 +1321,24 @@ def _apply_stats(payload, stats_lookup):
     return payload
 
 
+_ET = ZoneInfo("America/New_York")
+
+
+def _et_calendar_day(now):
+    """America/New_York calendar date of the instant `now` (EST or EDT as in force at that instant).
+    A naive datetime is read as UTC, the same convention as datetime.now(timezone.utc) used by the caller."""
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
+    return now.astimezone(_ET).date()
+
+
 def _assemble_build(rid):
     """Build and cache one region's payload. Per-source waits are bounded; nothing is invented."""
     with _LOCK:
         epoch = _EPOCH
     r = regions()[rid]
     now = datetime.now(timezone.utc)
-    et_today = (now - timedelta(hours=5)).date()  # stats are keyed by calendar day; ET is close enough
+    et_today = _et_calendar_day(now)  # USGS daily statistics are keyed by the America/New_York calendar day (EST and EDT)
     lake = r.get("lake")
     river = r.get("river") or []
     inflows = r.get("inflows") or []
