@@ -35,6 +35,21 @@ WEATHERAPI_SECRET = "https://api.weatherapi.com/v1/radar.json?key=SUPERSECRETKEY
 SECRET_TOKEN = "https://example.test/data?token=abcDEF&station=8654467&product=wind"
 
 
+_SAVED_HOOKS = {}
+
+
+def setUpModule():
+    # Importing server installs the production hooks. Keep them, and put them back when this module finishes, so
+    # nothing here leaves stubbed conditions hooks behind for tests that run later in the same process
+    # (e.g. the behavior-based tests.test_alert_safety_1206 install check).
+    import server  # noqa: F401
+    _SAVED_HOOKS.update(conditions._hooks)
+
+
+def tearDownModule():
+    conditions._hooks.update(_SAVED_HOOKS)
+
+
 def _fields(line: str) -> dict:
     out = {}
     parts = line.split()
