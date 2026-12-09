@@ -254,5 +254,91 @@ class V4PartialAndRetry(unittest.TestCase):
         self.assertIn("falls-lake", freshwater._PARTIAL)
 
 
+# ---- Freshwater USGS daily-statistics day: America/New_York calendar day (EST and EDT) ----
+# Frozen clocks only; no network. The former fixed UTC-5 offset picked the previous calendar day's statistics
+# from 00:00 to 00:59 ET while daylight time is in force.
+from datetime import date  # noqa: E402
+from zoneinfo import ZoneInfo  # noqa: E402
+from _clock import _frozen  # noqa: E402
+
+_UTC = timezone.utc
+_ET_DAY_CASES = (  # (UTC instant, expected ET calendar day, label)
+    (datetime(2026, 12, 6, 17, 0, tzinfo=_UTC), date(2026, 12, 6), "EST noon"),
+    (datetime(2027, 1, 15, 4, 59, tzinfo=_UTC), date(2027, 1, 14), "EST 23:59 the previous day"),
+    (datetime(2027, 1, 15, 5, 0, tzinfo=_UTC), date(2027, 1, 15), "EST midnight"),
+    (datetime(2027, 1, 15, 5, 30, tzinfo=_UTC), date(2027, 1, 15), "EST 00:30"),
+    (datetime(2027, 3, 14, 6, 30, tzinfo=_UTC), date(2027, 3, 14), "spring-forward day, 01:30 EST before the jump"),
+    (datetime(2027, 3, 14, 6, 59, tzinfo=_UTC), date(2027, 3, 14), "spring-forward day, 01:59 EST"),
+    (datetime(2027, 3, 14, 7, 0, tzinfo=_UTC), date(2027, 3, 14), "spring-forward day, 03:00 EDT after the jump"),
+    (datetime(2027, 3, 14, 7, 30, tzinfo=_UTC), date(2027, 3, 14), "spring-forward day, 03:30 EDT"),
+    (datetime(2027, 3, 15, 3, 59, tzinfo=_UTC), date(2027, 3, 14), "EDT 23:59 the previous day"),
+    (datetime(2027, 3, 15, 4, 0, tzinfo=_UTC), date(2027, 3, 15), "EDT midnight"),
+    (datetime(2027, 3, 15, 4, 30, tzinfo=_UTC), date(2027, 3, 15), "EDT 00:30"),
+    (datetime(2027, 7, 4, 4, 30, tzinfo=_UTC), date(2027, 7, 4), "summer EDT 00:30"),
+    (datetime(2027, 7, 5, 3, 30, tzinfo=_UTC), date(2027, 7, 4), "summer EDT 23:30"),
+    (datetime(2027, 11, 7, 4, 0, tzinfo=_UTC), date(2027, 11, 7), "fall-back day, 00:00 EDT"),
+    (datetime(2027, 11, 7, 4, 30, tzinfo=_UTC), date(2027, 11, 7), "fall-back day, 00:30 EDT"),
+    (datetime(2027, 11, 7, 5, 30, tzinfo=_UTC), date(2027, 11, 7), "fall-back day, first 01:30 (EDT)"),
+    (datetime(2027, 11, 7, 6, 30, tzinfo=_UTC), date(2027, 11, 7), "fall-back day, second 01:30 (EST)"),
+    (datetime(2027, 11, 8, 4, 59, tzinfo=_UTC), date(2027, 11, 7), "EST 23:59 the previous day"),
+    (datetime(2027, 11, 8, 5, 0, tzinfo=_UTC), date(2027, 11, 8), "EST midnight after fall-back"),
+)
+
+
+class FreshwaterStatsDayET(unittest.TestCase):
+    """The USGS daily-statistics day is the America/New_York calendar day in every supported freshwater region."""
+
+    def _stats_days(self, rid, now):
+        seen = []
+        with patch("freshwater.datetime", _frozen(now)), \
+                patch("freshwater.usgs_iv", return_value=({}, {})), \
+                patch("freshwater._stats_sites", side_effect=lambda specs, iv, n: [s["usgs"] for s in specs if s]), \
+                patch("freshwater.usgs_daily_stats", side_effect=lambda site, day: seen.append(day)), \
+                patch("freshwater.nwps", return_value={"status": "unavailable"}), \
+                patch("freshwater.qpf_block", return_value={"status": "unavailable"}), \
+                patch("freshwater.alerts_point", return_value={"status": "unavailable", "items": []}), \
+                patch("freshwater.usace_guide_check", return_value={"status": "unavailable"}), \
+                patch("conditions.forecast_block", return_value={"status": "unavailable"}):
+            freshwater.reset_caches()
+            self.addCleanup(freshwater.reset_caches)
+            freshwater._assemble_build(rid)
+        return seen
+
+    def test_every_supported_region_requests_the_et_calendar_day(self):
+        rids = tuple(freshwater.regions())
+        self.assertGreaterEqual(len(rids), 4)
+        for rid in rids:
+            for now, want, label in _ET_DAY_CASES:
+                with self.subTest(region=rid, case=label, now=now.isoformat()):
+                    days = self._stats_days(rid, now)
+                    self.assertTrue(days, "no daily-statistics request was made")
+                    self.assertEqual(set(days), {want})
+
+    def test_helper_matches_zoneinfo_for_aware_and_naive_inputs(self):
+        et = ZoneInfo("America/New_York")
+        for now, want, label in _ET_DAY_CASES:
+            with self.subTest(case=label):
+                self.assertEqual(freshwater._et_calendar_day(now), want)
+                self.assertEqual(freshwater._et_calendar_day(now.astimezone(et)), want)      # ET-aware caller
+                self.assertEqual(freshwater._et_calendar_day(now.replace(tzinfo=None)), want)  # naive = UTC
+
+    def test_statistics_row_for_the_et_day_is_the_one_shown(self):
+        # End to end through the real stats parser: 00:30 EDT on Jul 4 must show the Jul 4 row, not Jul 3.
+        rdb = ("agency_cd\tsite_no\tparameter_cd\tts_id\tloc_web_ds\tmonth_nu\tday_nu\tbegin_yr\tend_yr\tcount_nu"
+               "\tmax_va\tmin_va\tp10_va\tp25_va\tp50_va\tp75_va\tp90_va\n"
+               "5s\t15s\t5s\t10n\t15s\t3n\t3n\t4n\t4n\t8n\t12n\t12n\t12n\t12n\t12n\t12n\t12n\n"
+               "USGS\t02087183\t00060\t1\t\t7\t3\t1990\t2025\t30\t900\t10\t20\t30\t333\t500\t700\n"
+               "USGS\t02087183\t00060\t1\t\t7\t4\t1990\t2025\t30\t900\t10\t20\t30\t444\t500\t700\n")
+        now = datetime(2027, 7, 4, 4, 30, tzinfo=_UTC)   # 00:30 EDT Jul 4
+        with patch("freshwater._get_text", return_value=rdb):
+            freshwater.reset_caches()
+            self.addCleanup(freshwater.reset_caches)
+            got = freshwater._usgs_daily_stats_fetch("02087183", freshwater._et_calendar_day(now))
+        self.assertEqual(got["p50"], 444.0)
+        with patch("freshwater._get_text", return_value=rdb):
+            old_day = (now - timedelta(hours=5)).date()   # the superseded fixed offset: Jul 3
+            self.assertEqual(freshwater._usgs_daily_stats_fetch("02087183", old_day)["p50"], 333.0)
+
+
 if __name__ == "__main__":
     unittest.main()
