@@ -403,6 +403,9 @@ class Budget(unittest.TestCase):
             "tests/test_freshwater_alert_refresh_1207.py",
             "tests/fw_alert_clock_harness.js",
         }
+        # Ed named authorization (Dec 9, 2026): windgrid.py + tests/test_windgrid_dedup.py only, hash-pinned.
+        from tests._windgrid_allow import allowed as _windgrid_allowed
+        authorized |= _windgrid_allowed(ROOT)
         self.assertLessEqual(changed, authorized, changed - authorized)
 
 
