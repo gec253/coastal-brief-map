@@ -273,6 +273,27 @@ def _emit(line: str) -> None:
         sink.append(line)
 
 
+def _called_from_freshwater(max_depth: int = 4) -> bool:
+    """True when a hook was reached from code in the freshwater module.
+
+    Freshwater shares conditions._hooks (cache_get / cache_get_any / cache_put_ttl) with saltwater but has its
+    own "freshwater upstream" log line and its own bounded fetch, so its cache lookups must not be logged as
+    "salt upstream" events (Ed t820u Priority 2). Inspects only the module name of the nearest few frames;
+    any failure means "not freshwater", so a line is logged exactly as before.
+    """
+    try:
+        f = sys._getframe(2)   # 0 = here, 1 = the wrapped hook, 2 = its caller
+        for _ in range(max_depth):
+            if f is None:
+                return False
+            if f.f_globals.get("__name__") == "freshwater":
+                return True
+            f = f.f_back
+    except Exception:
+        pass
+    return False
+
+
 def wrap_hooks(cache_get, cache_get_any, cache_put_ttl, fetch, timeout=45, tries=2):
     """Wrap conditions.install hooks. Return values and side effects are unchanged."""
     tls = threading.local()
@@ -287,7 +308,7 @@ def wrap_hooks(cache_get, cache_get_any, cache_put_ttl, fetch, timeout=45, tries
         _flush_pending()
         t0 = time.time()
         hit = cache_get(url)
-        if hit and hit[0] == 200:
+        if hit and hit[0] == 200 and not _called_from_freshwater():
             log_event(
                 url=url, duration=time.time() - t0,
                 cache="hit", status=hit[0], result="ok",
