@@ -386,6 +386,13 @@ class HomepageRender(unittest.TestCase):
           "lastKnown": {"items": [{"event": "Flood Warning", "ends": (T0 + timedelta(hours=8)).isoformat()}],
                         "retrievedAt": T0.isoformat(), "retrievedAtET": "12:00 PM ET"}}
 
+    def setUp(self):
+        # Deterministic clock (C.1 completion, Ed pt815u): render "now" = T0 + 1 h, the same ET day as the
+        # fixture, so homepage_boot.et_time does not add a weekday prefix ("Mon 8:00 PM") once the real date
+        # passes Dec 7, 2026. Test-only; no app change, every assertion unchanged.
+        import tests._clock as clock
+        clock.freeze_modules(self, T0 + timedelta(hours=1), "homepage_boot", "sprint_home", "signature_helm")
+
     def test_last_known_on_freshwater_homepage(self):
         m, helm, strip = _view_states(self.LK)
         self.assertEqual((m["state"], m.get("lastKnown"), m.get("coverage")), ("unknown", True, "unverified"))
