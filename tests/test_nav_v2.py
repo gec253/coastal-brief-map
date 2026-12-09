@@ -404,6 +404,11 @@ class Budget(unittest.TestCase):
             "tests/fw_alert_clock_harness.js",
         }
         # Ed named authorization (Dec 9, 2026): windgrid.py + tests/test_windgrid_dedup.py only, hash-pinned.
+        # Ed t821u named authorization (Dec 9, 2026): fingerprint lock on tests/_windgrid_allow.py itself.
+        import hashlib as _hashlib
+        self.assertEqual(_hashlib.sha256((ROOT / "tests/_windgrid_allow.py").read_bytes()).hexdigest(),
+                         "9e877576ba62382e7a6807282508b17a9e3884c3bf3b5851b34cb8804537447f",
+                         "tests/_windgrid_allow.py differs from the authorized version")
         from tests._windgrid_allow import allowed as _windgrid_allowed
         authorized |= _windgrid_allowed(ROOT)
         self.assertLessEqual(changed, authorized, changed - authorized)
