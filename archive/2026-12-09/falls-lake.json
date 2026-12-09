@@ -41,8 +41,8 @@
   "upcoming": []
  },
  "issueDate": "2026-12-09",
- "issuedAt": "2026-12-09T10:19:30.054900+00:00",
- "issuedEt": "Wed Dec 9, 5:19 AM ET",
+ "issuedAt": "2026-12-09T10:22:38.106248+00:00",
+ "issuedEt": "Wed Dec 9, 5:22 AM ET",
  "items": [
   [
    "Alerts",
@@ -54,11 +54,11 @@
   ],
   [
    "Dam release",
-   "29 cfs below Falls Dam (regulated)."
+   "29 cfs below Falls Dam (regulated), below lowest daily mean for this date."
   ],
   [
    "Inflows",
-   "Eno River near Durham 57.6 cfs; Flat River at Bahama 73.7 cfs."
+   "Eno River near Durham 57.6 cfs, normal; Flat River at Bahama 73.7 cfs, normal."
   ],
   [
    "Water temp",
@@ -91,10 +91,11 @@
  "regionId": "falls-lake",
  "sources": "USGS, USACE Wilmington District, NWS",
  "take": [
-  "The lake is 5.4 ft below its guide curve, so more shoreline is exposed than usual; check NCWRC ramp notices before launching."
+  "The lake is 5.4 ft below its guide curve, so more shoreline is exposed than usual; check NCWRC ramp notices before launching.",
+  "Flow below the dam is very low for the date."
  ],
  "validation": {
-  "checkedAt": "2026-12-09T10:19:30.054900+00:00",
+  "checkedAt": "2026-12-09T10:22:38.106248+00:00",
   "checks": [
    "region",
    "location",
@@ -106,5 +107,5 @@
   "status": "ok"
  },
  "waterType": "freshwater",
- "words": 102
+ "words": 121
 }
