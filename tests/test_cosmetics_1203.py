@@ -269,6 +269,9 @@ class Isolation(unittest.TestCase):
             "sprint_home.py",
             "tests/test_freshwater_alert_refresh_1207.py",
             "tests/fw_alert_clock_harness.js",
+            # Ed t820u Priority 2 (Dec 9, 2026): saltwater upstream diagnostic logging, exactly these two new files (server.py already listed).
+            "salt_upstream_log.py",
+            "tests/test_salt_upstream_log.py",
         }
         # Ed named authorization (Dec 9, 2026): windgrid.py + tests/test_windgrid_dedup.py only, hash-pinned.
         # Ed t821u named authorization (Dec 9, 2026): fingerprint lock on tests/_windgrid_allow.py itself.
