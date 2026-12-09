@@ -657,6 +657,14 @@ def build(kind, spec, res, stations, anchor, status, tried):
         out["station"]["name"] = spec["stationLabel"]
     if spec.get("note"):
         out["note"] = spec["note"]
+    # Duck Pier review 1209: a configured role such as "Air at Duck Pier" names the preferred
+    # (first) source. When a later source in the list supplied the reading, name that station.
+    sources = spec.get("sources") or []
+    role = out.get("role")
+    name = (out.get("station") or {}).get("name")
+    if (isinstance(role, str) and name and sources and sources[0] != sid
+            and re.search(r"\sat\s", role)):
+        out["role"] = re.sub(r"\sat\s.*$", " at " + name, role)
     return out
 
 

@@ -65,6 +65,14 @@
     });
     return '<ul class="src-raw">' + parts.join("") + "</ul>";
   }
+  // Duck Pier review 1209: "tried" lists the sources checked before the one shown, in configured
+  // order. Only when the shown station is not the first tried source is it a backup; when the
+  // preferred station itself is shown (stale, or unavailable) the others were merely also checked.
+  function shownFromBackup(r) {
+    const st = (r && r.station) || {};
+    const tried = (r && r.tried) || [];
+    return !!(st.id && tried.length && tried[0] && tried[0].id && tried[0].id !== st.id && r.status !== "unavailable");
+  }
   function srcCaption(r, opts) {
     opts = opts || {};
     const st = (r && r.station) || {};
@@ -78,7 +86,9 @@
       (r.time ? "<p>Observed " + esc(etTime(r.time)) + " (" + esc(ago(ageNow(r.time))) + "). Marked stale after " + esc(r.staleAfterMin) + " min.</p>" : "") +
       (r.status === "unavailable" ? "<p>No usable report right now" + (r.lastReport ? "; last report " + esc(etTime(r.lastReport)) : "") + ". Nothing is shown in its place.</p>" : "") +
       (r.note ? "<p>" + esc(r.note) + "</p>" : "") +
-      (fallback.length ? "<p>Preferred station " + esc(fallback.map(function (t) { return t.id + " (" + t.result + ")"; }).join(", ")) + ", so this reading is from " + esc(st.id) + ".</p>" : "") +
+      (fallback.length ? (shownFromBackup(r)
+        ? "<p>Preferred station " + esc(fallback.map(function (t) { return t.id + " (" + t.result + ")"; }).join(", ")) + ", so this reading is from " + esc(st.id) + ".</p>"
+        : "<p>Also checked: " + esc(fallback.map(function (t) { return t.id + " (" + t.result + ")"; }).join(", ")) + ".</p>") : "") +
       (r.raw ? "<p>As reported" + (r.rawUnits ? " (" + esc(r.rawUnits) + ")" : "") + ":</p>" + rawList(r.raw) : "") +
       (opts.note ? "<p>" + esc(opts.note) + "</p>" : "") +
       '<p class="src-links">' + (st.url ? '<a href="' + esc(st.url) + '" target="_blank" rel="noopener">Station page</a>' : "") +
