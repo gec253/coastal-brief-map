@@ -589,3 +589,115 @@ class BaselineHookComposition(unittest.TestCase):
         self.assertEqual(out[True][1], b'{"data":[]}')
         self.assertEqual(_fields(out[True][2][0])["cache"], "miss")
         self.assertEqual(_fields(out[True][3][0])["cache"], "stale")
+
+
+USGS_IV = "https://waterservices.usgs.gov/nwis/iv/?sites=02089000&parameterCd=00060&format=json"
+
+
+class FreshwaterNotMislabeled(unittest.TestCase):
+    """Ed t820u Priority 2: freshwater shares conditions._hooks with saltwater but has its own
+    "freshwater upstream" log line. Its cache lookups must never be written as "salt upstream" events,
+    while saltwater lookups of the very same URL are still logged."""
+
+    def setUp(self):
+        import freshwater
+        self.fw = freshwater
+        self._saved = dict(conditions._hooks)
+        self._saved_fetch = freshwater._FETCH
+        self.lines = []
+        sul.set_sink(self.lines)
+        self.store = {USGS_IV: b'{"value":{"timeSeries":[]}}'}
+        self.stale = {}
+        self.fetch_calls = []
+
+    def tearDown(self):
+        sul.set_sink(None)
+        conditions._hooks.update(self._saved)
+        self.fw._FETCH = self._saved_fetch
+
+    def _install(self, fetch_status=200):
+        def cache_get(url):
+            b = self.store.get(url)
+            return (200, "application/json", b) if b is not None else None
+
+        def cache_any(url):
+            b = self.stale.get(url)
+            return (200, "application/json", b) if b is not None else None
+
+        def cache_put(url, ttl, body, ctype="application/octet-stream"):
+            self.store[url] = body
+
+        def fetch(url, timeout=None, tries=None):
+            self.fetch_calls.append(url)
+            return fetch_status, "application/json", (b'{"fresh":1}' if fetch_status == 200 else b"upstream error")
+
+        conditions.install(*sul.wrap_hooks(cache_get, cache_any, cache_put, lambda u: fetch(u), timeout=45, tries=2))
+        return fetch
+
+    def _salt_lines(self):
+        return [l for l in self.lines if l.startswith("salt upstream")]
+
+    def test_freshwater_cache_hit_with_bounded_fetch_not_logged(self):
+        self.fw.install_fetch(self._install())
+        body = self.fw._get_body(USGS_IV, 300)
+        self.assertEqual(body, b'{"value":{"timeSeries":[]}}')
+        self.assertEqual(self._salt_lines(), [])
+        self.assertEqual(self.fetch_calls, [])           # a hit makes no upstream request
+
+    def test_freshwater_cache_hit_through_conditions_path_not_logged(self):
+        self._install()
+        self.fw._FETCH = None                            # freshwater falls back to conditions.get_json
+        body = self.fw._get_body(USGS_IV, 300)
+        self.assertEqual(body, b'{"value":{"timeSeries":[]}}')
+        self.assertEqual(self._salt_lines(), [])
+
+    def test_same_url_requested_by_saltwater_is_still_logged(self):
+        self._install()
+        self.assertEqual(conditions.get_json(USGS_IV, 300), b'{"value":{"timeSeries":[]}}')
+        lines = self._salt_lines()
+        self.assertEqual(len(lines), 1)
+        f = _fields(lines[0])
+        self.assertEqual((f["source"], f["cache"], f["status"]), ("usgs", "hit", "200"))
+
+    def test_freshwater_miss_and_stale_fallback_not_logged_and_bodies_unchanged(self):
+        fetch = self._install(fetch_status=502)
+        self.fw.install_fetch(fetch)
+        self.store.clear()
+        self.stale[USGS_IV] = b'{"stale":1}'
+        self.assertEqual(self.fw._get_body(USGS_IV, 300), b'{"stale":1}')   # stale copy still served
+        self.assertEqual(self._salt_lines(), [])
+        self.assertTrue(self.fetch_calls and set(self.fetch_calls) == {USGS_IV})   # freshwater's own retry policy
+
+    def test_freshwater_success_body_identical_logging_on_or_off(self):
+        out = []
+        for enabled in (True, False):
+            sul.set_enabled(enabled)
+            try:
+                self.store.clear()
+                self.fw.install_fetch(self._install())
+                out.append(self.fw._get_body(USGS_IV, 300))
+            finally:
+                sul.set_enabled(True)
+        self.assertEqual(out[0], out[1])
+        self.assertEqual(out[0], b'{"fresh":1}')
+        self.assertEqual(self._salt_lines(), [])
+
+    def test_frame_inspection_failure_logs_as_before(self):
+        self._install()
+        orig = sul.sys._getframe
+
+        def boom(*a, **k):
+            raise ValueError("no frames")
+        sul.sys._getframe = boom
+        try:
+            self.assertFalse(sul._called_from_freshwater())
+        finally:
+            sul.sys._getframe = orig
+        self.assertFalse(sul._called_from_freshwater(max_depth=0))
+
+    def test_nonfreshwater_thread_is_logged(self):
+        self._install()
+        t = threading.Thread(target=lambda: conditions.get_json(USGS_IV, 300))
+        t.start()
+        t.join()
+        self.assertEqual(len(self._salt_lines()), 1)
