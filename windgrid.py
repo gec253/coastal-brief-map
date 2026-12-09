@@ -137,9 +137,41 @@ def sample(g: dict, lat: float, lon: float):
     return out[0], out[1]
 
 
+_inflight: dict = {}   # key -> {"ev": Event, "out": dict | None}; entry exists only while a fetch runs
+FLIGHT_WAIT = 60.0     # seconds a follower waits for the in-flight leader before answering "unavailable"
+
+
 def latest_grid(now: float | None = None, ahead: int = 0) -> dict:
     """Newest GFS run with the forecast hour nearest to now (+ ahead hours). Cached 30 minutes
-    per step. ahead must be one of AHEAD_HOURS; anything else is treated as 0."""
+    per step. ahead must be one of AHEAD_HOURS; anything else is treated as 0.
+    Single-flight: concurrent cold callers for the same step share one upstream assembly.
+    Failures are never cached; waiters get the leader's result (ok or the same error shape)."""
+    now = now or time.time()
+    ahead = ahead if ahead in AHEAD_HOURS else 0
+    key = "v" if ahead == 0 else "v+%d" % ahead
+    with _lock:
+        hit = _cache.get(key)
+        if hit and now - hit[0] < 1800:
+            return hit[1]
+        fl = _inflight.get(key)
+        leader = fl is None
+        if leader:
+            fl = _inflight[key] = {"ev": threading.Event(), "out": None}
+    if not leader:
+        if fl["ev"].wait(FLIGHT_WAIT) and fl["out"] is not None:
+            return fl["out"]
+        return {"ok": False, "error": "Model wind is unavailable right now.", "detail": "timed out waiting for in-flight fetch"}
+    try:
+        fl["out"] = _latest_grid_uncoalesced(now, ahead)
+        return fl["out"]
+    finally:
+        with _lock:
+            _inflight.pop(key, None)
+        fl["ev"].set()
+
+
+def _latest_grid_uncoalesced(now: float | None = None, ahead: int = 0) -> dict:
+    """The original assembly (unchanged): cache check, up to 4 NOMADS attempts, cache only on success."""
     now = now or time.time()
     ahead = ahead if ahead in AHEAD_HOURS else 0
     key = "v" if ahead == 0 else "v+%d" % ahead
