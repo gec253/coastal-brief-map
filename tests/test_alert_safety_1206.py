@@ -6,6 +6,7 @@ server.py installs into conditions (the install line is checked separately)."""
 from __future__ import annotations
 
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -229,9 +230,29 @@ class AdsStayFailSafe(_Base):
 class InstallLineAndDashboard(unittest.TestCase):
     def test_server_installs_alert_safe_fallback(self):
         src = (ROOT / "server.py").read_text()
-        self.assertIn("conditions.install(cache_get, cache_get_any_except_alerts, cache_put_ttl,", src)
+        # Ed t820u Priority 2 (Dec 9): accept the direct install or the same install wrapped by the saltwater
+        # diagnostic logging, but only when the stale-fallback hook is cache_get_any_except_alerts.
+        direct = "conditions.install(cache_get, cache_get_any_except_alerts, cache_put_ttl,"
+        wrapped = ("conditions.install(*salt_upstream_log.wrap_hooks(\n"
+                   "    cache_get, cache_get_any_except_alerts, cache_put_ttl,")
+        self.assertTrue(direct in src or wrapped in src, "install must pass cache_get_any_except_alerts")
         self.assertNotIn("conditions.install(cache_get, cache_get_any, cache_put_ttl,", src)
-        self.assertIs(conditions._hooks["cache_get_any"], server.cache_get_any_except_alerts)
+        self.assertIsNone(re.search(
+            r"conditions\.install\(\*salt_upstream_log\.wrap_hooks\(\s*cache_get,\s*cache_get_any\s*,", src))
+        # Behaviour, through whatever hook is installed (wrapper included): an expired NWS alert copy is
+        # never returned; an expired non-alert copy still is.
+        with tempfile.TemporaryDirectory() as tmp, \
+                patch.object(server, "CACHE_DIR", Path(tmp)), \
+                patch.dict(conditions._hooks, {"fetch": lambda u: (502, "text/plain", b"upstream error")}):
+            alert_url = "https://api.weather.gov/alerts/active?status=actual&zone=AMZ158"
+            obs_url = ("https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=wind"
+                       "&station=8654467&date=latest")
+            server.cache_put_ttl(alert_url, -1, b'{"features": []}')
+            server.cache_put_ttl(obs_url, -1, b'{"data": []}')
+            self.assertIsNotNone(server.cache_get_any(alert_url))      # the expired copy exists
+            self.assertIsNone(conditions._hooks["cache_get_any"](alert_url))
+            self.assertIsNone(conditions.get_json(alert_url, 300))
+            self.assertEqual(conditions.get_json(obs_url, 60), b'{"data": []}')
         for u in ("https://api.weather.gov/alerts/active?status=actual&zone=AMZ158",
                   "https://api.weather.gov/alerts?zone=AMZ158&start=x", "https://api.weather.gov/alerts"):
             self.assertTrue(server._is_nws_alerts_url(u), u)
