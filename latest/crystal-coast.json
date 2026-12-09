@@ -1,38 +1,38 @@
 {
  "astro": {
-  "date": "2026-12-08",
+  "date": "2026-12-09",
   "label": "Beaufort Inlet",
   "lat": 34.695,
   "lon": -76.668,
   "moon": {
    "calculatedFor": "local noon ET",
-   "fraction": 0.0012,
+   "fraction": 0.0036,
    "illuminationPct": 0,
    "name": "New Moon",
-   "waxing": false
+   "waxing": true
   },
   "regionId": "crystal-coast",
   "source": "Computed locally from the NOAA Solar Calculator equations and Meeus (Astronomical Algorithms, ch. 48). Not a live USNO fetch.",
   "status": "ok",
-  "sunrise": "2026-12-08T07:01:28.574942-05:00",
-  "sunriseEt": "7:01 AM",
-  "sunset": "2026-12-08T16:55:42.419113-05:00",
+  "sunrise": "2026-12-09T07:02:15.197776-05:00",
+  "sunriseEt": "7:02 AM",
+  "sunset": "2026-12-09T16:55:49.886221-05:00",
   "sunsetEt": "4:55 PM",
   "tz": "America/New_York"
  },
- "forecastUpdated": "2026-12-08T08:46:21+00:00",
+ "forecastUpdated": "2026-12-09T06:25:58+00:00",
  "freshness": [
   {
    "label": "Wind",
    "stale": false,
    "station": "CLKN7",
-   "time": "4:40 AM ET"
+   "time": "4:50 AM ET"
   },
   {
    "label": "Seas",
    "stale": false,
    "station": "41159",
-   "time": "3:56 AM ET"
+   "time": "4:56 AM ET"
   },
   {
    "label": "Swell",
@@ -44,115 +44,73 @@
    "label": "Barometer",
    "stale": false,
    "station": "8656483",
-   "time": "5:06 AM ET"
+   "time": "5:12 AM ET"
   },
   {
    "label": "Water level",
    "stale": false,
    "station": "8656483",
-   "time": "5:06 AM ET"
+   "time": "5:12 AM ET"
   },
   {
    "label": "Water temp",
    "stale": false,
    "station": "8656483",
-   "time": "5:06 AM ET"
+   "time": "5:12 AM ET"
   }
  ],
  "hazards": {
-  "current": [
-   {
-    "areas": "S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM",
-    "ends": "2026-12-08T11:00:00-05:00",
-    "event": "Small Craft Advisory",
-    "kind": "advisory",
-    "local": [
-     "S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM",
-     "S of Cape Lookout NC to Surf City NC out to 20 NM"
-    ],
-    "localUgc": [
-     "AMZ156",
-     "AMZ158"
-    ],
-    "onset": "2026-12-08T00:36:00-05:00",
-    "products": [
-     {
-      "areas": "S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM",
-      "certainty": "Likely",
-      "description": "* WHAT...Northeast winds 20 to 25 kt with gusts up to 30 kt and\nseas 4 to 6 ft.\n\n* WHERE...The coastal waters from Ocracoke Inlet to Surf City.\n\n* WHEN...Until 11 AM EST this morning.\n\n* IMPACTS...Conditions will be hazardous to small craft.",
-      "headline": "Small Craft Advisory issued December 8 at 12:36AM EST until December 8 at 11:00AM EST by NWS Newport/Morehead City NC",
-      "id": "urn:oid:2.49.0.1.840.0.78a2b881e3a5a1246cc959fce6354dd43055abec.006.1",
-      "instruction": "Inexperienced mariners, especially those operating smaller\nvessels, should avoid navigating in hazardous conditions.",
-      "messageType": "Update",
-      "sender": "NWS Newport/Morehead City NC",
-      "sent": "2026-12-08T00:36:00-05:00",
-      "severity": "Minor",
-      "ugc": [
-       "AMZ156",
-       "AMZ158"
-      ],
-      "urgency": "Expected"
-     }
-    ],
-    "severity": "Minor",
-    "status": "current",
-    "text": "Small Craft Advisory now in effect until Tue 11:00 AM ET — S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM.",
-    "ugc": [
-     "AMZ156",
-     "AMZ158"
-    ]
-   }
-  ],
-  "line": "CURRENT: Small Craft Advisory now in effect until Tue 11:00 AM ET — S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM.",
-  "status": "active",
+  "current": [],
+  "line": "No NWS marine advisories for this area.",
+  "status": "clear",
   "upcoming": []
  },
- "issueDate": "2026-12-08",
- "issuedAt": "2026-12-08T10:15:00.233406+00:00",
- "issuedEt": "Tue Dec 8, 5:15 AM ET",
+ "issueDate": "2026-12-09",
+ "issuedAt": "2026-12-09T10:19:27.999682+00:00",
+ "issuedEt": "Wed Dec 9, 5:19 AM ET",
  "items": [
   [
    "Advisories",
-   "CURRENT: Small Craft Advisory now in effect until Tue 11:00 AM ET — S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM."
+   "No NWS marine advisories for this area."
   ],
   [
    "Wind",
-   "15 kt from the NNE, gusting 21, at Cape Lookout; up from 8 kt 10 h earlier."
+   "9 kt from the N, gusting 11, at Cape Lookout; about steady from 9 kt 10 h earlier."
   ],
   [
    "Seas",
-   "6.9 ft every 6 s from the ENE at Onslow Bay Outer (CDIP 217); building from 6.2 ft 10 h earlier. Offshore buoy observation, not a beach surf height."
+   "3.3 ft every 8 s from the ESE at Onslow Bay Outer (CDIP 217); little changed from 3.6 ft 10 h earlier. Offshore buoy observation, not a beach surf height."
   ],
   [
    "Swell",
-   "0.3 ft at 10.5 s from the ENE (split from the buoy spectrum). Offshore buoy observation, not a beach surf height."
+   "1.0 ft at 11.8 s from the E (split from the buoy spectrum, observed 3:56 AM ET). Offshore buoy observation, not a beach surf height."
   ],
   [
    "Pressure",
-   "30.15 inHg, rising."
+   "30.15 inHg, steady."
   ],
   [
    "Marine forecast",
-   "Today: NE winds 20 to 25 kt, diminishing to 10 to 15 kt. (NWS AMZ158)"
+   "Today: N winds 5 to 10 kt. (NWS AMZ158)"
   ],
   [
    "Outlook",
-   "Tonight: NE winds 10 to 15 kt, diminishing to 5 to 10 kt after midnight. Seas 3 to 5 ft, except 2 to 3 ft near shore. Wed: N winds 5 to 10 kt. Seas 2 to 3 ft. (NWS AMZ158, issued Tue 3:43 AM ET)."
+   "Tonight: N winds 5 to 10 kt. Seas 2 to 3 ft. Thu: NW winds 5 to 10 kt. Seas 2 to 3 ft. (NWS AMZ158, issued Wed 3:04 AM ET)."
   ],
   [
    "Rain",
-   "0% chance through tonight; sunny, high 56°F."
+   "23% chance through tonight; mostly cloudy then slight chance rain showers, high 58°F."
   ],
   [
    "Tides",
-   "low 12:32 AM ET (0.0 ft), high 7:04 AM ET (3.6 ft), low 1:32 PM ET (0.2 ft), high 7:15 PM ET (2.7 ft) at Beaufort, Duke Marine Lab, MLLW."
+   "low 1:13 AM ET (0.0 ft), high 7:44 AM ET (3.6 ft), low 2:10 PM ET (0.2 ft), high 7:56 PM ET (2.6 ft) at Beaufort, Duke Marine Lab, MLLW."
   ],
   [
    "Water temp",
-   "63°F inshore (Beaufort, Duke Marine Lab), 67°F offshore (buoy 41159)."
+   "60°F inshore (Beaufort, Duke Marine Lab), 67°F offshore (buoy 41159)."
   ]
  ],
- "marineUpdated": "2026-12-08T03:43:00-05:00",
+ "marineUpdated": "2026-12-09T03:04:00-05:00",
  "marineZone": "AMZ158",
  "missing": [],
  "ok": true,
@@ -160,14 +118,14 @@
   "periods": [
    {
     "name": "Tonight",
-    "text": "NE winds 10 to 15 kt, diminishing to 5 to 10 kt after midnight. Seas 3 to 5 ft, except 2 to 3 ft near shore."
+    "text": "N winds 5 to 10 kt. Seas 2 to 3 ft."
    },
    {
-    "name": "Wed",
-    "text": "N winds 5 to 10 kt. Seas 2 to 3 ft."
+    "name": "Thu",
+    "text": "NW winds 5 to 10 kt. Seas 2 to 3 ft."
    }
   ],
-  "source": "NWS AMZ158, issued Tue 3:43 AM ET"
+  "source": "NWS AMZ158, issued Wed 3:04 AM ET"
  },
  "reason": "scheduled",
  "region": {
@@ -190,13 +148,10 @@
  "regionId": "crystal-coast",
  "sources": "NOAA NDBC, NOAA CO-OPS, NWS (api.weather.gov)",
  "take": [
-  "Small Craft Advisory now in effect until Tue 11:00 AM ET — S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM.",
-  "Wind has built 7 kt over the past 10 h.",
-  "Seas are short-period wind chop, so expect a steep, close-together ride.",
-  "Offshore water is 3°F warmer than inshore."
+  "Offshore water is 6°F warmer than inshore."
  ],
  "validation": {
-  "checkedAt": "2026-12-08T10:15:00.233406+00:00",
+  "checkedAt": "2026-12-09T10:19:27.999682+00:00",
   "checks": [
    "region",
    "location",
@@ -210,5 +165,5 @@
   "status": "ok"
  },
  "waterType": "saltwater",
- "words": 283
+ "words": 183
 }
