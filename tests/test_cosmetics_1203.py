@@ -20,6 +20,9 @@ from tests.test_byl_wind_backup import runp
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "e5b4798"
+
+# Ed t823u Priority 2 (Dec 10, 2026): content-fingerprint hardening. FP_PIN_MANIFEST locks tests/_content_fingerprints.py.
+FP_PIN_MANIFEST = "233bf91e7f5a61d5db2c57ba7bb685cc6b83c80cac047d375c6ec8cc206071b8"  # FP-PIN
 CSS_PATH = "preview/before-you-launch/byl.css"
 LIGHT_LK2S = (
     ".lk2s{color:var(--carolina);font-weight:600;text-decoration:underline;"
@@ -278,6 +281,10 @@ class Isolation(unittest.TestCase):
                          "tests/_windgrid_allow.py differs from the authorized version")
         from tests._windgrid_allow import allowed as _windgrid_allowed
         allowed |= _windgrid_allowed(ROOT)
+        # Ed t823u Priority 2 (Dec 10, 2026): the content-fingerprint manifest is allowed by name only while its sha256 matches the pin.
+        self.assertEqual(_hashlib.sha256((ROOT / "tests/_content_fingerprints.py").read_bytes()).hexdigest(), FP_PIN_MANIFEST,
+                         "tests/_content_fingerprints.py differs from the authorized version")
+        allowed.add("tests/_content_fingerprints.py")
         self.assertTrue(changed <= allowed, changed - allowed)
         self.assertIn("byl_data.py", changed)
         self.assertIn("preview/before-you-launch/byl.css", changed)
