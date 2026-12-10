@@ -716,3 +716,226 @@ class FreshwaterNotMislabeled(unittest.TestCase):
         t.start()
         t.join()
         self.assertEqual(len(self._salt_lines()), 1)
+
+
+
+# ---- Ed t823u Priority 3-C (Dec 10, 2026): narrowly scoped corrections ----
+FW_FORECAST_CFG = {"label": "Falls Lake Dam", "lat": 35.9411, "lon": -78.5833, "gridId": "RAH", "gridX": 76,
+                   "gridY": 65, "office": "NWS Raleigh (RAH)"}
+FW_FORECAST_URL = "https://api.weather.gov/gridpoints/RAH/76,65/forecast"
+FW_FORECAST_BODY = json.dumps({"properties": {"updateTime": "2026-12-10T12:00:00+00:00", "periods": [
+    {"name": "Tonight", "startTime": "2026-12-10T18:00:00-05:00", "isDaytime": False, "temperature": 38,
+     "temperatureUnit": "F", "windSpeed": "5 mph", "windDirection": "NW", "shortForecast": "Rain",
+     "probabilityOfPrecipitation": {"value": 60}, "detailedForecast": "Rain likely."}]}}).encode()
+
+
+class _HookFixture(unittest.TestCase):
+    def setUp(self):
+        import freshwater
+        self.fw = freshwater
+        self._saved = dict(conditions._hooks)
+        self._saved_fetch = freshwater._FETCH
+        self.lines = []
+        sul.set_sink(self.lines)
+        self.store, self.stale, self.fetch_calls = {}, {}, []
+        self.fetch_status, self.fetch_body, self.fetch_raises = 200, FW_FORECAST_BODY, None
+
+    def tearDown(self):
+        sul.set_sink(None)
+        sul.set_enabled(True)
+        conditions._hooks.update(self._saved)
+        self.fw._FETCH = self._saved_fetch
+
+    def _install(self):
+        def cache_get(url):
+            b = self.store.get(url)
+            return (200, "application/json", b) if b is not None else None
+
+        def cache_any(url):
+            b = self.stale.get(url)
+            return (200, "application/json", b) if b is not None else None
+
+        def cache_put(url, ttl, body, ctype="application/octet-stream"):
+            self.store[url] = body
+
+        def fetch(url):
+            self.fetch_calls.append(url)
+            if self.fetch_raises:
+                raise self.fetch_raises
+            return self.fetch_status, "application/json", (self.fetch_body if self.fetch_status == 200 else b"upstream error")
+
+        conditions.install(*sul.wrap_hooks(cache_get, cache_any, cache_put, fetch, timeout=45, tries=2))
+
+    def _prefixed(self, prefix):
+        return [l for l in self.lines if l.startswith(prefix + " upstream ")]
+
+
+class FreshwaterPoolNotLabelledSalt(_HookFixture):
+    """Lake NWS forecast misses (conditions.forecast_block run on freshwater's own pool threads, where no
+    freshwater frame is on the stack) are labelled freshwater-conditions, never salt."""
+
+    def _fc_on(self, executor):
+        return executor.submit(conditions.forecast_block, FW_FORECAST_CFG).result(timeout=10)
+
+    def test_lake_forecast_miss_on_freshwater_pool_is_not_salt(self):
+        self._install()
+        out = self._fc_on(self.fw._pool())
+        self.assertEqual(out["status"], "ok")
+        self.assertEqual(self._prefixed("salt"), [])
+        fresh = self._prefixed("freshwater-conditions")
+        self.assertEqual(len(fresh), 1)
+        self.assertIn(" nws ", fresh[0])
+        self.assertIn("cache=miss", fresh[0])
+        self.assertIn("grid=RAH/76,65", fresh[0])
+
+    def test_lake_forecast_stale_fallback_on_freshwater_pool_is_not_salt(self):
+        self._install()
+        self.fetch_status = 503
+        self.stale[FW_FORECAST_URL] = FW_FORECAST_BODY
+        out = self._fc_on(self.fw._pool())
+        self.assertEqual(out["status"], "ok")            # stale copy still used exactly as before
+        self.assertEqual(self._prefixed("salt"), [])
+        fresh = self._prefixed("freshwater-conditions")
+        self.assertEqual(len(fresh), 1)
+        self.assertIn("cache=stale", fresh[0])
+        self.assertIn("status=503", fresh[0])
+
+    def test_lake_forecast_hit_on_freshwater_pool_is_not_salt(self):
+        self._install()
+        self.store[FW_FORECAST_URL] = FW_FORECAST_BODY
+        self._fc_on(self.fw._pool())
+        self.assertEqual(self._prefixed("salt"), [])
+        self.assertEqual(self.fetch_calls, [])
+
+    def test_same_forecast_on_a_saltwater_thread_pool_is_still_salt(self):
+        from concurrent.futures import ThreadPoolExecutor
+        self._install()
+        with ThreadPoolExecutor(max_workers=1) as ex:
+            out = self._fc_on(ex)
+        self.assertEqual(out["status"], "ok")
+        salt = self._prefixed("salt")
+        self.assertEqual(len(salt), 1)
+        self.assertEqual(self._prefixed("freshwater-conditions"), [])
+        self.assertEqual(_fields(salt[0])["source"], "nws")
+
+    def test_freshwater_conditions_path_miss_is_not_salt(self):
+        self._install()
+        self.fw._FETCH = None                            # freshwater falls back to conditions.get_json
+        self.fetch_body = b'{"value":{"timeSeries":[]}}'
+        self.assertEqual(self.fw._get_body(USGS_IV, 300), b'{"value":{"timeSeries":[]}}')
+        self.assertEqual(self._prefixed("salt"), [])
+
+    def test_forecast_payload_identical_logging_on_or_off(self):
+        out = []
+        for enabled in (True, False):
+            sul.set_enabled(enabled)
+            self.store.clear()
+            self._install()
+            out.append(self._fc_on(self.fw._pool()))
+        sul.set_enabled(True)
+        self.assertEqual(out[0], out[1])
+
+    def test_pool_detection_failure_logs_as_salt(self):
+        self._install()
+        with mock.patch.object(sul, "_on_freshwater_pool_thread", side_effect=RuntimeError("x")):
+            self.assertEqual(sul._freshwater_scope(), sul.SCOPE_SALT)
+        with mock.patch.dict(sys.modules, {"freshwater": None}):
+            self.assertFalse(sul._on_freshwater_pool_thread())
+
+
+SENTINEL_KEY = "WAKEYSENTINEL0xC0FFEE"
+SENTINEL_TOKEN = "TOKSENTINEL7781"
+SENTINEL_PASS = "hunter2sentinel"
+SENTINEL_PATH = "pathsecretSENTINEL55"
+SENTINEL_IP = "203.0.113.77"
+SENTINEL_UA = "Mozilla/5.0 (SentinelOS)"
+SENTINEL_MAIL = "angler.sentinel@example.com"
+HOSTILE_URLS = (
+    "https://api.weatherapi.com/v1/radar.json?key=%s&q=34.7,-76.7" % SENTINEL_KEY,
+    "https://api.weatherapi.com/v1/forecast.json?q=35,-78&key=%s" % SENTINEL_KEY,
+    "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=wind&station=8651370&api_key=%s" % SENTINEL_KEY,
+    "https://api.weather.gov/alerts/active?zone=AMZ154&access_token=%s" % SENTINEL_TOKEN,
+    "https://user:%s@www.ndbc.noaa.gov/data/realtime2/41025.txt" % SENTINEL_PASS,
+    "https://unknown.example/%s/feed.json?station=8651370" % SENTINEL_PATH,
+    "https://unknown.example/data/realtime2/%s.txt" % SENTINEL_PATH,
+    "https://unknown.example/gridpoints/%s/1,2/forecast" % SENTINEL_PATH,
+    "http://%s/api/obs?product=wind" % SENTINEL_IP,
+    "http://%s:8080/%s" % (SENTINEL_IP, SENTINEL_PATH),
+    "https://api.weather.gov/alerts/active?zone=AMZ154&station=%s" % SENTINEL_UA.replace(" ", "%20"),
+    "https://api.weather.gov/alerts/active?zone=AMZ154&station=%s" % SENTINEL_MAIL,
+    "https://api.weather.gov/alerts/active?zone=AMZ154&station=%s" % SENTINEL_IP,
+    "https://api.weather.gov/alerts/active?Authorization=Bearer%%20%s&zone=AMZ154" % SENTINEL_TOKEN,
+    "https://api.weather.gov/alerts/active?preview_key=%s&github_token=%s" % (SENTINEL_KEY, SENTINEL_TOKEN),
+    "https://waterservices.usgs.gov/nwis/iv/?sites=02089000&client_secret=%s" % SENTINEL_KEY,
+)
+SENTINELS = (SENTINEL_KEY, SENTINEL_TOKEN, SENTINEL_PASS, SENTINEL_PATH, SENTINEL_IP, "Mozilla", "SentinelOS",
+             SENTINEL_MAIL, "angler.sentinel")
+
+
+class DiagnosticRecordsCarryNoSensitiveData(_HookFixture):
+    """No credential, token, API key (incl. WeatherAPI key=), sensitive query value, unknown-host path,
+    IP address, user agent or e-mail address appears in any emitted record or on stderr, on the hit, miss,
+    stale, HTTP-error and exception paths."""
+
+    def _assert_clean(self, text):
+        for s in SENTINELS:
+            self.assertNotIn(s, text)
+        self.assertNotIn("@", text)
+        self.assertNotIn("://", text)
+        self.assertIsNone(sul._IPV4.search(text), text)
+
+    def test_unknown_host_logs_host_class_only(self):
+        for url in HOSTILE_URLS[5:10]:
+            d = sul.detail_from_url(url)
+            self.assertIn("path=redacted", d, url)
+            self.assertIn("host=other", d, url)
+            self._assert_clean(d)
+
+    def test_known_host_detail_unchanged(self):
+        self.assertEqual(sul.detail_from_url(NDBC_TXT), "station=41025 file=txt")
+        self.assertEqual(sul.detail_from_url("https://api.weather.gov/gridpoints/MHX/93,86/forecast"),
+                         "kind=forecast grid=MHX/93,86")
+        self.assertIn("path=/mdapi/prod/webapi/stations/8651370.json",
+                      sul.detail_from_url("https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations/8651370.json"))
+        self.assertIn("zone=AMZ154,AMZ152,AMZ135,NCZ205", sul.detail_from_url(NWS_ALERTS))
+
+    def test_unsafe_allowlisted_values_are_dropped(self):
+        for url in HOSTILE_URLS[10:13]:
+            d = sul.detail_from_url(url)
+            self.assertIn("zone=AMZ154", d)
+            self.assertNotIn("station=", d)
+            self._assert_clean(d)
+
+    def test_every_path_through_the_hooks_emits_no_sensitive_data(self):
+        err = io.StringIO()
+        with mock.patch.dict("os.environ", {"WEATHERAPI_KEY": SENTINEL_KEY, "PREVIEW_KEY": SENTINEL_TOKEN}), \
+                mock.patch.object(sys, "stderr", err):
+            sul.set_sink(None)                            # real stderr path, captured
+            for mode in ("miss", "hit", "stale", "http", "raise"):
+                self.store.clear()
+                self.stale.clear()
+                self.fetch_raises = URLError("boom %s" % SENTINEL_IP) if mode == "raise" else None
+                self.fetch_status = 503 if mode in ("stale", "http") else 200
+                self._install()
+                for url in HOSTILE_URLS:
+                    if mode == "hit":
+                        self.store[url] = b"{}"
+                    if mode == "stale":
+                        self.stale[url] = b"{}"
+                    try:
+                        conditions.get_json(url, 60)
+                    except Exception:
+                        pass
+        text = err.getvalue()
+        self.assertGreaterEqual(text.count("salt upstream"), len(HOSTILE_URLS) * 4)
+        self._assert_clean(text)
+        self.assertNotIn("q=34.7", text)
+
+    def test_log_event_backstop_redacts_injected_detail(self):
+        for bad in ("ip=%s" % SENTINEL_IP, "ua=%s" % SENTINEL_UA, "who=%s" % SENTINEL_MAIL,
+                    "url=https://x.example/a", "key=%s" % SENTINEL_KEY):
+            self.lines.clear()
+            sul.log_event(source="other", duration=0.0, cache="miss", status=200, detail=bad)
+            self.assertEqual(len(self.lines), 1)
+            self.assertIn("redacted=key", self.lines[0])
+            self._assert_clean(self.lines[0])
