@@ -1,22 +1,22 @@
 {
  "astro": {
-  "date": "2026-12-09",
+  "date": "2026-12-10",
   "label": "Falls Lake Dam",
   "lat": 35.9411,
   "lon": -78.5833,
   "moon": {
    "calculatedFor": "local noon ET",
-   "fraction": 0.0036,
-   "illuminationPct": 0,
-   "name": "New Moon",
+   "fraction": 0.0234,
+   "illuminationPct": 2,
+   "name": "Waxing Crescent",
    "waxing": true
   },
   "regionId": "falls-lake",
   "source": "Computed locally from the NOAA Solar Calculator equations and Meeus (Astronomical Algorithms, ch. 48). Not a live USNO fetch.",
   "status": "ok",
-  "sunrise": "2026-12-09T07:13:08.033794-05:00",
+  "sunrise": "2026-12-10T07:13:54.554674-05:00",
   "sunriseEt": "7:13 AM",
-  "sunset": "2026-12-09T17:00:16.369149-05:00",
+  "sunset": "2026-12-10T17:00:24.812186-05:00",
   "sunsetEt": "5:00 PM",
   "tz": "America/New_York"
  },
@@ -25,7 +25,7 @@
    "label": "Lake level",
    "stale": false,
    "station": "02087182",
-   "time": "4:45 AM ET"
+   "time": "5:00 AM ET"
   },
   {
    "label": "Water temp",
@@ -40,9 +40,9 @@
   "status": "clear",
   "upcoming": []
  },
- "issueDate": "2026-12-09",
- "issuedAt": "2026-12-09T10:22:38.106248+00:00",
- "issuedEt": "Wed Dec 9, 5:22 AM ET",
+ "issueDate": "2026-12-10",
+ "issuedAt": "2026-12-10T10:23:28.377616+00:00",
+ "issuedEt": "Thu Dec 10, 5:23 AM ET",
  "items": [
   [
    "Alerts",
@@ -50,27 +50,27 @@
   ],
   [
    "Lake level",
-   "246.07 ft (NGVD29), 5.43 ft below the 251.5 ft guide curve; +0.04 ft in 24 h."
+   "246.09 ft (NGVD29), 5.41 ft below the 251.5 ft guide curve; +0.02 ft in 24 h."
   ],
   [
    "Dam release",
-   "29 cfs below Falls Dam (regulated), below lowest daily mean for this date."
+   "30 cfs below Falls Dam (regulated), below lowest daily mean for this date."
   ],
   [
    "Inflows",
-   "Eno River near Durham 57.6 cfs, normal; Flat River at Bahama 73.7 cfs, normal."
+   "Eno River near Durham 39.2 cfs, normal; Flat River at Bahama 41.6 cfs, normal."
   ],
   [
    "Water temp",
-   "56°F at the dam sensor."
+   "55°F at the dam sensor."
   ],
   [
    "Rain",
-   "0.00 in last 24 h at the dam; NWS forecast 0.03 in in next 24 h."
+   "0.18 in last 24 h at the dam; NWS forecast 0.21 in in next 24 h."
   ],
   [
    "Weather",
-   "Mostly Cloudy, high 55°F, wind SW 0 to 3 mph."
+   "Chance Light Rain then Showers And Thunderstorms Likely, high 53°F, wind SW 2 mph."
   ]
  ],
  "missing": [],
@@ -95,7 +95,7 @@
   "Flow below the dam is very low for the date."
  ],
  "validation": {
-  "checkedAt": "2026-12-09T10:22:38.106248+00:00",
+  "checkedAt": "2026-12-10T10:23:28.377616+00:00",
   "checks": [
    "region",
    "location",
@@ -107,5 +107,5 @@
   "status": "ok"
  },
  "waterType": "freshwater",
- "words": 121
+ "words": 125
 }
