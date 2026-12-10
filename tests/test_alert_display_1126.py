@@ -653,6 +653,9 @@ class ServerFetchAndGuards(unittest.TestCase):
         pins.update({"freshwater.py": "baa3b8c", "lake.js": "baa3b8c"})
         # Ed t791u: freshwater.py and lake.js only are re-pinned to the reviewed targeted-review commit 8b8a538.
         pins.update({"freshwater.py": "8b8a538", "lake.js": "8b8a538"})
+        # Ed t823u P3-A (Dec 10, 2026): freshwater.py only is re-pinned to the reviewed ET calendar-day correction 7d6e1fe
+        # (bundle cherry-pick of 53ac298; byte-identical freshwater.py blob 07a6ead).
+        pins.update({"freshwater.py": "7d6e1fe"})
         for rel in ("conditions.py", "homepage_boot.py", "dashboard.js", "app.js", "styles.css", "index.html",
                     "freshwater.py", "radar.html", "radar-viewer.js", "wind-lab.js", "wind.html", "wind-viewer.js",
                     "brief_preview.py", "brief_strings.py", "lake.js", "fresh-home.js"):
