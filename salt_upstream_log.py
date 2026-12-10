@@ -10,6 +10,7 @@ overlap the weather-alert safety correction.
 """
 from __future__ import annotations
 
+import re
 import sys
 import threading
 import time
@@ -27,6 +28,20 @@ _SECRET_KEYS = frozenset({
     "github_token", "gh_token", "webhook", "signature",
 })
 _SECRET_SUFFIXES = ("_key", "-key", "_token", "-token", "_secret", "-secret", "_password")
+# Ed t823u P3-C: an allowlisted query value is echoed only if it is short public metadata (station ids, zone
+# lists, product names, dates). Anything else (e-mail, user agent, free text, encoded blobs) is dropped.
+_SAFE_VALUE = re.compile(r"^[A-Za-z0-9,._:\-]{1,119}$")
+# Ed t823u P3-C: a URL path is logged only for these recognised upstream hosts. For any other host the path is
+# replaced by "path=redacted host=other" so a secret or identifier embedded in a path segment never appears.
+_KNOWN_HOST_SUFFIXES = (
+    "tidesandcurrents.noaa.gov", "ndbc.noaa.gov", "weather.gov", "weatherapi.com", "usgs.gov",
+    "water.noaa.gov",
+)
+_IPV4 = re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])")
+# Line prefixes. "salt upstream" is unchanged. Events from conditions hooks that freshwater code reaches
+# (e.g. the lake NWS forecast block it runs on its own pool threads) use "freshwater-conditions upstream".
+SCOPE_SALT = "salt"
+SCOPE_FRESH = "freshwater-conditions"
 
 _TLS = threading.local()
 _LOCK = threading.Lock()
@@ -96,6 +111,11 @@ def classify(url: str) -> str:
     return "other"
 
 
+def _known_host(host: str) -> bool:
+    h = (host or "").lower().rstrip(".")
+    return any(h == suf or h.endswith("." + suf) for suf in _KNOWN_HOST_SUFFIXES)
+
+
 def _is_secret_key(name: str) -> bool:
     n = (name or "").lower()
     if n in _SECRET_KEYS:
@@ -133,8 +153,14 @@ def _detail_from_url(url: str) -> str:
             continue
         if k in _SAFE_QUERY and v and len(v) < 120:
             # Zone lists can be long; keep them (they are public NWS ids).
-            parts.append("%s=%s" % (k, v.replace(" ", "")))
-    if path.startswith("/data/realtime2/"):
+            v = v.replace(" ", "")
+            if _SAFE_VALUE.match(v) and not _IPV4.search(v):
+                parts.append("%s=%s" % (k, v))
+    if not _known_host(host):
+        # Unrecognised host: host class only, never the path (Ed t823u P3-C).
+        parts.append("path=redacted")
+        parts.append("host=other")
+    elif path.startswith("/data/realtime2/"):
         fname = path.rsplit("/", 1)[-1]
         if "." in fname:
             sta, ext = fname.split(".", 1)
@@ -185,6 +211,7 @@ def format_line(
     tries=None,
     attempts=None,
     detail: str = "",
+    scope: str = SCOPE_SALT,
 ) -> str:
     def dash(v, suffix=""):
         if v is None or v == "":
@@ -193,7 +220,9 @@ def format_line(
 
     st = "-" if status is None else str(status)
     res = result or ("ok" if st == "200" else ("http" if st not in ("-", "0") else "error"))
-    line = "salt upstream %s %.3fs cache=%s status=%s result=%s timeout=%s tries=%s attempts=%s" % (
+    prefix = SCOPE_FRESH if scope == SCOPE_FRESH else SCOPE_SALT
+    line = "%s upstream %s %.3fs cache=%s status=%s result=%s timeout=%s tries=%s attempts=%s" % (
+        prefix,
         source or "other",
         float(duration or 0.0),
         cache or "miss",
@@ -220,6 +249,7 @@ def log_event(
     attempts=None,
     path: str | None = None,
     detail: str | None = None,
+    scope: str = SCOPE_SALT,
 ) -> None:
     """Emit one diagnostic line. Swallows errors so logging cannot change behaviour."""
     if not _ENABLED:
@@ -236,13 +266,13 @@ def log_event(
                 detail = ""
         line = format_line(
             source, duration, cache, status, result=result,
-            timeout=timeout, tries=tries, attempts=attempts, detail=detail,
+            timeout=timeout, tries=tries, attempts=attempts, detail=detail, scope=scope,
         )
         # Belt and braces: never emit known secret-bearing patterns.
         if _looks_unsafe(line):
             line = format_line(
                 source, duration, cache, status, result=result,
-                timeout=timeout, tries=tries, attempts=attempts, detail="redacted=key",
+                timeout=timeout, tries=tries, attempts=attempts, detail="redacted=key", scope=scope,
             )
         _emit(line)
     except Exception:
@@ -257,6 +287,9 @@ def _looks_unsafe(line: str) -> bool:
         if "key=" in stripped or "token=" in stripped or "password=" in stripped or "secret=" in stripped:
             return True
     if "://@" in low or "preview_key=" in low:
+        return True
+    # Ed t823u P3-C: never emit userinfo, an IP address, a user agent or a URL scheme in a diagnostic line.
+    if "@" in low or "://" in low or "mozilla/" in low or "user-agent" in low or _IPV4.search(low):
         return True
     return False
 
@@ -294,6 +327,52 @@ def _called_from_freshwater(max_depth: int = 4) -> bool:
     return False
 
 
+_CTX = threading.local()
+
+
+def _on_freshwater_pool_thread() -> bool:
+    """True when the current thread is a worker of freshwater's own executors (_POOL, _AL_POOL).
+
+    freshwater.py runs conditions functions such as conditions.forecast_block (the lake NWS forecast) on its
+    pool threads, where no freshwater frame is on the stack. The worker's bottom frame
+    (concurrent.futures.thread._worker) holds a weak reference to its executor, which is compared by identity
+    with freshwater's executors. Read-only; any failure means "not freshwater" (logged as before).
+    """
+    try:
+        fw = sys.modules.get("freshwater")
+        if fw is None:
+            return False
+        cached = getattr(_CTX, "fw_pool", None)
+        if cached is not None and cached[0] is getattr(fw, "_POOL", None):
+            return cached[1]
+        f = sys._getframe(1)
+        found = False
+        for _ in range(200):
+            if f is None:
+                break
+            if f.f_code.co_name == "_worker" and f.f_globals.get("__name__") == "concurrent.futures.thread":
+                ref = f.f_locals.get("executor_reference")
+                ex = ref() if callable(ref) else None
+                found = ex is not None and (ex is getattr(fw, "_POOL", None) or ex is getattr(fw, "_AL_POOL", None))
+                break
+            f = f.f_back
+        _CTX.fw_pool = (getattr(fw, "_POOL", None), found)
+        return found
+    except Exception:
+        return False
+
+
+def _freshwater_scope() -> str:
+    """SCOPE_FRESH when the hook call comes from freshwater code (a freshwater frame within the nearest
+    12 frames, or a freshwater pool thread); otherwise SCOPE_SALT. Failure means SCOPE_SALT."""
+    try:
+        if _called_from_freshwater(max_depth=12) or _on_freshwater_pool_thread():
+            return SCOPE_FRESH
+    except Exception:
+        pass
+    return SCOPE_SALT
+
+
 def wrap_hooks(cache_get, cache_get_any, cache_put_ttl, fetch, timeout=45, tries=2):
     """Wrap conditions.install hooks. Return values and side effects are unchanged."""
     tls = threading.local()
@@ -312,7 +391,7 @@ def wrap_hooks(cache_get, cache_get_any, cache_put_ttl, fetch, timeout=45, tries
             log_event(
                 url=url, duration=time.time() - t0,
                 cache="hit", status=hit[0], result="ok",
-                timeout=None, tries=None, attempts=None,
+                timeout=None, tries=None, attempts=None, scope=_freshwater_scope(),
             )
         return hit
 
@@ -320,6 +399,7 @@ def wrap_hooks(cache_get, cache_get_any, cache_put_ttl, fetch, timeout=45, tries
         _flush_pending()
         take_attempts()
         take_result()
+        scope = _freshwater_scope()
         t0 = time.time()
         try:
             status, ctype, body = fetch(url)
@@ -327,7 +407,7 @@ def wrap_hooks(cache_get, cache_get_any, cache_put_ttl, fetch, timeout=45, tries
             log_event(
                 url=url, duration=time.time() - t0,
                 cache="miss", status=0, result=take_result() or "error",
-                timeout=timeout, tries=tries, attempts=take_attempts(),
+                timeout=timeout, tries=tries, attempts=take_attempts(), scope=scope,
             )
             raise
         rec = dict(
@@ -335,7 +415,7 @@ def wrap_hooks(cache_get, cache_get_any, cache_put_ttl, fetch, timeout=45, tries
             duration=time.time() - t0,
             status=status,
             result=take_result() or ("ok" if status == 200 else "http"),
-            timeout=timeout, tries=tries, attempts=take_attempts(),
+            timeout=timeout, tries=tries, attempts=take_attempts(), scope=scope,
         )
         if status == 200 and body:
             log_event(cache="miss", **rec)
