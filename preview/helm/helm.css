@@ -284,3 +284,14 @@ a:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid #C4A
 .cg-retry{margin:8px 12px 0;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--brass);background:none;color:var(--ink);font:600 14px "Source Sans 3",Arial,sans-serif}
 .rnote{font-size:12.5px;color:var(--ink2)}
 .haz>:not(.haz-link):not(.flag){min-width:0;flex:1 1 auto}
+/* Desktop photo proportions (Ed t842u, Dec 11 2026): desktop/tablet only; nothing below 768 px changes. */
+@media (min-width:768px){
+.mosaic.n3{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:none;align-items:start}
+.mosaic.n3 .w0{grid-row:auto}
+.mosaic figure{display:flex;flex-direction:column;background:var(--bg2)}
+.mosaic picture{display:block;width:100%;height:auto}
+.mosaic img{width:100%;height:auto;object-fit:contain}
+.mosaic figcaption{position:static;padding:6px 8px 8px;background:none;color:var(--ink);font-size:12px}
+.mosaic figcaption .eyebrow{color:var(--brass-ink);background:none;padding:0}
+.wphoto img,.today img{display:block;aspect-ratio:auto;width:auto;max-width:100%;height:auto;max-height:min(640px,70vh);margin-left:auto;margin-right:auto;object-fit:contain}
+}

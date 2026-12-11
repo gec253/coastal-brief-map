@@ -948,7 +948,7 @@ def today_html(ph: dict | None, fallback: str) -> str:
         fmts = [(f, m) for f, m in photo_rotation.FORMATS if srcs.get(f)]
         if not fmts or not ph.get("alt"):
             return fallback
-        sizes = "(max-width: 700px) 100vw, 700px"
+        sizes = "(max-width: 700px) 100vw, (max-width: 767px) 700px, 1230px"
         parts = "".join('<source type="%s" srcset="%s" sizes="%s">' % (m, photo_rotation.srcset(srcs[f]), sizes) for f, m in fmts[:-1])
         last = srcs[fmts[-1][0]]
         fb = last[640] if 640 in last else (last[800] if 800 in last else last[min(last)])
@@ -992,7 +992,7 @@ def mosaic_html(fresh: bool) -> str:
             cap = ""
         seen.add(key)
         cells.append('<figure class="w%d">%s<figcaption>%s%s%s</figcaption></figure>' % (
-            i, sprint_home.img_html(p, "(max-width: 640px) 60vw, 400px"), eb, ("<b>%s</b>" % _e(cap)) if cap else "", _e(sprint_home.credit(p))))
+            i, sprint_home.img_html(p, "(max-width: 640px) 60vw, (max-width: 767px) 400px, 420px"), eb, ("<b>%s</b>" % _e(cap)) if cap else "", _e(sprint_home.credit(p))))
     if not cells:
         return '<p class="dek">Catch Wall photographs are not available right now.</p>'
     return '<div class="mosaic n%d">%s</div>' % (len(cells), "".join(cells))

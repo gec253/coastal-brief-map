@@ -177,3 +177,8 @@ html[data-page="catch-wall"] .mh-hybrid{background:var(--paper)}
   .cw-empty{background:#0D2230;color:#C9BCA5;border-color:#3A6585}
   .pl-b .pl-frame{box-shadow:-10px 10px 0 0 rgba(196,163,106,.2)}
 }
+/* Desktop Catch Wall lightbox (Ed t842u, Dec 11 2026): keep the entire photograph visible. */
+@media (min-width:768px){
+  dialog#lb img#lb-img{flex:0 1 auto;align-self:center;width:auto;height:auto;max-width:100%;max-height:calc(100vh - 96px);min-height:0;object-fit:contain;box-sizing:border-box}
+  dialog#lb .lb-fig{align-items:center;justify-content:center;min-height:0}
+}
