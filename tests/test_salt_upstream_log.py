@@ -939,3 +939,44 @@ class DiagnosticRecordsCarryNoSensitiveData(_HookFixture):
             self.assertEqual(len(self.lines), 1)
             self.assertIn("redacted=key", self.lines[0])
             self._assert_clean(self.lines[0])
+
+
+
+class FreshwaterPoolDetectionPortable(unittest.TestCase):
+    """Ed Dec 10 8:06 PM P4D: freshwater pool-thread detection without relying on frame locals (primary path is
+    ThreadPoolExecutor._threads membership; the worker-frame path is only a fallback). Both are exercised."""
+
+    def test_primary_membership_path(self):
+        import freshwater
+        from concurrent.futures import ThreadPoolExecutor
+        self.assertTrue(freshwater._pool().submit(sul._on_freshwater_pool_thread).result(timeout=10))
+        self.assertTrue(freshwater._AL_POOL.submit(sul._on_freshwater_pool_thread).result(timeout=10))
+        with ThreadPoolExecutor(max_workers=1) as other:
+            self.assertFalse(other.submit(sul._on_freshwater_pool_thread).result(timeout=10))
+        self.assertFalse(sul._on_freshwater_pool_thread())          # main thread
+        with mock.patch.object(sul, "_on_freshwater_pool_thread_by_frame", side_effect=AssertionError("no frame walk")):
+            self.assertTrue(freshwater._pool().submit(sul._on_freshwater_pool_thread).result(timeout=10))
+
+    def test_frame_fallback_path(self):
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=1) as a, ThreadPoolExecutor(max_workers=1) as b:
+            self.assertTrue(a.submit(sul._on_freshwater_pool_thread_by_frame, [a]).result(timeout=10))
+            self.assertFalse(b.submit(sul._on_freshwater_pool_thread_by_frame, [a]).result(timeout=10))
+        self.assertFalse(sul._on_freshwater_pool_thread_by_frame([a]))
+
+    def test_executor_without_thread_set_uses_fallback(self):
+        class NoSet:
+            pass
+        with mock.patch.object(sul, "_fw_executors", return_value=[NoSet()]), \
+                mock.patch.object(sul, "_on_freshwater_pool_thread_by_frame", return_value=True) as fb:
+            self.assertTrue(sul._on_freshwater_pool_thread())
+            fb.assert_called_once()
+
+    def test_first_task_on_a_brand_new_worker_is_detected_without_frames(self):
+        # A new worker runs its first task before ThreadPoolExecutor adds it to _threads; the name prefix covers that.
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=8) as fresh, \
+                mock.patch.object(sul, "_fw_executors", return_value=[fresh]), \
+                mock.patch.object(sul, "_on_freshwater_pool_thread_by_frame", side_effect=AssertionError("no frame walk")):
+            futs = [fresh.submit(sul._on_freshwater_pool_thread) for _ in range(32)]
+            self.assertTrue(all(f.result(timeout=10) for f in futs))
