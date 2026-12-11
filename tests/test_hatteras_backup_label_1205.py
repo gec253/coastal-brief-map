@@ -130,6 +130,19 @@ class DuckPierFallbackLabels(unittest.TestCase):
         self.assertEqual(out["status"], "stale")
         self.assertEqual(out["station"]["id"], "8651370")
 
+    def test_all_too_old_role_names_station_whose_last_report_is_cited(self):
+        # Every source older than MAX_AGE_H (12 h): unavailable, nothing shown; the newest too-old report is cited.
+        out = _resolve("airTemp", {"8651370": _rep(14 * 60), "8652587": _rep(13 * 60)})
+        self.assertEqual(out["status"], "unavailable")
+        self.assertNotIn("values", out)
+        self.assertEqual(out["station"]["id"], "8652587")
+        self.assertEqual(out["role"], "Air at Oregon Inlet Marina (sound side)")
+        out = _resolve("airTemp", {"8651370": _rep(13 * 60), "8652587": _rep(20 * 60)})
+        self.assertEqual(out["station"]["id"], "8651370")
+        self.assertEqual(out["role"], "Air at Duck Pier")
+        out = _resolve("airTemp", {"8651370": None, "8652587": None})
+        self.assertEqual(out["role"], "Air at Duck Pier")
+
 NODE = shutil.which("node")
 
 _JS_EXTRACT = r"""
