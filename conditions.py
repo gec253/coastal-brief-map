@@ -635,6 +635,12 @@ def resolve_reading(kind, spec, stations, anchor, now):
         c = max(candidates, key=lambda x: x["time"])
         out["lastReport"] = iso(c["time"])
         out["station"] = station_info(c["_sid"], stations.get(c["_sid"]) or {}, anchor)
+        # All sources older than MAX_AGE_H: the source block names the station whose last report is cited, so a
+        # configured role such as "Air at Duck Pier" must not keep naming the preferred station (optional P3-B fix).
+        name = out["station"].get("name")
+        if (isinstance(out.get("role"), str) and name and sources and sources[0] != c["_sid"]
+                and re.search(r"\sat\s", out["role"])):
+            out["role"] = re.sub(r"\sat\s.*$", lambda _m: " at " + name, out["role"])
     elif sources:
         sid = sources[0]
         out["station"] = station_info(sid, stations.get(sid) or {}, anchor)
