@@ -21,8 +21,8 @@ KEY = "preview-test-key-24-chars-ok"
 PROD = "b9dec48"
 
 # Ed t823u Priority 2 (Dec 10, 2026): content-fingerprint hardening. FP_PIN_MANIFEST locks tests/_content_fingerprints.py.
-FP_PIN_MANIFEST = "73866dca5216996d0a1f952933fdfaccb3a2eb96ed21ea2509626fa034d03595"  # FP-PIN
-FP_PIN_PEER = "1ce29f74cac1334d23f46b066a96e5a837f81acb8bcd9c83ff6e02b3a4867ba8"  # FP-PIN (masked sha256 of tests/test_cosmetics_1203.py)
+FP_PIN_MANIFEST = "f9573b0fc0dfeb6ef1e6c92af8eba3886b3f2aa74c662fe2bcfe1cb693f16ae2"  # FP-PIN
+FP_PIN_PEER = "fd5aab84a8f3cd9a1fc6fbdefe31cea1206e95dffda8cce7eabc5d754d587487"  # FP-PIN (masked sha256 of tests/test_cosmetics_1203.py)
 ENV_KEYS = ("PREVIEW_KEY", "NAV_V2", "MORNING_BRIEF_ENABLED", "FRESHWATER_ENABLED",
             "PUBLIC_WHATS_BITING", "PUBLIC_RAMPS", "PUBLIC_RAMP_MAP")
 LIVE = {"PUBLIC_WHATS_BITING": "1", "PUBLIC_RAMPS": "1", "MORNING_BRIEF_ENABLED": "1", "FRESHWATER_ENABLED": "1"}
@@ -409,6 +409,9 @@ class Budget(unittest.TestCase):
             # Ed t820u Priority 2 (Dec 9, 2026): saltwater upstream diagnostic logging, exactly these two new files (server.py already listed).
             "salt_upstream_log.py",
             "tests/test_salt_upstream_log.py",
+            # Ed t827u Priority 1 (Dec 10, 2026 evening): X-CB-Release tests and the permanent fingerprint authorization ledger.
+            "tests/test_release_header_1211.py",
+            "docs/engineering/fingerprint-authorization-ledger.md",
         }
         literal_allowlist = frozenset(authorized)  # Ed t823u P2: compared with the manifest below
         # Ed named authorization (Dec 9, 2026): windgrid.py + tests/test_windgrid_dedup.py only, hash-pinned.

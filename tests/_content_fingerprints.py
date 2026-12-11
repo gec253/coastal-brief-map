@@ -10,6 +10,8 @@ How a future legitimate change is authorized (narrowly, one file at a time):
      A brand-new file also needs its name added to the allowlist literal(s) and to ALLOWLISTS below (Ed names it).
   4. Edit the manifest => its own hash changes: update FP_PIN_MANIFEST in BOTH tests (named in Ed's message).
      Edit either test => update FP_PIN_PEER in the OTHER test (it is the peer's masked hash, see masked_sha256).
+  5. Record every such change in docs/engineering/fingerprint-authorization-ledger.md (pinned below) in the same commit.
+     Matching fingerprints prove consistency only, never authorization (see the ledger, section 2).
   Failure messages name the file and the check that failed; nothing here is ever relaxed to make a test pass.
 """
 from __future__ import annotations
@@ -54,6 +56,7 @@ PINS = {
     "docs/TESTING.md": "09bd069645bce60b4fbb2209441baa5e1dc06084083d4cb6ca847f769692b52a",
     "docs/WIND_QUALITY.md": "8db5ff3f635ebcaf8dc6bce02c0576c111660f050394262875d1b8e409b3db74",
     "docs/WIND_VIEWER.md": "98fc44f43b0e1cb4354f346f228e11c36f6bd275dfa26a9d2d58363c06d750c9",
+    "docs/engineering/fingerprint-authorization-ledger.md": "e4e00f44ebf9d852b46a1e7cd56f58b4df607a86f4c217151ad731701738ed95",
     "docs/release-b-guard-amendments.patch": "07a82c11b60cabf72a1dc19e5e1650448c2de31500f1c4b3ddbd7da7271c05c1",
     "folio_entry.py": "ed38af6913389e5a4eeb79aa38487127083ba8a39cddd0739ae236ab5b99be45",
     "fresh-home.js": "44b0395457a4dd97948bef5217ca029fe07e888b7bf54012c4a2e1c7571ee84d",
@@ -74,7 +77,7 @@ PINS = {
     "refine_seas_1204.py": "77c42a0541ca684a6acb255ca90846fe6909fe3ef80ec07159f28a3293ac33a4",
     "river_alerts.py": "26fde5f52023bfa962d1f40478ae65d435343738f6c47c69c45241480c7e71b4",
     "salt_upstream_log.py": "a6f045189ecd0c4129b79cbd3184748ab336be6a7f0de095efe583ab5ea181cb",
-    "server.py": "acac08917fd95062ddecb0c2137e3e787d59578a97a9b9e681a47a3ae330f65e",
+    "server.py": "fd86fc27def9e4813fb0e4071a2f1c73c39e89d4aae9ce799369afd661fd32e0",
     "signature_helm.py": "1fec85b1dfa229c0c9c446fe204b1e33238d89b62ad33c593f5e1d572e4ca3ad",
     "sprint_home.py": "fa0249996a3f38ce5babfa114ca10a9e71470582588cd013752a6e401df51549",
     "stations/byl_coastal_review.json": "5418256d6e607f79e0c1e99cfb389fab885c121498d93d833f9743550394d2e4",
@@ -122,6 +125,7 @@ PINS = {
     "tests/test_refine_moon_1204.py": "d210a49780fad415f7641c7bcc77e15c39e4e9942ed65bae2fe4cbd3081f33da",
     "tests/test_refine_seas_1204.py": "4a0b2ad2b0f7c559c8e5d914b58f3aae52952aca4271a21dba266477f35a1892",
     "tests/test_release2_public_1205.py": "4654285a296f277f518803ce3c03b1ffe5f980236db3818476d7649590ae0fdc",
+    "tests/test_release_header_1211.py": "b66650cfe74f21a58d2eacb5955d00eb639222e1c80bdcf695d15da4db7533ed",
     "tests/test_river_alerts_preview.py": "e1c91aa8feda7957c9e44e8bbe1f38804ff1d681950101d1dae13d683b152596",
     "tests/test_salt_upstream_log.py": "f62860ca5076b6b657095ee306d56e64cb64f6e033493e4efcfda0237eb6e261",
     "tests/test_signature_helm_preview.py": "60f1beac91fc9bfe60281a97c7245c06c48742be7047ae5049ddc7cc80a761f5",
@@ -164,6 +168,7 @@ ALLOWLISTS = {
         "docs/REFINE_1204_SEAS.md",
         "docs/RIVER_ALERTS_PREVIEW.md",
         "docs/TESTING.md",
+        "docs/engineering/fingerprint-authorization-ledger.md",
         "fresh-home.js",
         "freshwater.py",
         "homepage_boot.py",
@@ -212,6 +217,7 @@ ALLOWLISTS = {
         "tests/test_refine_moon_1204.py",
         "tests/test_refine_seas_1204.py",
         "tests/test_release2_public_1205.py",
+        "tests/test_release_header_1211.py",
         "tests/test_river_alerts_preview.py",
         "tests/test_salt_upstream_log.py",
         "tests/test_signature_helm_preview.py",
@@ -255,6 +261,7 @@ ALLOWLISTS = {
         "docs/TESTING.md",
         "docs/WIND_QUALITY.md",
         "docs/WIND_VIEWER.md",
+        "docs/engineering/fingerprint-authorization-ledger.md",
         "docs/release-b-guard-amendments.patch",
         "folio_entry.py",
         "fresh-home.js",
@@ -326,6 +333,7 @@ ALLOWLISTS = {
         "tests/test_refine_moon_1204.py",
         "tests/test_refine_seas_1204.py",
         "tests/test_release2_public_1205.py",
+        "tests/test_release_header_1211.py",
         "tests/test_river_alerts_preview.py",
         "tests/test_salt_upstream_log.py",
         "tests/test_signature_helm_preview.py",

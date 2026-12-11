@@ -1,0 +1,94 @@
+# Fingerprint authorization ledger
+
+Permanent record of every authorized change to The Coastal Brief's content-fingerprint safeguard and the byte-pin
+safeguards it works alongside. Established under Ed Cogdell's Dec 10 2026 evening engineering directive (t827u),
+Priority 1. All times are Eastern Time (ET). Contains no secrets, credentials, contact details or private URLs.
+
+## 1. What the safeguard is
+
+- tests/_content_fingerprints.py (the manifest) holds:
+  - PINS: the sha256 of every file that differs from the two isolation bases (e5b4798 and b9dec48);
+  - ALLOWLISTS: the reviewed file-name allowlists of the two isolation tests.
+- The two isolation tests enforce the manifest:
+  - tests/test_cosmetics_1203.py (Isolation.test_only_expected_application_files_differ_from_e5b4798);
+  - tests/test_nav_v2.py (Budget.test_only_preview_files_changed_from_production).
+- Each test pins the manifest's sha256 (FP_PIN_MANIFEST). Each test also pins the masked sha256 of the other test
+  (FP_PIN_PEER), where "masked" means the hash is taken with the FP-PIN lines removed.
+- From commit 67623ca, verify() also reports any pinned file that no longer exists, including a file that is new
+  relative to a base.
+- This ledger is itself pinned in PINS and named in both allowlists. Editing or deleting it fails both isolation tests.
+
+## 2. Fingerprint consistency does NOT establish authorization
+
+Passing fingerprint checks prove only that the files, the manifest and the two tests agree with one another. They
+never prove that a change was authorized.
+
+Coordinated-change limitation (by design, shown by mutation M11): one commit that edits a file, its PINS line and
+FP_PIN_MANIFEST in both tests passes every fingerprint check. Such a commit cannot hide its footprint: it must touch
+tests/_content_fingerprints.py and both safeguard tests. Authorization therefore rests on:
+
+- Ed's written, named authorization;
+- an entry in this ledger with an authorization reference;
+- review of the diff.
+
+A fingerprint change without a ledger entry and a named authorization is unauthorized, even when every test passes.
+
+## 3. Rules for a future change
+
+1. Ed names the exact files and the guarding tests in writing.
+2. Change only those files.
+3. In a separate SAFEGUARD commit, change only the matching PINS lines (and ALLOWLISTS for a new file, which Ed must
+   name). Re-lock FP_PIN_MANIFEST in both tests and FP_PIN_PEER as needed.
+4. In the same commit, add a row to the ledger table in section 4. Each row records:
+   - the file and what changed;
+   - before and after sha256;
+   - the purpose;
+   - the associated commits;
+   - the authorization reference.
+5. Self-reference rule: a row cannot contain hashes that depend on the ledger itself. Those are the manifest's new
+   sha256 and anything derived from it. They are written as "see commit message", and the full values are recorded
+   in that SAFEGUARD commit's message and in the release preflight. The ledger never quotes its own sha256 or the SHA
+   of the commit that adds the row. That row is described as "this commit (the commit that adds this row)", and its
+   parent commit is named.
+
+## 4. Ledger of authorized fingerprint changes
+
+Authorization references are Ed's directive message ids.
+
+### 4.1 Content-fingerprint manifest (tests/_content_fingerprints.py)
+
+| # | Commit (ET) | Files / change | Before sha256 | After sha256 | Purpose | Authorization |
+|---|---|---|---|---|---|---|
+| 1 | 32bfff4 (Dec 10 2026, 5:31 PM) | tests/_content_fingerprints.py created: 122 PINS and the two reviewed ALLOWLISTS at the accepted baseline | — | manifest 233bf91e7f5a61d5db2c57ba7bb685cc6b83c80cac047d375c6ec8cc206071b8 | Initial content baseline (no enforcement yet) | t823u Priority 2 (named) |
+| 2 | 4c74bac (Dec 10 2026, 5:32 PM) | tests/test_cosmetics_1203.py and tests/test_nav_v2.py: enforcement added (FP_PIN_MANIFEST, FP_PIN_PEER, verify()); every existing assertion unchanged | — | manifest unchanged (233bf91e...) | Enforce content fingerprints in both isolation tests | t823u Priority 2 (named) |
+| 3 | 394293e (Dec 10 2026, 8:10 PM) | PINS updated for 14 files (conditions.py, dashboard.js, freshwater.py, server.py, tests/_t633u_pins.py and 9 named tests); new PINS and ALLOWLISTS entries for salt_upstream_log.py and tests/test_salt_upstream_log.py; manifest and peer re-lock | manifest 233bf91e...; server.py b9c4eb4b2336e4baa0a1f0c2fda80e2ded532061564d5fb98acd8761b978aec3 | manifest 3fa95666b6059dfd561eeb15b58c0cbaef27617f34db0fee3ed977a919efb8d9; server.py acac08917fd95062ddecb0c2137e3e787d59578a97a9b9e681a47a3ae330f65e | Reviewed reliability-bundle changes (freshwater ET day 7d6e1fe; saltwater logging e0a65b9..15c3695; actual-station labels f686acc, 7e65244; pins ab09c81). Full per-file before/after is in the commit message | t825u (Dec 10, 8:06 PM) P4C (named file list) |
+| 4 | 21b76b9 (Dec 10 2026, 8:13 PM) | PINS update: salt_upstream_log.py 1db8a5dc... → a6f045189ecd0c4129b79cbd3184748ab336be6a7f0de095efe583ab5ea181cb; tests/test_salt_upstream_log.py 108b0d80... → f62860ca5076b6b657095ee306d56e64cb64f6e033493e4efcfda0237eb6e261; manifest re-lock (peer values unchanged) | manifest 3fa95666... | manifest eafed8a82e5baa8e0ef0db472588467f97d1e9302ae07ae1447e76953515ec17 | Portable freshwater pool-thread detection (9597c10, 94e0b80) | t825u P4C/P4D |
+| 5 | 67623ca (Dec 11 2026, 5:54 AM) | verify(): every pinned file must exist (+5 lines; closes mutation gap M5); FP_PIN_MANIFEST re-lock in both tests; FP_PIN_PEER unchanged (7b14d71b... / 1ce29f74...) | manifest eafed8a8... | manifest 73866dca5216996d0a1f952933fdfaccb3a2eb96ed21ea2509626fa034d03595 | Deleted-file safeguard correction | t827u Priority 1 ("six-line deleted-file fingerprint safeguard correction, including the necessary manifest re-lock in both safeguard tests") |
+| 6 | This commit (the commit that adds this row; parent 46665b6) | PINS update: server.py; PINS new entries plus ALLOWLISTS (both keys) and both test literal allowlists: tests/test_release_header_1211.py and docs/engineering/fingerprint-authorization-ledger.md; manifest and peer re-lock | server.py acac08917fd95062ddecb0c2137e3e787d59578a97a9b9e681a47a3ae330f65e; manifest 73866dca... | server.py fd86fc27def9e4813fb0e4071a2f1c73c39e89d4aae9ce799369afd661fd32e0; tests/test_release_header_1211.py b66650cfe74f21a58d2eacb5955d00eb639222e1c80bdcf695d15da4db7533ed; ledger, manifest and peer values: see commit message (self-reference rule) | X-CB-Release runtime identity header (0e9118e) and its tests (46665b6); protection of this ledger | t827u Priority 1 (add X-CB-Release to the reliability candidate; establish and protect this ledger) |
+
+### 4.2 Related named-authorization safeguard changes (byte pins and name allowlists, not the manifest)
+
+| Commit (ET) | Files | Change | Authorization |
+|---|---|---|---|
+| windgrid pins (Dec 9 2026) | tests/_windgrid_allow.py (hash-pins windgrid.py and tests/test_windgrid_dedup.py) | Hash-pinned allowance; lock on tests/_windgrid_allow.py itself (9e877576...) | Ed named authorization, Dec 9; t821u |
+| 6a2669d (Dec 9 2026, 4:31 PM) | tests/test_cosmetics_1203.py, tests/test_nav_v2.py | Name allowlist: exactly salt_upstream_log.py and tests/test_salt_upstream_log.py | t820u P2 (named) |
+| 6c30515 (Dec 9 2026, 4:31 PM) | tests/test_alert_safety_1206.py | Behavior-based rewrite of the alert-safe fallback install check | t820u P2 (named) |
+| 69d1ae2 (Dec 10 2026, 5:30 PM) | tests/test_alert_display_1126.py, tests/test_signature_helm_preview.py | freshwater.py re-pinned to 7d6e1fe | t823u Priority 3-A (named) |
+| ab09c81 (Dec 10 2026, 8:09 PM) | 7 byte-pin tests and tests/_t633u_pins.py | conditions.py → 7e65244, dashboard.js → f686acc, 2 exact dashboard.js hunks | t825u P4A (named) |
+
+## 5. X-CB-Release (runtime identity) — what it does and does not prove
+
+server.py sends X-CB-Release on every response. Its value is the first 7 hex characters of the commit the running
+process started from. The source is, in order:
+
+1. RENDER_GIT_COMMIT;
+2. otherwise, the local checkout's git HEAD;
+3. otherwise, "unknown".
+
+The value is never hardcoded.
+
+The header is evidence of the running build's identity only. It is not proof of complete application integrity. It
+cannot show that the served files, templates, data or configuration match the commit. Live file-byte comparison on
+both public addresses (cache-bypassed) and other runtime evidence remain required after every deployment (Ed, Dec 8
+2026; restated in t828u). A matching header together with a matching Render deploy SHA is still not sufficient on its
+own.
