@@ -26,7 +26,8 @@ SITE = os.environ.get("SITE", "https://thecoastalbrief.com").rstrip("/")
 REQUIRED = (os.environ.get("REGIONS") or "crystal-coast hatteras").split()
 EXTRA = (os.environ.get("EXTRA_REGIONS") or "falls-lake").split()  # archived, reported, never fails the job
 AUTO_UNTIL = (os.environ.get("AUTO_UNTIL") or "2026-11-30").strip()
-WINDOW = ((4, 30), (6, 59))   # scheduled runs act only between 4:30 and 6:59 AM Eastern
+WINDOW = ((4, 30), (9, 30))   # scheduled runs act only between 4:30 and 9:30 AM Eastern (was 6:59; widened
+                               # so GitHub runs delayed by hours still act; verify labels anything after 5:30 LATE)
 WAKE_AT = (5, 16)              # the server builds nothing before 5:15
 PUBLISH_BY = (5, 30)
 KEEPALIVE_S = 240              # Render Free sleeps after about 15 idle minutes
@@ -94,8 +95,8 @@ def decide(event: str, d: datetime | None = None, until: str = AUTO_UNTIL) -> tu
     if event == "workflow_dispatch":
         return True, "Manual run: wakes and verifies only; the server builds nothing before 5:15 AM ET."
     if WINDOW[0] <= (e.hour, e.minute) <= WINDOW[1]:
-        return True, "Scheduled run inside the 4:30-6:59 AM ET window."
-    return False, "Skipping: this cron is for the other half of the DST year (%s)." % e.strftime("%H:%M %Z")
+        return True, "Scheduled run inside the 4:30-9:30 AM ET window."
+    return False, "Skipping: outside the 4:30-9:30 AM ET window (%s)." % e.strftime("%H:%M %Z")
 
 
 def cmd_guard() -> int:

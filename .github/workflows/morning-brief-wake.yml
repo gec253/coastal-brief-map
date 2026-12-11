@@ -4,7 +4,7 @@
 #
 # GitHub cron is UTC and often runs 5-30+ minutes late, so there are early and late triggers for both
 # EST and EDT. The guard uses America/New_York local time and skips whichever triggers fall outside
-# 4:30-6:59 AM ET. An early run keeps the Render service awake (light /api/health pings) so the in-app
+# 4:30-9:30 AM ET (widened from 6:59 so GitHub runs delayed by hours are not skipped). An early run keeps the Render service awake (light /api/health pings) so the in-app
 # 5:15 build runs, calls /api/brief/wake after 5:16, verifies each region, then archives the briefs to
 # the brief-archive branch (never main, so no deploy). Later runs are idempotent backups: the server
 # builds each region at most once per day and a wake before 5:15 builds nothing.
@@ -18,6 +18,8 @@ on:
     - cron: "35 9 * * *"   # 4:35 AM EST (5:35 EDT: backup)
     - cron: "50 9 * * *"   # 4:50 AM EST (5:50 EDT: backup)
     - cron: "16 10 * * *"  # 5:16 AM EST backup (6:16 EDT: backup)
+    - cron: "16 12 * * *"  # 7:16 AM EST late backup (8:16 EDT: late backup)
+    - cron: "16 13 * * *"  # 8:16 AM EST late backup (9:16 EDT: late backup)
   workflow_dispatch: {}
 permissions: {}
 concurrency:

@@ -658,15 +658,35 @@ def _fail(rid: str, now: datetime, e: Exception) -> None:
         _last_error[rid] = {"at": now.isoformat(), "error": "; ".join(getattr(e, "errors", None) or [str(e) or type(e).__name__])}
 
 
+def _log_build(rid: str, reason: str, outcome: str, started: float, error: str | None = None) -> None:
+    """One structured stderr line per brief build attempt (region, reason, outcome, duration).
+
+    Diagnostics only: never raises, never changes the brief, and carries no URLs, keys or exception text
+    (only the exception class name, restricted to safe characters)."""
+    try:
+        def tok(v) -> str:
+            return re.sub(r"[^A-Za-z0-9_.:-]", "_", str(v))[:40] or "-"
+        line = "morning-brief build region=%s reason=%s outcome=%s duration_ms=%d" % (
+            tok(rid), tok(reason), tok(outcome), int((time.monotonic() - started) * 1000))
+        if error:
+            line += " error=%s" % tok(error)
+        sys.stderr.write(line + "\n")
+        sys.stderr.flush()
+    except Exception:
+        pass
+
 def build(rid: str, reason: str, now: datetime | None = None) -> dict:
     """Compose, validate, and store a brief. Raises if it cannot be built or fails validation."""
     now = now or datetime.now(timezone.utc)
+    started = time.monotonic()
     try:
         b = compose(rid, reason, now)
     except Exception as e:
         _fail(rid, now, e)
+        _log_build(rid, reason, "failed", started, type(e).__name__)
         raise
     _save(rid, b)
+    _log_build(rid, reason, "partial" if b.get("missing") else "ok", started)
     return b
 
 
@@ -840,6 +860,7 @@ def run_window(now_fn=lambda: datetime.now(timezone.utc), sleep_fn=time.sleep, r
     while pending and _et(now_fn()) < deadline:
         for rid in list(pending):
             now = now_fn()
+            started = time.monotonic()
             try:
                 with _region_lock(rid):
                     new = compose(rid, "scheduled", now)
@@ -849,10 +870,12 @@ def run_window(now_fn=lambda: datetime.now(timezone.utc), sleep_fn=time.sleep, r
                     else:
                         _save(rid, new)
                 results[rid] = "ok"
+                _log_build(rid, "scheduled", "kept-previous" if new is old else ("partial" if new.get("missing") else "ok"), started)
                 if not new.get("missing"):
                     pending.remove(rid)
             except Exception as e:
                 _fail(rid, now, e)
+                _log_build(rid, "scheduled", "failed", started, type(e).__name__)
                 results.setdefault(rid, "failed")
         if pending:
             sleep_fn(180)
@@ -1572,7 +1595,7 @@ def page(b: dict, include_fresh: bool = False, public: bool = False, ads_on: boo
     """
     esc = html.escape
     reason = {"scheduled": "Prepared on schedule (5:15 AM ET build, woken by the daily 5:16 AM check).",
-              "on-request": "Built on request because the 5:15 AM scheduled build did not run (the server was asleep or restarting).",
+              "on-request": "Built on request because no brief from today's 5:15 AM scheduled publication was available.",
               "rebuilt": "Rebuilt on request after a server restart.",
               "manual": "Built manually for testing."}.get(b.get("reason"), "")
     water = b.get("waterType") or "saltwater"
