@@ -381,6 +381,11 @@ def verify(root: Path, key: str, changed, literal_allowlist, exempt=()) -> list:
             problems.append("PINNED FILE MISSING %s: deleted or renamed since the accepted baseline" % rel)
         elif sha256_of(f) != want:
             problems.append("CONTENT CHANGED %s: sha256 %s != pinned %s" % (rel, sha256_of(f)[:12], want[:12]))
+    # Ed Dec 10 evening directive P1 (authorized): a pinned file that is new relative to this base and has been deleted no longer
+    # "differs from the base", so it is not in changed; check that every pinned file still exists.
+    for rel in sorted(set(PINS) - set(changed) - SELF_EXEMPT - set(exempt)):
+        if not (Path(root) / rel).is_file():
+            problems.append("PINNED FILE MISSING %s: deleted or renamed since the accepted baseline" % rel)
     return problems
 
 
