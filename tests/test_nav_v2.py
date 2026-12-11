@@ -19,6 +19,10 @@ import nav_v2  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 KEY = "preview-test-key-24-chars-ok"
 PROD = "b9dec48"
+
+# Ed t823u Priority 2 (Dec 10, 2026): content-fingerprint hardening. FP_PIN_MANIFEST locks tests/_content_fingerprints.py.
+FP_PIN_MANIFEST = "233bf91e7f5a61d5db2c57ba7bb685cc6b83c80cac047d375c6ec8cc206071b8"  # FP-PIN
+FP_PIN_PEER = "e030144d5972a889dd5b03e198b3919de7d6be3f5631b42bd9d46ae7eca4a398"  # FP-PIN (masked sha256 of tests/test_cosmetics_1203.py)
 ENV_KEYS = ("PREVIEW_KEY", "NAV_V2", "MORNING_BRIEF_ENABLED", "FRESHWATER_ENABLED",
             "PUBLIC_WHATS_BITING", "PUBLIC_RAMPS", "PUBLIC_RAMP_MAP")
 LIVE = {"PUBLIC_WHATS_BITING": "1", "PUBLIC_RAMPS": "1", "MORNING_BRIEF_ENABLED": "1", "FRESHWATER_ENABLED": "1"}
@@ -406,6 +410,7 @@ class Budget(unittest.TestCase):
             "salt_upstream_log.py",
             "tests/test_salt_upstream_log.py",
         }
+        literal_allowlist = frozenset(authorized)  # Ed t823u P2: compared with the manifest below
         # Ed named authorization (Dec 9, 2026): windgrid.py + tests/test_windgrid_dedup.py only, hash-pinned.
         # Ed t821u named authorization (Dec 9, 2026): fingerprint lock on tests/_windgrid_allow.py itself.
         import hashlib as _hashlib
@@ -414,7 +419,21 @@ class Budget(unittest.TestCase):
                          "tests/_windgrid_allow.py differs from the authorized version")
         from tests._windgrid_allow import allowed as _windgrid_allowed
         authorized |= _windgrid_allowed(ROOT)
+        # Ed t823u Priority 2 (Dec 10, 2026): the content-fingerprint manifest is allowed by name only while its sha256 matches the pin.
+        self.assertEqual(_hashlib.sha256((ROOT / "tests/_content_fingerprints.py").read_bytes()).hexdigest(), FP_PIN_MANIFEST,
+                         "tests/_content_fingerprints.py differs from the authorized version")
+        authorized.add("tests/_content_fingerprints.py")
         self.assertLessEqual(changed, authorized, changed - authorized)
+        # Ed t823u Priority 2 (Dec 10, 2026): content fingerprints. Every existing assertion above and below is unchanged; these add that
+        # any file differing from the base must also match its pinned sha256, the reviewed allowlist must be unchanged, and the two
+        # safeguard tests must be the authorized versions (see tests/_content_fingerprints.py for how a legitimate change is authorized).
+        from tests import _content_fingerprints as _fp
+        self.assertEqual(_fp.masked_sha256(ROOT / "tests/test_cosmetics_1203.py"), FP_PIN_PEER,
+                         "tests/test_cosmetics_1203.py (peer safeguard) differs from the authorized version")
+        _fp_untracked = {x for x in subprocess.run(["git", "ls-files", "--others", "--exclude-standard"], cwd=ROOT,
+                                                   capture_output=True, text=True, check=True).stdout.split() if x != "data/ads.json"}
+        _fp_problems = _fp.verify(ROOT, "nav_v2@b9dec48", changed | _fp_untracked, literal_allowlist, exempt=_windgrid_allowed(ROOT))
+        self.assertEqual(_fp_problems, [], "content fingerprint check failed:\n  " + "\n  ".join(_fp_problems))
 
 
 if __name__ == "__main__":
