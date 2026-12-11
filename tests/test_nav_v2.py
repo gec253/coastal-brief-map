@@ -21,8 +21,8 @@ KEY = "preview-test-key-24-chars-ok"
 PROD = "b9dec48"
 
 # Ed t823u Priority 2 (Dec 10, 2026): content-fingerprint hardening. FP_PIN_MANIFEST locks tests/_content_fingerprints.py.
-FP_PIN_MANIFEST = "233bf91e7f5a61d5db2c57ba7bb685cc6b83c80cac047d375c6ec8cc206071b8"  # FP-PIN
-FP_PIN_PEER = "e030144d5972a889dd5b03e198b3919de7d6be3f5631b42bd9d46ae7eca4a398"  # FP-PIN (masked sha256 of tests/test_cosmetics_1203.py)
+FP_PIN_MANIFEST = "3fa95666b6059dfd561eeb15b58c0cbaef27617f34db0fee3ed977a919efb8d9"  # FP-PIN
+FP_PIN_PEER = "1ce29f74cac1334d23f46b066a96e5a837f81acb8bcd9c83ff6e02b3a4867ba8"  # FP-PIN (masked sha256 of tests/test_cosmetics_1203.py)
 ENV_KEYS = ("PREVIEW_KEY", "NAV_V2", "MORNING_BRIEF_ENABLED", "FRESHWATER_ENABLED",
             "PUBLIC_WHATS_BITING", "PUBLIC_RAMPS", "PUBLIC_RAMP_MAP")
 LIVE = {"PUBLIC_WHATS_BITING": "1", "PUBLIC_RAMPS": "1", "MORNING_BRIEF_ENABLED": "1", "FRESHWATER_ENABLED": "1"}
