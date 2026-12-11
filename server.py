@@ -33,6 +33,34 @@ from urllib.request import Request, urlopen
 import salt_upstream_log
 
 ROOT = Path(__file__).resolve().parent
+
+# Ed t827u P1 (Dec 10 2026 evening directive): runtime identity of the RUNNING build, sent as X-CB-Release on every
+# response so monitoring can prove which server code answers requests (a Render deploy SHA alone is not enough).
+# Value: the first 7 hex characters of the commit this process was started from. Source, in order: RENDER_GIT_COMMIT
+# (set by Render for Git deploys), else the local checkout's HEAD via git, else "unknown". Never hardcoded; computed
+# once at import. Only the short commit id (public in the repository) is exposed: no branch, path, host, service or
+# environment details.
+_RELEASE_HEX = re.compile(r"^[0-9a-f]{7,40}$")
+
+
+def _resolve_release_id(environ=None, root=None) -> str:
+    env = os.environ if environ is None else environ
+    value = str(env.get("RENDER_GIT_COMMIT") or "").strip()
+    if _RELEASE_HEX.match(value):
+        return value[:7]
+    try:
+        import subprocess
+        out = subprocess.run(["git", "rev-parse", "--verify", "--quiet", "HEAD"], cwd=str(root or ROOT),
+                             capture_output=True, text=True, timeout=5,
+                             env=dict(os.environ, GIT_TERMINAL_PROMPT="0")).stdout.strip()
+        if len(out) == 40 and _RELEASE_HEX.match(out):
+            return out[:7]
+    except Exception:
+        pass
+    return "unknown"
+
+
+RELEASE_ID = _resolve_release_id()
 CACHE_DIR = ROOT / "cache"
 ADS_PATH = ROOT / "data" / "ads.json"
 TIDE_STATIONS_PATH = ROOT / "data" / "tide-stations.json"
@@ -4112,6 +4140,7 @@ class Handler(SimpleHTTPRequestHandler):
             self._static_cache = None
         elif not getattr(self, "_cache_header_sent", False):
             self.send_header("Cache-Control", "no-store")
+        self.send_header("X-CB-Release", RELEASE_ID)  # Ed t827u P1: running build identity (short commit id only)
         super().end_headers()
 
     def do_HEAD(self):
