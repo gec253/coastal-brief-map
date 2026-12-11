@@ -327,39 +327,62 @@ def _called_from_freshwater(max_depth: int = 4) -> bool:
     return False
 
 
-_CTX = threading.local()
+def _fw_executors(fw):
+    return [ex for ex in (getattr(fw, "_POOL", None), getattr(fw, "_AL_POOL", None)) if ex is not None]
 
 
 def _on_freshwater_pool_thread() -> bool:
     """True when the current thread is a worker of freshwater's own executors (_POOL, _AL_POOL).
 
     freshwater.py runs conditions functions such as conditions.forecast_block (the lake NWS forecast) on its
-    pool threads, where no freshwater frame is on the stack. The worker's bottom frame
-    (concurrent.futures.thread._worker) holds a weak reference to its executor, which is compared by identity
-    with freshwater's executors. Read-only; any failure means "not freshwater" (logged as before).
+    pool threads, where no freshwater frame is on the stack.
+
+    Primary check (Ed Dec 10 8:06 PM P4D): threading.current_thread() is in the executor's worker-thread set
+    (ThreadPoolExecutor._threads) or carries the executor's worker-name prefix (_thread_name_prefix + "_"); both
+    exist unchanged from Python 3.6 through 3.14. No stack walk, no frame locals.
+    Fallback, only if an executor has neither attribute: the worker's bottom frame (concurrent.futures.thread._worker)
+    holds a weak reference to its executor, compared by identity. Read-only; any failure means "not freshwater"
+    (logged as salt, exactly as before).
     """
     try:
         fw = sys.modules.get("freshwater")
         if fw is None:
             return False
-        cached = getattr(_CTX, "fw_pool", None)
-        if cached is not None and cached[0] is getattr(fw, "_POOL", None):
-            return cached[1]
+        exs = _fw_executors(fw)
+        if not exs:
+            return False
+        me = threading.current_thread()
+        checkable = True
+        for ex in exs:
+            threads = getattr(ex, "_threads", None)
+            prefix = getattr(ex, "_thread_name_prefix", None)
+            if isinstance(threads, (set, frozenset)) and me in threads:
+                return True
+            # A new worker runs its first task before it is added to _threads, so the worker name
+            # ("<executor prefix>_<n>", assigned before start) is checked too; race-free.
+            if isinstance(prefix, str) and prefix and (me.name or "").startswith(prefix + "_"):
+                return True
+            if not isinstance(threads, (set, frozenset)) and not (isinstance(prefix, str) and prefix):
+                checkable = False
+        return False if checkable else _on_freshwater_pool_thread_by_frame(exs)
+    except Exception:
+        return False
+
+
+def _on_freshwater_pool_thread_by_frame(exs) -> bool:
+    try:
         f = sys._getframe(1)
-        found = False
         for _ in range(200):
             if f is None:
-                break
+                return False
             if f.f_code.co_name == "_worker" and f.f_globals.get("__name__") == "concurrent.futures.thread":
                 ref = f.f_locals.get("executor_reference")
                 ex = ref() if callable(ref) else None
-                found = ex is not None and (ex is getattr(fw, "_POOL", None) or ex is getattr(fw, "_AL_POOL", None))
-                break
+                return ex is not None and any(ex is e for e in exs)
             f = f.f_back
-        _CTX.fw_pool = (getattr(fw, "_POOL", None), found)
-        return found
     except Exception:
-        return False
+        pass
+    return False
 
 
 def _freshwater_scope() -> str:
