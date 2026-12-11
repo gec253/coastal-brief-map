@@ -1,0 +1,111 @@
+{
+ "astro": {
+  "date": "2026-12-11",
+  "label": "Falls Lake Dam",
+  "lat": 35.9411,
+  "lon": -78.5833,
+  "moon": {
+   "calculatedFor": "local noon ET",
+   "fraction": 0.0599,
+   "illuminationPct": 6,
+   "name": "Waxing Crescent",
+   "waxing": true
+  },
+  "regionId": "falls-lake",
+  "source": "Computed locally from the NOAA Solar Calculator equations and Meeus (Astronomical Algorithms, ch. 48). Not a live USNO fetch.",
+  "status": "ok",
+  "sunrise": "2026-12-11T07:14:39.899758-05:00",
+  "sunriseEt": "7:14 AM",
+  "sunset": "2026-12-11T17:00:35.216174-05:00",
+  "sunsetEt": "5:00 PM",
+  "tz": "America/New_York"
+ },
+ "freshness": [
+  {
+   "label": "Lake level",
+   "stale": false,
+   "station": "02087182",
+   "time": "9:30 AM ET"
+  },
+  {
+   "label": "Water temp",
+   "stale": false,
+   "station": "02087182",
+   "time": "9:30 AM ET"
+  }
+ ],
+ "hazards": {
+  "current": [],
+  "line": "No NWS alerts at the dam point. River gauges and counties elsewhere are not checked.",
+  "status": "clear",
+  "upcoming": []
+ },
+ "issueDate": "2026-12-11",
+ "issuedAt": "2026-12-11T15:05:31.872178+00:00",
+ "issuedEt": "Fri Dec 11, 10:05 AM ET",
+ "items": [
+  [
+   "Alerts",
+   "No NWS alerts at the dam point. River gauges and counties elsewhere are not checked."
+  ],
+  [
+   "Lake level",
+   "246.14 ft (NGVD29), 5.36 ft below the 251.5 ft guide curve; +0.04 ft in 24 h."
+  ],
+  [
+   "Dam release",
+   "30 cfs below Falls Dam (regulated), below lowest daily mean for this date."
+  ],
+  [
+   "Inflows",
+   "Eno River near Durham 28.6 cfs, below normal; Flat River at Bahama 33.2 cfs, normal."
+  ],
+  [
+   "Water temp",
+   "54°F at the dam sensor."
+  ],
+  [
+   "Rain",
+   "0.16 in last 24 h at the dam; NWS forecast 0.00 in in next 24 h."
+  ],
+  [
+   "Weather",
+   "Sunny, high 53°F, wind NW 8 to 14 mph."
+  ]
+ ],
+ "missing": [],
+ "ok": true,
+ "reason": "on-request",
+ "region": {
+  "anchor": {
+   "label": "Falls Lake Dam (USGS 02087182)",
+   "lat": 35.9411,
+   "lon": -78.5833
+  },
+  "area": "Neuse River basin · Wake, Durham & Granville counties",
+  "id": "falls-lake",
+  "instrumentSet": "freshwater-lake",
+  "name": "Falls Lake",
+  "waterType": "freshwater"
+ },
+ "regionId": "falls-lake",
+ "sources": "USGS, USACE Wilmington District, NWS",
+ "take": [
+  "The lake is 5.4 ft below its guide curve, so more shoreline is exposed than usual; check NCWRC ramp notices before launching.",
+  "Flow below the dam is very low for the date."
+ ],
+ "validation": {
+  "checkedAt": "2026-12-11T15:05:31.872178+00:00",
+  "checks": [
+   "region",
+   "location",
+   "issue date",
+   "timestamp",
+   "core readings"
+  ],
+  "missingCore": [],
+  "status": "ok"
+ },
+ "waterType": "freshwater",
+ "words": 121
+}

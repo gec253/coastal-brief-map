@@ -1,72 +1,69 @@
 {
  "astro": {
-  "date": "2026-12-10",
+  "date": "2026-12-11",
   "label": "Cape Hatteras",
   "lat": 35.2515,
   "lon": -75.5288,
   "moon": {
    "calculatedFor": "local noon ET",
-   "fraction": 0.0234,
-   "illuminationPct": 2,
+   "fraction": 0.0599,
+   "illuminationPct": 6,
    "name": "Waxing Crescent",
    "waxing": true
   },
   "regionId": "hatteras",
   "source": "Computed locally from the NOAA Solar Calculator equations and Meeus (Astronomical Algorithms, ch. 48). Not a live USNO fetch.",
   "status": "ok",
-  "sunrise": "2026-12-10T06:59:52.977818-05:00",
-  "sunriseEt": "6:59 AM",
-  "sunset": "2026-12-10T16:49:59.920471-05:00",
-  "sunsetEt": "4:49 PM",
+  "sunrise": "2026-12-11T07:00:37.841803-05:00",
+  "sunriseEt": "7:00 AM",
+  "sunset": "2026-12-11T16:50:10.785019-05:00",
+  "sunsetEt": "4:50 PM",
   "tz": "America/New_York"
  },
- "forecastUpdated": "2026-12-10T06:34:19+00:00",
+ "forecastUpdated": "2026-12-11T10:57:07+00:00",
  "freshness": [
   {
    "label": "Wind (coastal backup)",
    "stale": false,
    "station": "8654467",
-   "time": "5:18 AM ET"
+   "time": "9:54 AM ET"
   },
   {
    "label": "Seas",
    "stale": false,
    "station": "41120",
-   "time": "4:56 AM ET"
+   "time": "9:26 AM ET"
   },
   {
    "label": "Swell",
    "stale": false,
    "station": "41120",
-   "time": "4:56 AM ET"
+   "time": "9:26 AM ET"
   },
   {
    "label": "Barometer",
    "stale": false,
    "station": "8654467",
-   "time": "5:18 AM ET"
+   "time": "9:54 AM ET"
   },
   {
    "label": "Water level",
    "stale": false,
    "station": "8654467",
-   "time": "5:18 AM ET"
+   "time": "9:54 AM ET"
   },
   {
    "label": "Water temp",
    "stale": false,
    "station": "8654467",
-   "time": "5:18 AM ET"
+   "time": "9:54 AM ET"
   }
  ],
  "hazards": {
-  "current": [],
-  "line": "UPCOMING: Gale Warning begins Fri 1:00 AM ET until Fri 10:00 PM ET — S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM. Small Craft Advisory begins Fri 1:00 AM ET until Sat 7:00 AM ET — S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM. Small Craft Advisory begins Fri 1:00 AM ET until Sat 1:00 AM ET — Pamlico Sound.",
-  "status": "active",
-  "upcoming": [
+  "current": [
    {
     "areas": "S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM",
-    "ends": "2026-12-11T22:00:00-05:00",
+    "ends": "2026-12-11T21:00:00-05:00",
     "event": "Gale Warning",
     "kind": "warning",
     "local": [
@@ -75,18 +72,18 @@
     "localUgc": [
      "AMZ154"
     ],
-    "onset": "2026-12-11T01:00:00-05:00",
+    "onset": "2026-12-11T02:00:00-05:00",
     "products": [
      {
       "areas": "S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM",
       "certainty": "Likely",
-      "description": "* WHAT...Northwest winds 20 to 30 kt with gusts up to 35 kt and\nseas 4 to 7 ft expected.\n\n* WHERE...The coastal waters from Cape Hatteras to Ocracoke\nInlet.\n\n* WHEN...From 1 AM to 10 PM EST Friday.\n\n* IMPACTS...Strong winds will cause hazardous seas which could\ncapsize or damage vessels and reduce visibility.",
-      "headline": "Gale Warning issued December 10 at 1:40AM EST until December 11 at 10:00PM EST by NWS Newport/Morehead City NC",
-      "id": "urn:oid:2.49.0.1.840.0.19cd09a3e6009a74375aad225032f242e33d3f35.005.2",
+      "description": "* WHAT...Northwest winds 20 to 30 kt with gusts up to 40 kt and\nseas 4 to 7 ft expected.\n\n* WHERE...The coastal waters from Cape Hatteras to Ocracoke\nInlet.\n\n* WHEN...Until 9 PM EST this evening.\n\n* IMPACTS...Strong winds will cause hazardous seas which could\ncapsize or damage vessels and reduce visibility.",
+      "headline": "Gale Warning issued December 11 at 12:19AM EST until December 11 at 9:00PM EST by NWS Newport/Morehead City NC",
+      "id": "urn:oid:2.49.0.1.840.0.8e64361e63de76a730962bf3eac64c7ed4a91ca2.003.1",
       "instruction": "Mariners should alter plans to avoid these hazardous conditions.\nRemain in port, seek safe harbor, alter course, and/or secure the\nvessel for hazardous conditions.",
-      "messageType": "Alert",
+      "messageType": "Update",
       "sender": "NWS Newport/Morehead City NC",
-      "sent": "2026-12-10T01:40:00-05:00",
+      "sent": "2026-12-11T00:19:00-05:00",
       "severity": "Moderate",
       "ugc": [
        "AMZ154"
@@ -95,15 +92,15 @@
      }
     ],
     "severity": "Moderate",
-    "status": "upcoming",
-    "text": "Gale Warning begins Fri 1:00 AM ET until Fri 10:00 PM ET — S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM.",
+    "status": "current",
+    "text": "Gale Warning now in effect until Fri 9:00 PM ET — S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM.",
     "ugc": [
      "AMZ154"
     ]
    },
    {
-    "areas": "S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM",
-    "ends": "2026-12-12T07:00:00-05:00",
+    "areas": "S of Currituck Beach Light NC to Oregon Inlet NC out to 20 NM; S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM",
+    "ends": "2026-12-12T06:00:00-05:00",
     "event": "Small Craft Advisory",
     "kind": "advisory",
     "local": [
@@ -112,35 +109,37 @@
     "localUgc": [
      "AMZ152"
     ],
-    "onset": "2026-12-11T01:00:00-05:00",
+    "onset": "2026-12-11T00:19:00-05:00",
     "products": [
      {
-      "areas": "S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM",
+      "areas": "S of Currituck Beach Light NC to Oregon Inlet NC out to 20 NM; S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM",
       "certainty": "Likely",
-      "description": "* WHAT...Northwest winds 15 to 25 kt with gusts up to 30 kt and\nseas 4 to 7 ft expected.\n\n* WHERE...The coastal waters from Oregon Inlet to Cape Hatteras.\n\n* WHEN...From 1 AM Friday to 7 AM EST Saturday.\n\n* IMPACTS...Conditions will be hazardous to small craft.",
-      "headline": "Small Craft Advisory issued December 10 at 1:40AM EST until December 12 at 7:00AM EST by NWS Newport/Morehead City NC",
-      "id": "urn:oid:2.49.0.1.840.0.19cd09a3e6009a74375aad225032f242e33d3f35.007.1",
+      "description": "* WHAT...Northwest winds 15 to 25 kt with occasional gusts up to\n35 kt and seas 4 to 7 ft.\n\n* WHERE...The coastal waters from Duck to Cape Hatteras.\n\n* WHEN...Until 6 AM EST Saturday.\n\n* IMPACTS...Conditions will be hazardous to small craft.",
+      "headline": "Small Craft Advisory issued December 11 at 12:19AM EST until December 12 at 6:00AM EST by NWS Newport/Morehead City NC",
+      "id": "urn:oid:2.49.0.1.840.0.8e64361e63de76a730962bf3eac64c7ed4a91ca2.005.1",
       "instruction": "Inexperienced mariners, especially those operating smaller\nvessels, should avoid navigating in hazardous conditions.",
-      "messageType": "Alert",
+      "messageType": "Update",
       "sender": "NWS Newport/Morehead City NC",
-      "sent": "2026-12-10T01:40:00-05:00",
+      "sent": "2026-12-11T00:19:00-05:00",
       "severity": "Minor",
       "ugc": [
+       "AMZ150",
        "AMZ152"
       ],
       "urgency": "Expected"
      }
     ],
     "severity": "Minor",
-    "status": "upcoming",
-    "text": "Small Craft Advisory begins Fri 1:00 AM ET until Sat 7:00 AM ET — S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM.",
+    "status": "current",
+    "text": "Small Craft Advisory now in effect until Sat 6:00 AM ET — S of Currituck Beach Light NC to Oregon Inlet NC out to 20 NM; S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM.",
     "ugc": [
+     "AMZ150",
      "AMZ152"
     ]
    },
    {
     "areas": "Pamlico Sound",
-    "ends": "2026-12-12T01:00:00-05:00",
+    "ends": "2026-12-12T00:00:00-05:00",
     "event": "Small Craft Advisory",
     "kind": "advisory",
     "local": [
@@ -149,18 +148,18 @@
     "localUgc": [
      "AMZ135"
     ],
-    "onset": "2026-12-11T01:00:00-05:00",
+    "onset": "2026-12-11T00:19:00-05:00",
     "products": [
      {
       "areas": "Pamlico Sound",
       "certainty": "Likely",
-      "description": "* WHAT...Northwest winds 15 to 25 kt with gusts up to 30 kt and\nrough waters expected.\n\n* WHERE...Pamlico Sound.\n\n* WHEN...From 1 AM Friday to 1 AM EST Saturday.\n\n* IMPACTS...Conditions will be hazardous to small craft.",
-      "headline": "Small Craft Advisory issued December 10 at 1:40AM EST until December 12 at 1:00AM EST by NWS Newport/Morehead City NC",
-      "id": "urn:oid:2.49.0.1.840.0.19cd09a3e6009a74375aad225032f242e33d3f35.010.1",
+      "description": "* WHAT...Northwest winds 15 to 25 kt with gusts up to 30 kt and\nrough waters.\n\n* WHERE...Pamlico Sound.\n\n* WHEN...Until midnight EST tonight.\n\n* IMPACTS...Conditions will be hazardous to small craft.",
+      "headline": "Small Craft Advisory issued December 11 at 12:19AM EST until December 12 at 12:00AM EST by NWS Newport/Morehead City NC",
+      "id": "urn:oid:2.49.0.1.840.0.8e64361e63de76a730962bf3eac64c7ed4a91ca2.006.1",
       "instruction": "Inexperienced mariners, especially those operating smaller\nvessels, should avoid navigating in hazardous conditions.",
       "messageType": "Update",
       "sender": "NWS Newport/Morehead City NC",
-      "sent": "2026-12-10T01:40:00-05:00",
+      "sent": "2026-12-11T00:19:00-05:00",
       "severity": "Minor",
       "ugc": [
        "AMZ135"
@@ -169,60 +168,63 @@
      }
     ],
     "severity": "Minor",
-    "status": "upcoming",
-    "text": "Small Craft Advisory begins Fri 1:00 AM ET until Sat 1:00 AM ET — Pamlico Sound.",
+    "status": "current",
+    "text": "Small Craft Advisory now in effect until Sat 12:00 AM ET — Pamlico Sound.",
     "ugc": [
      "AMZ135"
     ]
    }
-  ]
+  ],
+  "line": "CURRENT: Gale Warning now in effect until Fri 9:00 PM ET — S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM. Small Craft Advisory now in effect until Sat 6:00 AM ET — S of Currituck Beach Light NC to Oregon Inlet NC out to 20 NM; S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM. Small Craft Advisory now in effect until Sat 12:00 AM ET — Pamlico Sound.",
+  "status": "active",
+  "upcoming": []
  },
- "issueDate": "2026-12-10",
- "issuedAt": "2026-12-10T10:29:28.789124+00:00",
- "issuedEt": "Thu Dec 10, 5:29 AM ET",
+ "issueDate": "2026-12-11",
+ "issuedAt": "2026-12-11T15:05:31.082401+00:00",
+ "issuedEt": "Fri Dec 11, 10:05 AM ET",
  "items": [
   [
    "Advisories",
-   "UPCOMING: Gale Warning begins Fri 1:00 AM ET until Fri 10:00 PM ET — S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM. Small Craft Advisory begins Fri 1:00 AM ET until Sat 7:00 AM ET — S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM. Small Craft Advisory begins Fri 1:00 AM ET until Sat 1:00 AM ET — Pamlico Sound."
+   "CURRENT: Gale Warning now in effect until Fri 9:00 PM ET — S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM. Small Craft Advisory now in effect until Sat 6:00 AM ET — S of Currituck Beach Light NC to Oregon Inlet NC out to 20 NM; S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM. Small Craft Advisory now in effect until Sat 12:00 AM ET — Pamlico Sound."
   ],
   [
    "Wind",
-   "Coastal backup, USCG Station Hatteras (shore station at Hatteras Inlet), observed 5:18 AM ET: 7 kt from the N, gusting 9. Offshore buoy 41025 not reporting, not used. Shore wind usually reads lighter than offshore."
+   "Coastal backup, USCG Station Hatteras (shore station at Hatteras Inlet), observed 9:54 AM ET: 21 kt from the NW, gusting 24. Offshore buoy 41025 not reporting, not used. Shore wind usually reads lighter than offshore."
   ],
   [
    "Seas",
-   "3.0 ft every 4 s from the N at Cape Hatteras East (CDIP 250); little changed from 3.0 ft 10 h earlier. Offshore buoy observation, not a beach surf height."
+   "6.6 ft every 7 s from the SSW at Cape Hatteras East (CDIP 250); building from 2.6 ft 10 h earlier. Offshore buoy observation, not a beach surf height."
   ],
   [
    "Swell",
-   "1.0 ft at 11.1 s from the E (split from the buoy spectrum). Offshore buoy observation, not a beach surf height."
+   "0.7 ft at 11.8 s from the ESE (split from the buoy spectrum). Offshore buoy observation, not a beach surf height."
   ],
   [
    "Pressure",
-   "29.95 inHg, falling."
+   "29.85 inHg, rising."
   ],
   [
    "Marine forecast",
-   "Today: NW winds 5 to 10 kt. (NWS AMZ154)"
+   "Today: NW winds 20 to 25 kt, increasing to 25 to 30 kt late. (NWS AMZ154)"
   ],
   [
    "Outlook",
-   "Tonight: W winds 10 to 15 kt, increasing to 20 to 25 kt with gusts up to 35 kt after midnight. Seas 2 to 3 ft, building to 4 to 6 ft after midnight. Fri: NW winds 25 to 30 kt with gusts up to 35 kt. Seas 5 to 7 ft. (NWS AMZ154, issued Thu 4:07 AM ET)."
+   "Tonight: NW winds 25 to 30 kt, diminishing to 20 to 25 kt after midnight. Gusts up to 35 kt. Sat: N winds 15 to 20 kt with gusts up to 25 kt, diminishing to 5 to 10 kt in the afternoon. Seas 3 to 5 ft. (NWS AMZ154, issued Fri 5:57 AM ET)."
   ],
   [
    "Rain",
-   "82% chance through tonight; light rain, high 55°F."
+   "2% chance through tonight; sunny, high 54°F."
   ],
   [
    "Tides",
-   "low 3:30 AM ET (0.1 ft), high 9:16 AM ET (0.5 ft), low 4:20 PM ET (0.1 ft), high 9:40 PM ET (0.3 ft) at USCG Station Hatteras, MLLW."
+   "low 4:05 AM ET (0.1 ft), high 9:54 AM ET (0.5 ft), low 4:57 PM ET (0.1 ft), high 10:24 PM ET (0.3 ft) at USCG Station Hatteras, MLLW."
   ],
   [
    "Water temp",
-   "57°F inshore (USCG Station Hatteras), 76°F offshore (buoy 41120)."
+   "55°F inshore (USCG Station Hatteras), 71°F offshore (buoy 41120)."
   ]
  ],
- "marineUpdated": "2026-12-10T04:07:00-05:00",
+ "marineUpdated": "2026-12-11T05:57:00-05:00",
  "marineZone": "AMZ154",
  "missing": [
   "offshore wind, offshore buoy 41025 (not reporting, not used; coastal backup shown)"
@@ -232,16 +234,16 @@
   "periods": [
    {
     "name": "Tonight",
-    "text": "W winds 10 to 15 kt, increasing to 20 to 25 kt with gusts up to 35 kt after midnight. Seas 2 to 3 ft, building to 4 to 6 ft after midnight."
+    "text": "NW winds 25 to 30 kt, diminishing to 20 to 25 kt after midnight. Gusts up to 35 kt."
    },
    {
-    "name": "Fri",
-    "text": "NW winds 25 to 30 kt with gusts up to 35 kt. Seas 5 to 7 ft."
+    "name": "Sat",
+    "text": "N winds 15 to 20 kt with gusts up to 25 kt, diminishing to 5 to 10 kt in the afternoon. Seas 3 to 5 ft."
    }
   ],
-  "source": "NWS AMZ154, issued Thu 4:07 AM ET"
+  "source": "NWS AMZ154, issued Fri 5:57 AM ET"
  },
- "reason": "scheduled",
+ "reason": "on-request",
  "region": {
   "anchor": {
    "label": "Cape Hatteras",
@@ -262,12 +264,12 @@
  "regionId": "hatteras",
  "sources": "NOAA NDBC, NOAA CO-OPS, NWS (api.weather.gov)",
  "take": [
-  "Gale Warning begins Fri 1:00 AM ET until Fri 10:00 PM ET — S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM.",
-  "Seas are short-period wind chop, so expect a steep, close-together ride.",
-  "Offshore water is 19°F warmer than inshore."
+  "Gale Warning now in effect until Fri 9:00 PM ET — S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM.",
+  "The NWS marine forecast has wind or seas building later today.",
+  "Offshore water is 16°F warmer than inshore."
  ],
  "validation": {
-  "checkedAt": "2026-12-10T10:29:28.789124+00:00",
+  "checkedAt": "2026-12-11T15:05:31.082401+00:00",
   "checks": [
    "region",
    "location",
@@ -283,7 +285,7 @@
  "waterType": "saltwater",
  "windSource": {
   "name": "USCG Station Hatteras",
-  "observed": "2026-12-10T10:18:00Z",
+  "observed": "2026-12-11T14:54:00Z",
   "primary": {
    "lastReport": null,
    "state": "not reporting",
@@ -293,5 +295,5 @@
   "station": "8654467",
   "type": "coastal"
  },
- "words": 317
+ "words": 323
 }
