@@ -656,6 +656,9 @@ class ServerFetchAndGuards(unittest.TestCase):
         # Ed t823u P3-A (Dec 10, 2026): freshwater.py only is re-pinned to the reviewed ET calendar-day correction 7d6e1fe
         # (bundle cherry-pick of 53ac298; byte-identical freshwater.py blob 07a6ead).
         pins.update({"freshwater.py": "7d6e1fe"})
+        # Ed Dec 10 8:06 PM P4A/P4B: conditions.py only is re-pinned to the final reviewed actual-station label commit 7e65244 (incl. all-stale fix)
+        # (dashboard.js: approved Duck-label hunks in tests/_t633u_pins.py).
+        pins.update({"conditions.py": "7e65244"})
         for rel in ("conditions.py", "homepage_boot.py", "dashboard.js", "app.js", "styles.css", "index.html",
                     "freshwater.py", "radar.html", "radar-viewer.js", "wind-lab.js", "wind.html", "wind-viewer.js",
                     "brief_preview.py", "brief_strings.py", "lake.js", "fresh-home.js"):

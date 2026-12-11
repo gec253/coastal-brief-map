@@ -303,7 +303,8 @@ class ProtectedSources(unittest.TestCase):
                 continue
             # Ed t776u P1 / t782u: conditions.py only is re-pinned to the reviewed stale-alert correction commit e0fe48e.
             out = subprocess.run(
-                ["git", "diff", "--name-only", "e0fe48e" if rel == "conditions.py" else BASE, "--", rel],
+                # Ed Dec 10 8:06 PM P4A/P4B: conditions.py re-pinned to the reviewed actual-station label commit 7e65244.
+                ["git", "diff", "--name-only", "7e65244" if rel == "conditions.py" else BASE, "--", rel],
                 cwd=ROOT, capture_output=True, text=True, check=True,
             )
             self.assertEqual(out.stdout.strip(), "", rel)

@@ -277,6 +277,7 @@ class Gating(unittest.TestCase):
         # Ed t776u P1 / t782u: conditions.py re-pinned to the reviewed stale-alert correction commit e0fe48e.
         t449u = {"conditions.py": "e0fe48e", "freshwater.py": "HEAD",
                  "wind.html": "f05fb4539b2354132bf0d0c2b7828896d03c931a"}
+        t449u["conditions.py"] = "7e65244"   # Ed Dec 10 8:06 PM P4A/P4B: reviewed actual-station label commit
         for rel in PROTECTED_PUBLIC_PATHS:
             if rel in ("brief.py", "brief.css"):
                 continue

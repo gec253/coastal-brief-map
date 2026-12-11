@@ -538,6 +538,7 @@ class Frozen(unittest.TestCase):
         reliability["freshwater.py"] = "baa3b8c"
         reliability["freshwater.py"] = "8b8a538"   # Ed t791u: re-pinned to the reviewed targeted-review commit 8b8a538
         reliability["freshwater.py"] = "7d6e1fe"   # Ed t823u P3-A: ET calendar-day correction (cherry-pick of 53ac298, same blob)
+        reliability["conditions.py"] = "7e65244"   # Ed Dec 10 8:06 PM P4A/P4B: reviewed actual-station label commit
         out = subprocess.run(["git", "diff", "--name-only", BASELINE, "HEAD", "--", *[p for p in FROZEN if p not in approved and p not in reliability and p not in _t633u_pins.APPROVED and p not in _t643u_asset_pins.OPTIMIZED]], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(out.stdout.strip(), "")
         rest = [p for p in approved if p not in _t633u_pins.APPROVED]
