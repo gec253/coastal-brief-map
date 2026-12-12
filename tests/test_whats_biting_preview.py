@@ -331,6 +331,7 @@ class ProtectedSurfacesUnchanged(unittest.TestCase):
         t444u.update({"wind-lab.js": "8f17de6"})
         # t440u / t446u: brief.py and brief.css are the approved Morning Brief
         # refinements; homepage, viewers, and Catch Wall stay locked.
+        t444u["folio-chrome.css"] = "d5cb6e4"   # Ed t858u, Dec 12 2026: folio-chrome.css pinned to the reviewed desktop photo correction d5cb6e4 only
         for rel in whats_biting.PROTECTED_PATHS:
             if rel in ("brief.py", "brief.css"):
                 continue
