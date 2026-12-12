@@ -62,12 +62,19 @@ def summary(md: str) -> None:
     print(md)
 
 
-def http(path: str, timeout: int = 120, tries: int = 1, pause: int = 20):
+def wake_origin() -> str:
+    """Origin of this run: scheduled runs -> scheduled; manual workflow_dispatch -> on-request.
+
+    An unknown or missing EVENT is sent as on-request, so a manual recovery is never labeled scheduled."""
+    return "scheduled" if os.environ.get("EVENT", "") == "schedule" else "on-request"
+
+
+def http(path: str, timeout: int = 120, tries: int = 1, pause: int = 20, headers: dict | None = None):
     """GET SITE+path. Returns (status, parsed JSON or None). Never raises."""
     last = (0, None)
     for i in range(tries):
         try:
-            req = urllib.request.Request(SITE + path, headers={"User-Agent": UA, "Accept": "application/json"})
+            req = urllib.request.Request(SITE + path, headers={"User-Agent": UA, "Accept": "application/json", **(headers or {})})
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 body = r.read(2_000_000)
                 code = r.status
@@ -120,7 +127,8 @@ def cmd_run() -> int:
         code, _ = http("/api/health", timeout=90, tries=3, pause=15)
         log("health HTTP %s" % code)
         time.sleep(max(1, min(KEEPALIVE_S, (_at(et(), WAKE_AT) - et()).total_seconds())))
-    code, data = http("/api/brief/wake", timeout=120, tries=5, pause=20)
+    code, data = http("/api/brief/wake", timeout=120, tries=5, pause=20,
+         headers={"X-CB-Brief-Origin": wake_origin()})
     log("wake HTTP %s %s" % (code, json.dumps(data)[:600] if data else ""))
     if code == 404:
         log("The brief is switched off on the server (MORNING_BRIEF_ENABLED=0).")
@@ -135,7 +143,8 @@ def cmd_run() -> int:
             log("Both briefs report today's issue.")
             return 0
         time.sleep(60)
-        code, data = http("/api/brief/wake", timeout=90, tries=2, pause=15)
+        code, data = http("/api/brief/wake", timeout=90, tries=2, pause=15,
+                headers={"X-CB-Brief-Origin": wake_origin()})
         log("status HTTP %s %s" % (code, json.dumps((data or {}).get("regions"))[:600]))
     return 0
 

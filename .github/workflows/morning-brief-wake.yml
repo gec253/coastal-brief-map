@@ -51,6 +51,8 @@ jobs:
       - name: Keep the site awake, then wake the brief build after 5:16 AM ET
         if: steps.guard.outputs.go == '1'
         timeout-minutes: 65
+        env:
+          EVENT: ${{ github.event_name }}
         run: python3 .github/scripts/morning_brief.py run
       - name: Verify each region (both are checked before the job can fail)
         if: steps.guard.outputs.go == '1'

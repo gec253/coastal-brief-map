@@ -166,8 +166,90 @@ class Banner(unittest.TestCase):
         for bad in ("asleep", "restarting", "Render", "did not run"):
             self.assertNotIn(bad, html)
 
-    def test_scheduled_wording_unchanged(self):
-        self.assertIn("Prepared on schedule (5:15 AM ET build, woken by the daily 5:16 AM check).", self.render("scheduled"))
+    def test_scheduled_wording_claims_no_specific_github_wake_up(self):
+        html = self.render("scheduled")
+        self.assertIn("Prepared by today&#x27;s scheduled Morning Brief publication.", html.replace("today's", "today&#x27;s"))
+        for bad in ("woken", "5:16 AM check", "asleep", "restart"):
+            self.assertNotIn(bad, html)
+
+    def test_rebuilt_label_retired_and_unknown_reason_renders_blank_safely(self):
+        self.assertNotIn("Rebuilt on request after a server restart.", self.render("rebuilt"))
+        self.assertIn('<p class="mb-why"> · ', self.render("rebuilt"))
+        self.assertIn("Built manually for testing.", self.render("manual"))
+
+
+class OriginVsTiming(Base):
+    def reason(self, rid="crystal-coast"):
+        return brief._stored(rid)["reason"]
+
+    def clear(self):
+        brief._mem.clear()
+        for f in brief.STORE.glob("*.json"):
+            f.unlink()
+
+    def test_late_scheduled_wake_is_scheduled(self):
+        for h, mi in ((5, 46), (7, 16), (8, 16), (9, 16), (9, 30)):
+            self.clear()
+            brief.wake(now=et(2026, 11, 14, h, mi), background=False, origin="scheduled")
+            self.assertEqual(self.reason(), "scheduled", (h, mi))
+
+    def test_late_scheduled_wake_in_edt_is_scheduled(self):
+        brief.wake(now=et(2026, 7, 14, 8, 16), background=False, origin="scheduled")
+        self.assertEqual(self.reason(), "scheduled")
+
+    def test_manual_dispatch_wake_stays_on_request_even_near_515(self):
+        brief.wake(now=et(2026, 11, 14, 5, 20), background=False, origin="on-request")
+        self.assertEqual(self.reason(), "on-request")
+
+    def test_on_time_scheduled_wake_is_scheduled(self):
+        brief.wake(now=et(2026, 11, 14, 5, 16), background=False, origin="scheduled")
+        self.assertEqual(self.reason(), "scheduled")
+
+    def test_visitor_page_build_is_on_request(self):
+        st, b = brief.get("crystal-coast", now=et(2026, 11, 14, 7, 30))
+        self.assertEqual((st, b["reason"]), (200, "on-request"))
+
+    def test_without_origin_previous_time_based_label_is_kept(self):
+        brief.wake(now=et(2026, 11, 14, 6, 13), background=False)
+        self.assertEqual(self.reason(), "on-request")
+        self.clear()
+        brief.wake(now=et(2026, 11, 14, 5, 20), background=False)
+        self.assertEqual(self.reason(), "scheduled")
+
+    def test_origin_does_not_bypass_expiration_or_before_515(self):
+        r = brief.wake(now=et(2026, 11, 14, 4, 50), background=False, origin="scheduled")
+        self.assertEqual(r["building"], 0)
+        with mock.patch.dict(os.environ, {"MORNING_BRIEF_AUTO_UNTIL": "2026-11-13"}):
+            r = brief.wake(now=et(2026, 11, 14, 7, 0), background=False, origin="scheduled")
+        self.assertEqual(r["building"], 0)
+        self.assertIn("paused", r)
+        self.assertIsNone(brief._stored("crystal-coast"))
+
+    def test_origin_wake_is_idempotent(self):
+        brief.wake(now=et(2026, 11, 14, 7, 0), background=False, origin="scheduled")
+        n = len(self.calls)
+        brief.wake(now=et(2026, 11, 14, 8, 0), background=False, origin="on-request")
+        self.assertEqual(len(self.calls), n)
+        self.assertEqual(self.reason(), "scheduled")
+
+    def test_workflow_sends_origin_from_event(self):
+        m = load_helper()
+        with mock.patch.dict(os.environ, {"EVENT": "schedule"}):
+            self.assertEqual(m.wake_origin(), "scheduled")
+        for ev in ("workflow_dispatch", "", "other"):
+            with mock.patch.dict(os.environ, {"EVENT": ev}):
+                self.assertEqual(m.wake_origin(), "on-request")
+        script = (ROOT / ".github" / "scripts" / "morning_brief.py").read_text()
+        self.assertEqual(script.count('headers={"X-CB-Brief-Origin": wake_origin()}'), 2)
+        self.assertEqual(script.count('"/api/brief/wake"'), 2)  # URL unchanged
+        run_step = WF.split("morning_brief.py run")[0].rsplit("- name:", 1)[1]
+        self.assertIn("EVENT: " + "$" + "{{ github.event_name }}", run_step)
+        self.assertIn("permissions: {}", WF)
+
+    def test_server_passes_only_known_origins(self):
+        src = (ROOT / "server.py").read_text()
+        self.assertIn('origin=origin if origin in ("scheduled", "on-request") else None', src)
+        self.assertIn('self.headers.get("X-CB-Brief-Origin")', src)
 
 
 if __name__ == "__main__":

@@ -4447,7 +4447,11 @@ class Handler(SimpleHTTPRequestHandler):
             # Runs when the brief is on (the default) or a preview key is set.
             if not (brief.flag_on() or _preview_secret()):
                 return self.send_error(404, "not found")
-            return self._json_private(brief.wake(include_fresh=freshwater.flag_on() or bool(_preview_secret())))
+            # X-CB-Brief-Origin: scheduled|on-request (sent by the workflow) separates origin from timing; any other
+            # or missing value keeps the previous behavior.
+            origin = (self.headers.get("X-CB-Brief-Origin") or "").strip()
+            return self._json_private(brief.wake(include_fresh=freshwater.flag_on() or bool(_preview_secret()),
+                                                origin=origin if origin in ("scheduled", "on-request") else None))
         if parsed.path in ("/catch-wall", "/catch-wall/"):
             return self._send_html(ROOT / "catch-wall.html", share="catch-wall")
         if parsed.path in ("/feedback", "/feedback/"):

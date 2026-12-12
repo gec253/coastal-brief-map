@@ -9,8 +9,8 @@ rules from the numbers in the brief; nothing is invented.
 Schedule: an in-process thread prepares every enabled region at 05:15 ET and retries failed sections
 until 05:30 ET. A GitHub Actions workflow keeps the service awake from about 4:35 AM ET, calls
 /api/brief/wake after 05:15, verifies both saltwater briefs, and archives them to the brief-archive
-branch (see docs/MORNING_BRIEF_AUTOMATION.md). If the service was asleep, the first request after 05:15
-builds the brief on demand (and says so). Briefs are kept in memory and in cache/briefs/ (ephemeral on
+branch (see docs/MORNING_BRIEF_AUTOMATION.md). If today's scheduled brief is missing, the first request
+after 05:15 builds the brief on demand (and says so). Briefs are kept in memory and in cache/briefs/ (ephemeral on
 Render); after a restart the latest archived copy is used before anything is rebuilt.
 
 Every new brief is validated before it is stored or shown (region, location, issue date, timestamp,
@@ -781,11 +781,17 @@ def status(include_fresh: bool = False, now: datetime | None = None) -> dict:
     return out
 
 
-def wake(include_fresh: bool = False, now: datetime | None = None, background: bool = True) -> dict:
+def wake(include_fresh: bool = False, now: datetime | None = None, background: bool = True,
+         origin: str | None = None) -> dict:
     """Build today's brief for every region that lacks one, in the background. Returns no brief content.
 
     Before 05:15 ET it builds nothing (it only wakes the service); after the authorized window it
-    builds nothing. Each region is built independently, so one failure never blocks another."""
+    builds nothing. Each region is built independently, so one failure never blocks another.
+
+    origin separates publication origin from timing: "scheduled" (a scheduled workflow run) labels the
+    brief scheduled even when the run is late; "on-request" (a manual workflow_dispatch recovery) labels
+    it on-request. Timing (late after 5:30 AM ET) is judged separately from issuedAt. Without an origin
+    (older callers) the previous time-based label is kept unchanged."""
     now = now or datetime.now(timezone.utc)
     want = _issue_date(now)
     e = _et(now)
@@ -795,6 +801,12 @@ def wake(include_fresh: bool = False, now: datetime | None = None, background: b
     if not auto_active(now):
         return {**base, "building": 0, "paused": "automatic publication ended after %s" % auto_until(), "regions": status(include_fresh, now)}
     on_time = PREP <= (e.hour, e.minute) <= (PUBLISH_BY[0], PUBLISH_BY[1] + 15)
+    if origin == "scheduled":
+        reason = "scheduled"
+    elif origin == "on-request":
+        reason = "on-request"
+    else:
+        reason = "scheduled" if on_time else "on-request"
     # A brief already published today (in memory, the local cache, or the archive after a deploy)
     # is never rebuilt by a wake.
     todo = [rid for rid in enabled_regions(include_fresh) if not _today(rid, want)]
@@ -802,7 +814,7 @@ def wake(include_fresh: bool = False, now: datetime | None = None, background: b
     def run():
         for rid in todo:
             try:
-                _ensure(rid, "scheduled" if on_time else "on-request", datetime.now(timezone.utc) if background else now, want)
+                _ensure(rid, reason, datetime.now(timezone.utc) if background else now, want)
             except Exception:
                 pass  # recorded in _last_error; the next region still runs
     if todo:
@@ -828,7 +840,7 @@ def get(rid: str, now: datetime | None = None, include_fresh: bool | None = None
         if prev:
             return 200, {**prev, "current": False, "staleNotice": note + "This is the last published brief, from %s." % prev.get("issuedEt")}
         return 503, {"ok": False, "error": note + "Live readings are on the conditions page."}
-    # Scheduled build missing (service asleep or restarted): build now and say so.
+    # Today's scheduled brief is missing: build now on request and say so (the cause is not assumed).
     try:
         return 200, _ensure(rid, "on-request", now, want)
     except Exception as e:
@@ -1594,9 +1606,8 @@ def page(b: dict, include_fresh: bool = False, public: bool = False, ads_on: boo
     otherwise leave no empty gap and never show a placeholder box.
     """
     esc = html.escape
-    reason = {"scheduled": "Prepared on schedule (5:15 AM ET build, woken by the daily 5:16 AM check).",
+    reason = {"scheduled": "Prepared by today's scheduled Morning Brief publication.",
               "on-request": "Built on request because no brief from today's 5:15 AM scheduled publication was available.",
-              "rebuilt": "Rebuilt on request after a server restart.",
               "manual": "Built manually for testing."}.get(b.get("reason"), "")
     water = b.get("waterType") or "saltwater"
     name = b.get("region", {}).get("name") or "Morning Brief"
