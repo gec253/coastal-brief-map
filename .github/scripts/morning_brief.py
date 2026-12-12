@@ -75,6 +75,9 @@ def wake_token() -> str:
     return os.environ.get("MORNING_BRIEF_WAKE_TOKEN", "").strip()
 
 
+WAKE_PATH = "/api/brief/wake"
+
+
 def trusted_url(url: str) -> bool:
     """True only for https URLs on a trusted Coastal Brief host (no userinfo, default port)."""
     try:
@@ -84,13 +87,24 @@ def trusted_url(url: str) -> bool:
         return False
 
 
+def trusted_wake_url(url: str) -> bool:
+    """True only for the exact wake endpoint: trusted https host, default port, no userinfo,
+    path exactly /api/brief/wake, no query or fragment. The wake token is sent nowhere else."""
+    try:
+        u = urllib.parse.urlsplit(url)
+        return trusted_url(url) and u.path == WAKE_PATH and not u.query and not u.fragment
+    except ValueError:
+        return False
+
+
 class _SafeRedirect(urllib.request.HTTPRedirectHandler):
-    """Never forward the wake token or origin header off the original trusted https host, or after a downgrade."""
+    """Keep the wake token and origin header only on a redirect to the exact trusted wake endpoint on the
+    same host; strip them on a downgrade, another host, a non-default port, or any other path."""
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         nr = super().redirect_request(req, fp, code, msg, headers, newurl)
         if nr is not None:
             old, new = urllib.parse.urlsplit(req.full_url), urllib.parse.urlsplit(newurl)
-            if new.scheme != "https" or (new.hostname or "") != (old.hostname or "") or not trusted_url(newurl):
+            if (new.hostname or "") != (old.hostname or "") or not trusted_wake_url(newurl):
                 for h in ("X-cb-wake-token", "X-cb-brief-origin"):
                     nr.headers.pop(h, None)
                     nr.unredirected_hdrs.pop(h, None)
@@ -107,7 +121,7 @@ def http(path: str, timeout: int = 120, tries: int = 1, pause: int = 20, headers
         try:
             hdrs = dict(headers or {})
             tok = wake_token()
-            if path.endswith("/brief/wake") and tok and trusted_url(SITE + path):
+            if tok and trusted_wake_url(SITE + path):
                 hdrs["X-CB-Wake-Token"] = tok  # only to a trusted https endpoint; never logged or put in a URL
             req = urllib.request.Request(SITE + path, headers={"User-Agent": UA, "Accept": "application/json", **hdrs})
             with _OPENER.open(req, timeout=timeout) as r:

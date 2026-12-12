@@ -242,7 +242,7 @@ class OriginVsTiming(Base):
                 self.assertEqual(m.wake_origin(), "on-request")
         script = (ROOT / ".github" / "scripts" / "morning_brief.py").read_text()
         self.assertEqual(script.count('headers={"X-CB-Brief-Origin": wake_origin()}'), 2)
-        self.assertEqual(script.count('"/api/brief/wake"'), 2)  # URL unchanged
+        self.assertEqual(script.count('http("/api/brief/wake"'), 2)  # URL unchanged
         run_step = WF.split("morning_brief.py run")[0].rsplit("- name:", 1)[1]
         self.assertIn("EVENT: " + "$" + "{{ github.event_name }}", run_step)
         self.assertIn("permissions: {}", WF)
@@ -430,6 +430,10 @@ class HelperCredentialSafety(unittest.TestCase):
         self.assertEqual(seen[0].get_header("X-cb-wake-token"), SYN)
         self.assertNotIn(SYN, seen[0].full_url)
         self.assertIsNone(seen[1].get_header("X-cb-wake-token"))  # health pings never carry it
+        self.assertTrue(self.m.trusted_wake_url("https://thecoastalbrief.com:443/api/brief/wake"))
+        for u in ("https://thecoastalbrief.com/api/health", "https://thecoastalbrief.com/api/brief?region=hatteras",
+                  "https://thecoastalbrief.com:8443/api/brief/wake", "https://thecoastalbrief.com/api/brief/wake#f"):
+            self.assertFalse(self.m.trusted_wake_url(u), u)
         for site in ("http://thecoastalbrief.com", "https://evil.example", "http://127.0.0.1:8000"):
             seen = self._capture(site, {"MORNING_BRIEF_WAKE_TOKEN": SYN})
             self.assertTrue(all(r.get_header("X-cb-wake-token") is None for r in seen), site)
@@ -452,12 +456,17 @@ class HelperCredentialSafety(unittest.TestCase):
                                          headers={"X-CB-Wake-Token": SYN, "X-CB-Brief-Origin": "scheduled", "User-Agent": "t"})
             return h.redirect_request(req, None, 302, "Found", {}, newurl)
         for bad in ("http://thecoastalbrief.com/api/brief/wake", "https://evil.example/x",
-                    "https://www.thecoastalbrief.com/api/brief/wake", "https://coastal-brief-map-server.onrender.com/x"):
+                    "https://www.thecoastalbrief.com/api/brief/wake", "https://coastal-brief-map-server.onrender.com/x",
+                    "https://thecoastalbrief.com/other", "https://thecoastalbrief.com/brief",
+                    "https://thecoastalbrief.com/api/brief", "https://thecoastalbrief.com/api/brief/wake/extra",
+                    "https://thecoastalbrief.com/api/brief/wake?x=1", "https://thecoastalbrief.com:8443/api/brief/wake",
+                    "https://thecoastalbrief.com:80/api/brief/wake", "http://thecoastalbrief.com:443/api/brief/wake",
+                    "https://u:p@thecoastalbrief.com/api/brief/wake"):
             nr = redir(bad)
             self.assertIsNone(nr.get_header("X-cb-wake-token"), bad)
             self.assertIsNone(nr.get_header("X-cb-brief-origin"), bad)
             self.assertEqual(nr.get_header("User-agent"), "t")
-        nr = redir("https://thecoastalbrief.com/api/brief/wake?x=1")  # same trusted host over https
+        nr = redir("https://thecoastalbrief.com/api/brief/wake")  # exact wake endpoint, same host, https
         self.assertEqual(nr.get_header("X-cb-wake-token"), SYN)
 
     def test_token_never_logged_or_in_exception_output(self):
@@ -485,7 +494,7 @@ class HelperCredentialSafety(unittest.TestCase):
     def test_script_has_no_literal_secret_and_workflow_docs_unchanged_urls(self):
         script = (ROOT / ".github" / "scripts" / "morning_brief.py").read_text()
         self.assertNotIn(SYN, script)
-        self.assertEqual(script.count('"/api/brief/wake"'), 2)
+        self.assertEqual(script.count('http("/api/brief/wake"'), 2)
 
 
 if __name__ == "__main__":
