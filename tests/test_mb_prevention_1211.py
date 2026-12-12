@@ -4,6 +4,7 @@ cron slots, one structured build-outcome log line per build attempt, and honest 
 Offline: injected clocks, fake source data, temp store. Nothing is published and no network is used."""
 import importlib.util
 import io
+import json
 import os
 import re
 import unittest
@@ -209,12 +210,12 @@ class OriginVsTiming(Base):
         st, b = brief.get("crystal-coast", now=et(2026, 11, 14, 7, 30))
         self.assertEqual((st, b["reason"]), (200, "on-request"))
 
-    def test_without_origin_previous_time_based_label_is_kept(self):
-        brief.wake(now=et(2026, 11, 14, 6, 13), background=False)
-        self.assertEqual(self.reason(), "on-request")
-        self.clear()
-        brief.wake(now=et(2026, 11, 14, 5, 20), background=False)
-        self.assertEqual(self.reason(), "scheduled")
+    def test_without_or_unexpected_origin_never_establishes_scheduled(self):
+        for origin in (None, "", "bogus", "SCHEDULED", "Scheduled", " scheduled", "on-request"):
+            for h, mi in ((5, 20), (5, 16), (8, 0)):
+                self.clear()
+                brief.wake(now=et(2026, 11, 14, h, mi), background=False, origin=origin)
+                self.assertEqual(self.reason(), "on-request", (origin, h, mi))
 
     def test_origin_does_not_bypass_expiration_or_before_515(self):
         r = brief.wake(now=et(2026, 11, 14, 4, 50), background=False, origin="scheduled")
@@ -246,10 +247,245 @@ class OriginVsTiming(Base):
         self.assertIn("EVENT: " + "$" + "{{ github.event_name }}", run_step)
         self.assertIn("permissions: {}", WF)
 
-    def test_server_passes_only_known_origins(self):
+    def test_early_window_wake_before_515_builds_nothing_for_any_origin(self):
+        for origin in (None, "scheduled", "on-request"):
+            self.assertEqual(brief.wake(now=et(2026, 11, 14, 5, 14), background=False, origin=origin)["building"], 0)
+        self.assertEqual(self.calls, [])
+
+    def test_archived_provenance_is_immutable_and_not_rebuilt(self):
+        brief.wake(now=et(2026, 11, 14, 5, 20), background=False, origin="scheduled")
+        before = {k: (v["reason"], v["issuedAt"]) for k, v in ((r, brief._stored(r)) for r in ("crystal-coast", "hatteras"))}
+        n = len(self.calls)
+        brief.wake(now=et(2026, 11, 14, 9, 0), background=False, origin="on-request")
+        brief.wake(now=et(2026, 11, 14, 9, 5), background=False, origin=None)
+        self.assertEqual(len(self.calls), n)
+        after = {k: (v["reason"], v["issuedAt"]) for k, v in ((r, brief._stored(r)) for r in ("crystal-coast", "hatteras"))}
+        self.assertEqual(before, after)
+        self.assertEqual({v[0] for v in after.values()}, {"scheduled"})
+
+
+SYN = "synthetic-wake-token-unit-test-only"
+
+
+class FakeHeaders(dict):
+    def get(self, k, d=None):
+        return super().get(k, d)
+
+
+class AuthenticatedOrigin(Base):
+    """server._wake_origin + the real /api/brief/wake handler. Synthetic credentials only."""
+
+    def setUp(self):
+        super().setUp()
+        import server
+        self.server = server
+        self.env = mock.patch.dict(os.environ, {"MORNING_BRIEF_WAKE_TOKEN": SYN})
+        self.env.start()
+
+    def tearDown(self):
+        self.env.stop()
+        super().tearDown()
+
+    def hdr(self, token=SYN, origin="scheduled"):
+        h = {}
+        if token is not None:
+            h["X-CB-Wake-Token"] = token
+        if origin is not None:
+            h["X-CB-Brief-Origin"] = origin
+        return FakeHeaders(h)
+
+    def test_authenticated_scheduled_and_manual(self):
+        self.assertEqual(self.server._wake_origin(self.hdr()), "scheduled")
+        self.assertEqual(self.server._wake_origin(self.hdr(origin="on-request")), "on-request")
+
+    def test_anonymous_forged_scheduled_header_fails_closed(self):
+        self.assertEqual(self.server._wake_origin(self.hdr(token=None)), "on-request")
+
+    def test_missing_empty_wrong_and_unconfigured_credentials_fail_closed(self):
+        for t in (None, "", "   ", "wrong-synthetic", SYN + "x", SYN[:-1], "\u00e9" + SYN):
+            self.assertEqual(self.server._wake_origin(self.hdr(token=t)), "on-request", t)
+        for cfg in ("", "   "):
+            with mock.patch.dict(os.environ, {"MORNING_BRIEF_WAKE_TOKEN": cfg}):
+                self.assertEqual(self.server._wake_origin(self.hdr(token="")), "on-request")
+                self.assertEqual(self.server._wake_origin(self.hdr()), "on-request")
+        with mock.patch.dict(os.environ):
+            os.environ.pop("MORNING_BRIEF_WAKE_TOKEN")
+            self.assertEqual(self.server._wake_origin(self.hdr()), "on-request")
+
+    def test_bad_origin_values_fail_closed_even_with_valid_token(self):
+        for o in (None, "", "bogus", "SCHEDULED", "Scheduled", "scheduled,on-request", "scheduled;x", "schedule", "recovered", "rebuilt"):
+            self.assertEqual(self.server._wake_origin(self.hdr(origin=o)), "on-request", o)
+
+    def test_compare_is_constant_time_and_endpoint_uses_it(self):
         src = (ROOT / "server.py").read_text()
-        self.assertIn('origin=origin if origin in ("scheduled", "on-request") else None', src)
-        self.assertIn('self.headers.get("X-CB-Brief-Origin")', src)
+        self.assertIn("hmac.compare_digest(provided.encode(\"utf-8\"), configured.encode(\"utf-8\"))", src)
+        self.assertIn("origin=_wake_origin(self.headers)", src)
+        self.assertNotIn("X-CB-Brief-Origin\") or \"\").strip()\n            return self._json_private", src)
+
+    def _serve(self, rec):
+        import threading
+        from http.server import ThreadingHTTPServer
+        real = brief.wake
+        clock = self.clock
+
+        def wake(**kw):
+            rec.append(kw.get("origin"))
+            kw.pop("now", None); kw.pop("background", None)
+            return real(now=clock, background=False, **kw)
+        patches = [mock.patch.object(brief, "wake", wake), mock.patch.object(brief, "flag_on", lambda: True)]
+        for p in patches:
+            p.start()
+            self.addCleanup(p.stop)
+        httpd = ThreadingHTTPServer(("127.0.0.1", 0), self.server.Handler)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        self.addCleanup(lambda: (httpd.shutdown(), httpd.server_close()))
+        return "http://127.0.0.1:%d" % httpd.server_address[1]
+
+    def call(self, base_url, headers):
+        import urllib.request
+        req = urllib.request.Request(base_url + "/api/brief/wake", headers=headers)
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return r.status, r.read().decode(), dict(r.headers)
+
+    def test_endpoint_end_to_end_labels_and_confidentiality(self):
+        rec = []
+        url = self._serve(rec)
+        cases = [({}, "on-request"), ({"X-CB-Brief-Origin": "scheduled"}, "on-request"),
+                 ({"X-CB-Brief-Origin": "scheduled", "X-CB-Wake-Token": "wrong"}, "on-request"),
+                 ({"X-CB-Brief-Origin": "SCHEDULED", "X-CB-Wake-Token": SYN}, "on-request"),
+                 ({"X-CB-Brief-Origin": "on-request", "X-CB-Wake-Token": SYN}, "on-request"),
+                 ({"X-CB-Brief-Origin": "scheduled", "X-CB-Wake-Token": SYN}, "scheduled")]
+        for hdrs, want in cases:
+            brief._mem.clear()
+            for f in brief.STORE.glob("*.json"):
+                f.unlink()
+            status, body, rh = self.call(url, hdrs)
+            self.assertEqual(status, 200)
+            self.assertEqual(rec[-1], want, hdrs)
+            self.assertEqual(brief._stored("crystal-coast")["reason"], want, hdrs)
+            self.assertNotIn(SYN, body)
+            self.assertNotIn(SYN, repr(rh))
+            self.assertNotIn(SYN, json.dumps(brief._stored("crystal-coast")))
+
+    def test_unauthenticated_wake_still_works_and_flag_off_still_404(self):
+        rec = []
+        url = self._serve(rec)
+        self.assertEqual(self.call(url, {})[0], 200)
+        with mock.patch.object(brief, "flag_on", lambda: False), mock.patch.object(self.server, "_preview_secret", lambda: ""):
+            import urllib.error
+            with self.assertRaises(urllib.error.HTTPError) as cm:
+                self.call(url, {"X-CB-Brief-Origin": "scheduled", "X-CB-Wake-Token": SYN})
+            self.assertEqual(cm.exception.code, 404)
+
+    def test_visitor_get_stays_on_request_with_token_configured(self):
+        st, b = brief.get("crystal-coast", now=et(2026, 11, 14, 7, 30))
+        self.assertEqual((st, b["reason"]), (200, "on-request"))
+
+    def test_expiration_and_duplicates_with_valid_credentials(self):
+        with mock.patch.dict(os.environ, {"MORNING_BRIEF_AUTO_UNTIL": "2026-11-13"}):
+            r = brief.wake(now=et(2026, 11, 14, 7, 0), background=False, origin=self.server._wake_origin(self.hdr()))
+        self.assertEqual(r["building"], 0)
+        self.assertIn("paused", r)
+        brief.wake(now=et(2026, 11, 14, 7, 0), background=False, origin=self.server._wake_origin(self.hdr()))
+        n = len(self.calls)
+        brief.wake(now=et(2026, 11, 14, 7, 1), background=False, origin=self.server._wake_origin(self.hdr()))
+        self.assertEqual(len(self.calls), n)
+
+
+class HelperCredentialSafety(unittest.TestCase):
+    def setUp(self):
+        self.m = load_helper()
+
+    def test_trusted_urls_only(self):
+        t = self.m.trusted_url
+        for u in ("https://thecoastalbrief.com/api/brief/wake", "https://www.thecoastalbrief.com/x",
+                  "https://coastal-brief-map-server.onrender.com/api/brief/wake"):
+            self.assertTrue(t(u), u)
+        for u in ("http://thecoastalbrief.com/x", "https://evil.example/x", "https://thecoastalbrief.com.evil.example/x",
+                  "https://user:pw@thecoastalbrief.com/x", "https://thecoastalbrief.com:8443/x", "ftp://thecoastalbrief.com/x",
+                  "https://thecoastalbrief.com@evil.example/x", ""):
+            self.assertFalse(t(u), u)
+
+    def _capture(self, site, env):
+        seen = []
+
+        class R:
+            status = 200
+
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+            def read(self, n=-1): return b"{}"
+
+        def fake_open(req, timeout=None):
+            seen.append(req)
+            return R()
+        with mock.patch.dict(os.environ, env, clear=False), mock.patch.object(self.m, "SITE", site), \
+                mock.patch.object(self.m._OPENER, "open", fake_open):
+            self.m.http("/api/brief/wake", headers={"X-CB-Brief-Origin": "scheduled"})
+            self.m.http("/api/health")
+        return seen
+
+    def test_token_attached_only_to_trusted_https_wake(self):
+        seen = self._capture("https://thecoastalbrief.com", {"MORNING_BRIEF_WAKE_TOKEN": " " + SYN + " "})
+        self.assertEqual(seen[0].get_header("X-cb-wake-token"), SYN)
+        self.assertNotIn(SYN, seen[0].full_url)
+        self.assertIsNone(seen[1].get_header("X-cb-wake-token"))  # health pings never carry it
+        for site in ("http://thecoastalbrief.com", "https://evil.example", "http://127.0.0.1:8000"):
+            seen = self._capture(site, {"MORNING_BRIEF_WAKE_TOKEN": SYN})
+            self.assertTrue(all(r.get_header("X-cb-wake-token") is None for r in seen), site)
+
+    def test_unset_or_empty_token_is_omitted_cleanly(self):
+        for v in (None, "", "  "):
+            env = {} if v is None else {"MORNING_BRIEF_WAKE_TOKEN": v}
+            with mock.patch.dict(os.environ):
+                os.environ.pop("MORNING_BRIEF_WAKE_TOKEN", None)
+                seen = self._capture("https://thecoastalbrief.com", env)
+            self.assertIsNone(seen[0].get_header("X-cb-wake-token"))
+            self.assertEqual(seen[0].get_header("X-cb-brief-origin"), "scheduled")
+
+    def test_redirects_strip_credentials_off_host_or_on_downgrade(self):
+        import urllib.request
+        h = self.m._SafeRedirect()
+
+        def redir(newurl):
+            req = urllib.request.Request("https://thecoastalbrief.com/api/brief/wake",
+                                         headers={"X-CB-Wake-Token": SYN, "X-CB-Brief-Origin": "scheduled", "User-Agent": "t"})
+            return h.redirect_request(req, None, 302, "Found", {}, newurl)
+        for bad in ("http://thecoastalbrief.com/api/brief/wake", "https://evil.example/x",
+                    "https://www.thecoastalbrief.com/api/brief/wake", "https://coastal-brief-map-server.onrender.com/x"):
+            nr = redir(bad)
+            self.assertIsNone(nr.get_header("X-cb-wake-token"), bad)
+            self.assertIsNone(nr.get_header("X-cb-brief-origin"), bad)
+            self.assertEqual(nr.get_header("User-agent"), "t")
+        nr = redir("https://thecoastalbrief.com/api/brief/wake?x=1")  # same trusted host over https
+        self.assertEqual(nr.get_header("X-cb-wake-token"), SYN)
+
+    def test_token_never_logged_or_in_exception_output(self):
+        buf = io.StringIO()
+        with mock.patch.dict(os.environ, {"MORNING_BRIEF_WAKE_TOKEN": SYN}), mock.patch.object(self.m, "SITE", "https://thecoastalbrief.com"), \
+                mock.patch.object(self.m._OPENER, "open", side_effect=RuntimeError("boom " + SYN)), \
+                mock.patch("sys.stdout", buf), mock.patch("time.sleep", lambda s: None):
+            code, data = self.m.http("/api/brief/wake", tries=2)
+        self.assertEqual(code, 0)
+        self.assertNotIn(SYN, buf.getvalue())
+
+    def test_workflow_passes_token_only_on_wake_step_without_new_permissions(self):
+        self.assertEqual(WF.count("secrets."), 1)
+        self.assertEqual(len([l for l in WF.splitlines() if "MORNING_BRIEF_WAKE_TOKEN" in l]), 1)
+        self.assertIn("MORNING_BRIEF_WAKE_TOKEN: " + "$" + "{{ secrets.MORNING_BRIEF_WAKE_TOKEN }}", WF)
+        step = WF.split("morning_brief.py run")[0].rsplit("- name:", 1)[1]
+        self.assertIn("MORNING_BRIEF_WAKE_TOKEN", step)
+        self.assertIn("\npermissions: {}\n", WF)
+        self.assertEqual(WF.count("contents: read"), 1)
+        self.assertEqual(WF.count("contents: write"), 1)
+        self.assertNotIn("secrets.", WF.split("  archive:")[1])
+        for bad in ("render.com/", "keepalive-render", "onrender.com"):
+            self.assertNotIn(bad, WF)
+
+    def test_script_has_no_literal_secret_and_workflow_docs_unchanged_urls(self):
+        script = (ROOT / ".github" / "scripts" / "morning_brief.py").read_text()
+        self.assertNotIn(SYN, script)
+        self.assertEqual(script.count('"/api/brief/wake"'), 2)
 
 
 if __name__ == "__main__":

@@ -788,10 +788,10 @@ def wake(include_fresh: bool = False, now: datetime | None = None, background: b
     Before 05:15 ET it builds nothing (it only wakes the service); after the authorized window it
     builds nothing. Each region is built independently, so one failure never blocks another.
 
-    origin separates publication origin from timing: "scheduled" (a scheduled workflow run) labels the
-    brief scheduled even when the run is late; "on-request" (a manual workflow_dispatch recovery) labels
-    it on-request. Timing (late after 5:30 AM ET) is judged separately from issuedAt. Without an origin
-    (older callers) the previous time-based label is kept unchanged."""
+    origin separates publication origin from timing: only an authenticated scheduled workflow run passes
+    origin="scheduled" (the label holds even when the run is late). Every other value (None, "on-request",
+    anything unexpected) is labeled on-request, so an unauthenticated or manual caller can never establish
+    scheduled provenance. Timing (late after 5:30 AM ET) is judged separately from issuedAt."""
     now = now or datetime.now(timezone.utc)
     want = _issue_date(now)
     e = _et(now)
@@ -800,13 +800,7 @@ def wake(include_fresh: bool = False, now: datetime | None = None, background: b
         return {**base, "building": 0, "waiting": "before 5:15 AM ET; nothing is built yet", "regions": status(include_fresh, now)}
     if not auto_active(now):
         return {**base, "building": 0, "paused": "automatic publication ended after %s" % auto_until(), "regions": status(include_fresh, now)}
-    on_time = PREP <= (e.hour, e.minute) <= (PUBLISH_BY[0], PUBLISH_BY[1] + 15)
-    if origin == "scheduled":
-        reason = "scheduled"
-    elif origin == "on-request":
-        reason = "on-request"
-    else:
-        reason = "scheduled" if on_time else "on-request"
+    reason = "scheduled" if origin == "scheduled" else "on-request"
     # A brief already published today (in memory, the local cache, or the archive after a deploy)
     # is never rebuilt by a wake.
     todo = [rid for rid in enabled_regions(include_fresh) if not _today(rid, want)]

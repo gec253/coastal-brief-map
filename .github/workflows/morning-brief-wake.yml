@@ -53,6 +53,7 @@ jobs:
         timeout-minutes: 65
         env:
           EVENT: ${{ github.event_name }}
+          MORNING_BRIEF_WAKE_TOKEN: ${{ secrets.MORNING_BRIEF_WAKE_TOKEN }}
         run: python3 .github/scripts/morning_brief.py run
       - name: Verify each region (both are checked before the job can fail)
         if: steps.guard.outputs.go == '1'

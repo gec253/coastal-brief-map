@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Morning Brief automation steps for GitHub Actions (stdlib only; public endpoints, no secrets).
+"""Morning Brief automation steps for GitHub Actions (stdlib only; public endpoints; the optional MORNING_BRIEF_WAKE_TOKEN is sent only to trusted HTTPS hosts).
 
   guard    decide whether this run should act (Eastern time window + authorization end date)
   run      keep the Render service awake until 5:16 AM ET, call /api/brief/wake, wait for the build
@@ -16,6 +16,7 @@ import os
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -31,6 +32,7 @@ WINDOW = ((4, 30), (9, 30))   # scheduled runs act only between 4:30 and 9:30 AM
 WAKE_AT = (5, 16)              # the server builds nothing before 5:15
 PUBLISH_BY = (5, 30)
 KEEPALIVE_S = 240              # Render Free sleeps after about 15 idle minutes
+TRUSTED_HOSTS = ("thecoastalbrief.com", "www.thecoastalbrief.com", "coastal-brief-map-server.onrender.com")
 UA = "TheCoastalBrief-automation/1.0 (+https://github.com/gec253/coastal-brief-map)"
 
 
@@ -69,13 +71,46 @@ def wake_origin() -> str:
     return "scheduled" if os.environ.get("EVENT", "") == "schedule" else "on-request"
 
 
+def wake_token() -> str:
+    return os.environ.get("MORNING_BRIEF_WAKE_TOKEN", "").strip()
+
+
+def trusted_url(url: str) -> bool:
+    """True only for https URLs on a trusted Coastal Brief host (no userinfo, default port)."""
+    try:
+        u = urllib.parse.urlsplit(url)
+        return u.scheme == "https" and (u.hostname or "") in TRUSTED_HOSTS and u.username is None and u.port in (None, 443)
+    except ValueError:
+        return False
+
+
+class _SafeRedirect(urllib.request.HTTPRedirectHandler):
+    """Never forward the wake token or origin header off the original trusted https host, or after a downgrade."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        nr = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if nr is not None:
+            old, new = urllib.parse.urlsplit(req.full_url), urllib.parse.urlsplit(newurl)
+            if new.scheme != "https" or (new.hostname or "") != (old.hostname or "") or not trusted_url(newurl):
+                for h in ("X-cb-wake-token", "X-cb-brief-origin"):
+                    nr.headers.pop(h, None)
+                    nr.unredirected_hdrs.pop(h, None)
+        return nr
+
+
+_OPENER = urllib.request.build_opener(_SafeRedirect)
+
+
 def http(path: str, timeout: int = 120, tries: int = 1, pause: int = 20, headers: dict | None = None):
     """GET SITE+path. Returns (status, parsed JSON or None). Never raises."""
     last = (0, None)
     for i in range(tries):
         try:
-            req = urllib.request.Request(SITE + path, headers={"User-Agent": UA, "Accept": "application/json", **(headers or {})})
-            with urllib.request.urlopen(req, timeout=timeout) as r:
+            hdrs = dict(headers or {})
+            tok = wake_token()
+            if path.endswith("/brief/wake") and tok and trusted_url(SITE + path):
+                hdrs["X-CB-Wake-Token"] = tok  # only to a trusted https endpoint; never logged or put in a URL
+            req = urllib.request.Request(SITE + path, headers={"User-Agent": UA, "Accept": "application/json", **hdrs})
+            with _OPENER.open(req, timeout=timeout) as r:
                 body = r.read(2_000_000)
                 code = r.status
         except urllib.error.HTTPError as e:

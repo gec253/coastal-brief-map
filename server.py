@@ -3864,6 +3864,19 @@ def _preview_secret() -> str:
     return k if len(k) >= 24 else ""
 
 
+def _wake_origin(headers) -> str:
+    """Publication origin for /api/brief/wake: "scheduled" only when the caller proves it holds
+    MORNING_BRIEF_WAKE_TOKEN (X-CB-Wake-Token, constant-time compare) AND sends X-CB-Brief-Origin: scheduled.
+    Unconfigured server, missing/wrong token, or any other origin value fails closed to "on-request".
+    The token is never logged, echoed, or stored."""
+    configured = (os.environ.get("MORNING_BRIEF_WAKE_TOKEN") or "").strip()
+    provided = (headers.get("X-CB-Wake-Token") or "").strip()
+    if configured and provided and hmac.compare_digest(provided.encode("utf-8"), configured.encode("utf-8")):
+        if (headers.get("X-CB-Brief-Origin") or "").strip() == "scheduled":
+            return "scheduled"
+    return "on-request"
+
+
 def _preview_cookie_value(k: str) -> str:
     return hmac.new(k.encode(), b"coastal-brief-preview-v1", hashlib.sha256).hexdigest()
 
@@ -4447,11 +4460,9 @@ class Handler(SimpleHTTPRequestHandler):
             # Runs when the brief is on (the default) or a preview key is set.
             if not (brief.flag_on() or _preview_secret()):
                 return self.send_error(404, "not found")
-            # X-CB-Brief-Origin: scheduled|on-request (sent by the workflow) separates origin from timing; any other
-            # or missing value keeps the previous behavior.
-            origin = (self.headers.get("X-CB-Brief-Origin") or "").strip()
+            # Publication origin is trusted only from an authenticated caller (_wake_origin); everyone else is on-request.
             return self._json_private(brief.wake(include_fresh=freshwater.flag_on() or bool(_preview_secret()),
-                                                origin=origin if origin in ("scheduled", "on-request") else None))
+                                                origin=_wake_origin(self.headers)))
         if parsed.path in ("/catch-wall", "/catch-wall/"):
             return self._send_html(ROOT / "catch-wall.html", share="catch-wall")
         if parsed.path in ("/feedback", "/feedback/"):
