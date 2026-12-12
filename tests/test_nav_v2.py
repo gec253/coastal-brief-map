@@ -21,8 +21,8 @@ KEY = "preview-test-key-24-chars-ok"
 PROD = "b9dec48"
 
 # Ed t823u Priority 2 (Dec 10, 2026): content-fingerprint hardening. FP_PIN_MANIFEST locks tests/_content_fingerprints.py.
-FP_PIN_MANIFEST = "ee600faa4797a726e66646f412c04c29565fcabde8662c71ac4703614fc0de84"  # FP-PIN
-FP_PIN_PEER = "66ae01deb158a0dedf6cc559d48c7ced58d8f948c6e7aed693b8f4a0f7dd4af5"  # FP-PIN (masked sha256 of tests/test_cosmetics_1203.py)
+FP_PIN_MANIFEST = "39c1f35f5e514cf4b97076dede82d4cb38184089b5f64bf02e0c4e0ff15923f9"  # FP-PIN
+FP_PIN_PEER = "69ebe00d243d63e62fad8098a12a797cbdac0b07aaa56e68e6a84767e2cad406"  # FP-PIN (masked sha256 of tests/test_cosmetics_1203.py)
 ENV_KEYS = ("PREVIEW_KEY", "NAV_V2", "MORNING_BRIEF_ENABLED", "FRESHWATER_ENABLED",
             "PUBLIC_WHATS_BITING", "PUBLIC_RAMPS", "PUBLIC_RAMP_MAP")
 LIVE = {"PUBLIC_WHATS_BITING": "1", "PUBLIC_RAMPS": "1", "MORNING_BRIEF_ENABLED": "1", "FRESHWATER_ENABLED": "1"}
@@ -416,6 +416,9 @@ class Budget(unittest.TestCase):
             ".github/scripts/morning_brief.py",
             ".github/workflows/morning-brief-wake.yml",
             "tests/test_mb_prevention_1211.py",
+            # Ed t856u/t857u (Dec 12 2026): desktop photo correction d5cb6e4, exactly these two stylesheets (preview/helm/helm.css and signature_helm.py already listed).
+            "folio-chrome.css",
+            "preview/catch-wall/catch-wall.css",
         }
         literal_allowlist = frozenset(authorized)  # Ed t823u P2: compared with the manifest below
         # Ed named authorization (Dec 9, 2026): windgrid.py + tests/test_windgrid_dedup.py only, hash-pinned.

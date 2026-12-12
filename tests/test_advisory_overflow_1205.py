@@ -27,6 +27,15 @@ def _rule_body(css: str, selector: str) -> str | None:
     return m.group(1) if m else None
 
 
+def _desktop_photo_block() -> str:
+    """Exactly the text the reviewed desktop photo correction d5cb6e4 appended to helm.css (Ed t856u/t857u, Dec 12 2026)."""
+    show = lambda rev: subprocess.run(["git", "show", "%s:%s" % (rev, CSS_PATH)], cwd=ROOT,
+                                      capture_output=True, text=True, check=True).stdout
+    before, after = show("d5cb6e4^"), show("d5cb6e4")
+    assert after.startswith(before)
+    return after[len(before):]
+
+
 class HelmHazardWrapCss(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -61,6 +70,8 @@ class HelmHazardWrapCss(unittest.TestCase):
 
     def test_helm_css_diff_is_only_the_two_wrap_rules(self):
         expect = self.prod.replace(OLD_T, NEW_T, 1).replace(OLD_ROWS, NEW_ROWS, 1)
+        # Ed t856u/t857u (Dec 12 2026): plus exactly the reviewed desktop photo block appended by d5cb6e4, read byte for byte from that commit.
+        expect += _desktop_photo_block()
         self.assertEqual(self.css, expect)
 
 

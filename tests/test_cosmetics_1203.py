@@ -22,8 +22,8 @@ ROOT = Path(__file__).resolve().parents[1]
 BASE = "e5b4798"
 
 # Ed t823u Priority 2 (Dec 10, 2026): content-fingerprint hardening. FP_PIN_MANIFEST locks tests/_content_fingerprints.py.
-FP_PIN_MANIFEST = "ee600faa4797a726e66646f412c04c29565fcabde8662c71ac4703614fc0de84"  # FP-PIN
-FP_PIN_PEER = "96d9f83dcf54d626ad5e299d91593be651eebe8545cba121846d1087b56be94d"  # FP-PIN (masked sha256 of tests/test_nav_v2.py)
+FP_PIN_MANIFEST = "39c1f35f5e514cf4b97076dede82d4cb38184089b5f64bf02e0c4e0ff15923f9"  # FP-PIN
+FP_PIN_PEER = "197b7ee5101eb59cbef859b7e953aa4ad3f5806fb4dd527555621bb6d869b9d1"  # FP-PIN (masked sha256 of tests/test_nav_v2.py)
 CSS_PATH = "preview/before-you-launch/byl.css"
 LIGHT_LK2S = (
     ".lk2s{color:var(--carolina);font-weight:600;text-decoration:underline;"
@@ -283,6 +283,9 @@ class Isolation(unittest.TestCase):
             ".github/scripts/morning_brief.py",
             ".github/workflows/morning-brief-wake.yml",
             "tests/test_mb_prevention_1211.py",
+            # Ed t856u/t857u (Dec 12 2026): desktop photo correction d5cb6e4, exactly these two stylesheets (preview/helm/helm.css and signature_helm.py already listed).
+            "folio-chrome.css",
+            "preview/catch-wall/catch-wall.css",
         }
         literal_allowlist = frozenset(allowed)  # Ed t823u P2: compared with the manifest below
         # Ed named authorization (Dec 9, 2026): windgrid.py + tests/test_windgrid_dedup.py only, hash-pinned.

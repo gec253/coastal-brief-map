@@ -21,6 +21,8 @@ from pathlib import Path
 
 # sha256 of every file that differs from either base (e5b4798, b9dec48) at the accepted baseline, byte for byte.
 PINS = {
+    "folio-chrome.css": "9793ef95b6863e6e03979e4e7aa9a2a1cae372d369586d23dc398a999dd9bd58",
+    "preview/catch-wall/catch-wall.css": "2ab806376999f2f3abdcd1cee080b1978a82a5023ac01373525309849b4a0956",
     ".github/scripts/morning_brief.py": "c9852393d4426564429d0c77bbc739e123988ec39bf3599661104881c74cf078",
     ".github/workflows/morning-brief-wake.yml": "eac346022af9741076b70e71c472f7aa8825ec87e4f7c2cec5a81b0eeaf729d3",
     "brief.css": "e8bb61c853768dbb684971df4dabb79e065c47973494c7e039b6afa5ec41528b",
@@ -58,7 +60,7 @@ PINS = {
     "docs/TESTING.md": "09bd069645bce60b4fbb2209441baa5e1dc06084083d4cb6ca847f769692b52a",
     "docs/WIND_QUALITY.md": "8db5ff3f635ebcaf8dc6bce02c0576c111660f050394262875d1b8e409b3db74",
     "docs/WIND_VIEWER.md": "98fc44f43b0e1cb4354f346f228e11c36f6bd275dfa26a9d2d58363c06d750c9",
-    "docs/engineering/fingerprint-authorization-ledger.md": "7d65b8e14d6dcee164ba777ea5ccdbe5e4c6a7b1def28c1078bd0eb6d6b86b7d",
+    "docs/engineering/fingerprint-authorization-ledger.md": "7ab2851fda242f370e29637a8898380e476c484e63818d2ec1957fd9f92580cf",
     "docs/release-b-guard-amendments.patch": "07a82c11b60cabf72a1dc19e5e1650448c2de31500f1c4b3ddbd7da7271c05c1",
     "folio_entry.py": "ed38af6913389e5a4eeb79aa38487127083ba8a39cddd0739ae236ab5b99be45",
     "fresh-home.js": "44b0395457a4dd97948bef5217ca029fe07e888b7bf54012c4a2e1c7571ee84d",
@@ -69,7 +71,7 @@ PINS = {
     "preview/before-you-launch/byl.css": "c68b5b83d07c67c29b04355da0c6139e62be31625bd560bd1942976b43f8b978",
     "preview/brief-consistency/chrome.css": "35cb6221617cbcd029b6ace4cc3dcd16cb1f4ef40d34032aff0d45a899772a40",
     "preview/helm-phase1/chrome.css": "426ba3621900a4775b74e22cf261fc37279d2d8bb59306d44b908437f844be8a",
-    "preview/helm/helm.css": "7606fd26f3818dcec14f318f0ba372f25b468ede71e5bea12d458e72b0e63181",
+    "preview/helm/helm.css": "5c9b873f60760026d3d5ebdd185d61197076c77b90e5eab23b9b3c8efe4e5ba7",
     "preview/wind/wind.css": "908b1f19d03ac1edfdcfed65c3ba95d2b1e66e1bae09b786e7ff106a016ce605",
     "ramp_finder.py": "6af26e52a1c3eade4178e221bc125a7ac9ac0295bdc0984cac22128cf70a2f96",
     "ramp_map.py": "59914289d3a3b90a95d2ae2ccdecda1de0942106d51b56c4de1cb2c6244308fa",
@@ -80,7 +82,7 @@ PINS = {
     "river_alerts.py": "26fde5f52023bfa962d1f40478ae65d435343738f6c47c69c45241480c7e71b4",
     "salt_upstream_log.py": "a6f045189ecd0c4129b79cbd3184748ab336be6a7f0de095efe583ab5ea181cb",
     "server.py": "b55a95899b96ec59f91389be2a85e6821b769f47d8942e5acf7e5d44697f9a42",
-    "signature_helm.py": "1fec85b1dfa229c0c9c446fe204b1e33238d89b62ad33c593f5e1d572e4ca3ad",
+    "signature_helm.py": "8a8ad29e0d112b5a734eadec16df11e12b6912c973f42edb309219e42aa3bf03",
     "sprint_home.py": "fa0249996a3f38ce5babfa114ca10a9e71470582588cd013752a6e401df51549",
     "stations/byl_coastal_review.json": "5418256d6e607f79e0c1e99cfb389fab885c121498d93d833f9743550394d2e4",
     "styles.css": "1c0cec459abd084f7fc39a7a85d92cec3a3b29ab1ec1f0e38b3e47aa830578ce",
@@ -91,7 +93,7 @@ PINS = {
     "tests/fresh_poll_harness_1205.js": "bacc5e67ee49554cf648b716fdc488d5d83356f49b99e0e21fdf7c548bcb09a8",
     "tests/fw_alert_clock_harness.js": "2c958f910a5c431370c8bcf3603ea12e2116e270037b8e3d7bcdd4f1f6cbec21",
     "tests/test_ads_force_off.py": "095aecfd4b6f45ea13d7b5de036e0645756cb9f9eb5c6ebc3dd72047b186c908",
-    "tests/test_advisory_overflow_1205.py": "272756eb6050fbf2ed915efb77ce8d32ec06325c689afa64c2c37823117e844c",
+    "tests/test_advisory_overflow_1205.py": "fada5e8435cf797d76502af73b232b46852a8937b9c54769e62f66820589d950",
     "tests/test_alert_display_1126.py": "cf95c15cea8ed9e15f121876a27f619035b58b0e87f879b8ecc1f4f9bd02b971",
     "tests/test_alert_safety_1206.py": "e095b4e936c59c54f5e5c0515e9cf22545c397fc4e1bfdcdc854d4c993231963",
     "tests/test_auto_theme_1202.py": "8a6a9bec818b20e10048d374af5e7bb988776b5a9a7d22b8df081575112166cf",
@@ -129,7 +131,7 @@ PINS = {
     "tests/test_refine_seas_1204.py": "4a0b2ad2b0f7c559c8e5d914b58f3aae52952aca4271a21dba266477f35a1892",
     "tests/test_release2_public_1205.py": "4654285a296f277f518803ce3c03b1ffe5f980236db3818476d7649590ae0fdc",
     "tests/test_release_header_1211.py": "b66650cfe74f21a58d2eacb5955d00eb639222e1c80bdcf695d15da4db7533ed",
-    "tests/test_river_alerts_preview.py": "e53aa4f3abd1f5507cc39823b41f83d188e422af3f3a38e85f83863b15a6e0ae",
+    "tests/test_river_alerts_preview.py": "b63b795cd800468814c890847c75c770cedacd169bf444af9a785cc601901373",
     "tests/test_salt_upstream_log.py": "f62860ca5076b6b657095ee306d56e64cb64f6e033493e4efcfda0237eb6e261",
     "tests/test_signature_helm_preview.py": "60f1beac91fc9bfe60281a97c7245c06c48742be7047ae5049ddc7cc80a761f5",
     "tests/test_sitemap.py": "b673385af8c8986f126757f5b2c514cafebcdbc2fa0a288b300b91957c5d8130",
@@ -227,6 +229,8 @@ ALLOWLISTS = {
         "tests/test_signature_helm_preview.py",
         "tests/test_wind_instrument.py",
         "wind_instrument.py",
+        "folio-chrome.css",
+        "preview/catch-wall/catch-wall.css",
     ),
     "nav_v2@b9dec48": (
         ".github/scripts/morning_brief.py",
@@ -361,6 +365,8 @@ ALLOWLISTS = {
         "wind.css",
         "wind_instrument.py",
         "wind_quality.py",
+        "folio-chrome.css",
+        "preview/catch-wall/catch-wall.css",
     ),
 }
 
