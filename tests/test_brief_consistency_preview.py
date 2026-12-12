@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import re
+import hashlib
 import subprocess
 import sys
 import threading
@@ -265,6 +266,88 @@ class ApplyHelpers(unittest.TestCase):
         self.assertEqual(before, after)
 
 
+# Ed t852u/t853u (Dec 12 2026): Morning Brief prevention candidate dd83c0b. brief.py = production plus the T674U hunks, the two retired-host links, and EXACTLY these approved hunks (nothing else).
+MB1211_BRIEF_HUNKS = (
+    (("branch (see docs/MORNING_BRIEF_AUTOMATION.md). If the service was asleep, the first request after 05:15\n"
+         "builds the brief on demand (and says so). Briefs are kept in memory and in cache/briefs/ (ephemeral on\n"),
+     ("branch (see docs/MORNING_BRIEF_AUTOMATION.md). If today's scheduled brief is missing, the first request\n"
+         "after 05:15 builds the brief on demand (and says so). Briefs are kept in memory and in cache/briefs/ (ephemeral on\n")),
+    (("\n"
+         "def build(rid: str, reason: str, now: datetime | None = None) -> dict:\n"),
+     ("\n"
+         "def _log_build(rid: str, reason: str, outcome: str, started: float, error: str | None = None) -> None:\n"
+         "    \"\"\"One structured stderr line per brief build attempt (region, reason, outcome, duration).\n"
+         "\n"
+         "    Diagnostics only: never raises, never changes the brief, and carries no URLs, keys or exception text\n"
+         "    (only the exception class name, restricted to safe characters).\"\"\"\n"
+         "    try:\n"
+         "        def tok(v) -> str:\n"
+         "            return re.sub(r\"[^A-Za-z0-9_.:-]\", \"_\", str(v))[:40] or \"-\"\n"
+         "        line = \"morning-brief build region=%s reason=%s outcome=%s duration_ms=%d\" % (\n"
+         "            tok(rid), tok(reason), tok(outcome), int((time.monotonic() - started) * 1000))\n"
+         "        if error:\n"
+         "            line += \" error=%s\" % tok(error)\n"
+         "        sys.stderr.write(line + \"\\n\")\n"
+         "        sys.stderr.flush()\n"
+         "    except Exception:\n"
+         "        pass\n"
+         "\n"
+         "def build(rid: str, reason: str, now: datetime | None = None) -> dict:\n")),
+    (("    now = now or datetime.now(timezone.utc)\n"
+         "    try:\n"),
+     ("    now = now or datetime.now(timezone.utc)\n"
+         "    started = time.monotonic()\n"
+         "    try:\n")),
+    (("        _fail(rid, now, e)\n"
+         "        raise\n"),
+     ("        _fail(rid, now, e)\n"
+         "        _log_build(rid, reason, \"failed\", started, type(e).__name__)\n"
+         "        raise\n")),
+    (("    _save(rid, b)\n"
+         "    return b\n"),
+     ("    _save(rid, b)\n"
+         "    _log_build(rid, reason, \"partial\" if b.get(\"missing\") else \"ok\", started)\n"
+         "    return b\n")),
+    (("def wake(include_fresh: bool = False, now: datetime | None = None, background: bool = True) -> dict:\n"),
+     ("def wake(include_fresh: bool = False, now: datetime | None = None, background: bool = True,\n"
+         "         origin: str | None = None) -> dict:\n")),
+    (("    builds nothing. Each region is built independently, so one failure never blocks another.\"\"\"\n"),
+     ("    builds nothing. Each region is built independently, so one failure never blocks another.\n"
+         "\n"
+         "    origin separates publication origin from timing: only an authenticated scheduled workflow run passes\n"
+         "    origin=\"scheduled\" (the label holds even when the run is late). Every other value (None, \"on-request\",\n"
+         "    anything unexpected) is labeled on-request, so an unauthenticated or manual caller can never establish\n"
+         "    scheduled provenance. Timing (late after 5:30 AM ET) is judged separately from issuedAt.\"\"\"\n")),
+    (("    on_time = PREP <= (e.hour, e.minute) <= (PUBLISH_BY[0], PUBLISH_BY[1] + 15)\n"),
+     ("    reason = \"scheduled\" if origin == \"scheduled\" else \"on-request\"\n")),
+    (("                _ensure(rid, \"scheduled\" if on_time else \"on-request\", datetime.now(timezone.utc) if background else now, want)\n"),
+     ("                _ensure(rid, reason, datetime.now(timezone.utc) if background else now, want)\n")),
+    (("    # Scheduled build missing (service asleep or restarted): build now and say so.\n"),
+     ("    # Today's scheduled brief is missing: build now on request and say so (the cause is not assumed).\n")),
+    (("            now = now_fn()\n"
+         "            try:\n"),
+     ("            now = now_fn()\n"
+         "            started = time.monotonic()\n"
+         "            try:\n")),
+    (("                results[rid] = \"ok\"\n"
+         "                if not new.get(\"missing\"):\n"),
+     ("                results[rid] = \"ok\"\n"
+         "                _log_build(rid, \"scheduled\", \"kept-previous\" if new is old else (\"partial\" if new.get(\"missing\") else \"ok\"), started)\n"
+         "                if not new.get(\"missing\"):\n")),
+    (("                _fail(rid, now, e)\n"
+         "                results.setdefault(rid, \"failed\")\n"),
+     ("                _fail(rid, now, e)\n"
+         "                _log_build(rid, \"scheduled\", \"failed\", started, type(e).__name__)\n"
+         "                results.setdefault(rid, \"failed\")\n")),
+    (("    reason = {\"scheduled\": \"Prepared on schedule (5:15 AM ET build, woken by the daily 5:16 AM check).\",\n"
+         "              \"on-request\": \"Built on request because the 5:15 AM scheduled build did not run (the server was asleep or restarting).\",\n"
+         "              \"rebuilt\": \"Rebuilt on request after a server restart.\",\n"),
+     ("    reason = {\"scheduled\": \"Prepared by today's scheduled Morning Brief publication.\",\n"
+         "              \"on-request\": \"Built on request because no brief from today's 5:15 AM scheduled publication was available.\",\n")),
+)
+MB1211_BRIEF_SHA256 = "50b0375be80af118f611143faa4fbd1b1f30e852867ea86d2c2a14b85cfb3f40"
+
+
 T674U_BRIEF_HUNKS = (
     ('TAKE_CLEAR_STEADY = "No advisories and no big overnight changes in the readings."\n',
      'TAKE_CLEAR_STEADY = "No NWS marine advisories and no big overnight changes in the readings."\n'),
@@ -287,7 +370,12 @@ class ProtectedSources(unittest.TestCase):
                 # Ed t786u: plus exactly the two retired-host links (alerts.weather.gov, decommissioned Dec 2, 2025) -> NWS Active Alerts.
                 self.assertEqual(expect.count("https://alerts.weather.gov/"), 2)
                 expect = expect.replace("https://alerts.weather.gov/", "https://www.weather.gov/alerts")
+                # Ed t852u/t853u: plus exactly the approved Morning Brief prevention hunks (dd83c0b), and the exact reviewed bytes.
+                for before, after in MB1211_BRIEF_HUNKS:
+                    self.assertEqual(expect.count(before), 1, before[:60])
+                    expect = expect.replace(before, after, 1)
                 self.assertEqual((ROOT / rel).read_text(), expect, rel)
+                self.assertEqual(hashlib.sha256((ROOT / rel).read_bytes()).hexdigest(), MB1211_BRIEF_SHA256, rel)
                 continue
             # Ed t678u (clear-state clamp): production styles.css plus exactly one added rule.
             if rel == "styles.css":

@@ -559,6 +559,7 @@ class IsolationAndAds(unittest.TestCase):
         # Ed t791u: signature_helm.py and lake.js only are re-pinned to the reviewed targeted-review commit 8b8a538.
         pins.update({"signature_helm.py": "8b8a538", "lake.js": "8b8a538"})
         pins["dashboard.js"] = "f686acc"   # Ed Dec 10 8:06 PM P4A/P4B: reviewed actual-station label commit
+        pins["brief.py"] = "dd83c0b"   # Ed t852u/t853u (Dec 12 2026): brief.py re-pinned to the reviewed Morning Brief prevention candidate dd83c0b only
         for rel in ("brief_preview.py", "brief.py", "brief_format.py", "signature_helm.py", "sprint_home.py", "homepage_boot.py",
                     "dashboard.js", "lake.js"):
             out = subprocess.run(["git", "diff", "--name-only", pins.get(rel, "49895b1"), "--", rel], cwd=ROOT, capture_output=True, text=True)

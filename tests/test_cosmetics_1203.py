@@ -22,8 +22,8 @@ ROOT = Path(__file__).resolve().parents[1]
 BASE = "e5b4798"
 
 # Ed t823u Priority 2 (Dec 10, 2026): content-fingerprint hardening. FP_PIN_MANIFEST locks tests/_content_fingerprints.py.
-FP_PIN_MANIFEST = "f9573b0fc0dfeb6ef1e6c92af8eba3886b3f2aa74c662fe2bcfe1cb693f16ae2"  # FP-PIN
-FP_PIN_PEER = "951dc895328c20dfce25b6a29e453285bcc554dda70b53f252f63d68037fcf2d"  # FP-PIN (masked sha256 of tests/test_nav_v2.py)
+FP_PIN_MANIFEST = "ee600faa4797a726e66646f412c04c29565fcabde8662c71ac4703614fc0de84"  # FP-PIN
+FP_PIN_PEER = "96d9f83dcf54d626ad5e299d91593be651eebe8545cba121846d1087b56be94d"  # FP-PIN (masked sha256 of tests/test_nav_v2.py)
 CSS_PATH = "preview/before-you-launch/byl.css"
 LIGHT_LK2S = (
     ".lk2s{color:var(--carolina);font-weight:600;text-decoration:underline;"
@@ -279,6 +279,10 @@ class Isolation(unittest.TestCase):
             # Ed t827u Priority 1 (Dec 10, 2026 evening): X-CB-Release tests and the permanent fingerprint authorization ledger.
             "tests/test_release_header_1211.py",
             "docs/engineering/fingerprint-authorization-ledger.md",
+            # Ed t852u/t853u (Dec 12, 2026): Morning Brief prevention candidate dd83c0b, exactly these three new-to-this-base files (brief.py and server.py already listed).
+            ".github/scripts/morning_brief.py",
+            ".github/workflows/morning-brief-wake.yml",
+            "tests/test_mb_prevention_1211.py",
         }
         literal_allowlist = frozenset(allowed)  # Ed t823u P2: compared with the manifest below
         # Ed named authorization (Dec 9, 2026): windgrid.py + tests/test_windgrid_dedup.py only, hash-pinned.
