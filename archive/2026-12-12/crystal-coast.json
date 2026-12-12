@@ -1,0 +1,171 @@
+{
+ "astro": {
+  "date": "2026-12-12",
+  "label": "Beaufort Inlet",
+  "lat": 34.695,
+  "lon": -76.668,
+  "moon": {
+   "calculatedFor": "local noon ET",
+   "fraction": 0.1118,
+   "illuminationPct": 11,
+   "name": "Waxing Crescent",
+   "waxing": true
+  },
+  "regionId": "crystal-coast",
+  "source": "Computed locally from the NOAA Solar Calculator equations and Meeus (Astronomical Algorithms, ch. 48). Not a live USNO fetch.",
+  "status": "ok",
+  "sunrise": "2026-12-12T07:04:28.568643-05:00",
+  "sunriseEt": "7:04 AM",
+  "sunset": "2026-12-12T16:56:23.613922-05:00",
+  "sunsetEt": "4:56 PM",
+  "tz": "America/New_York"
+ },
+ "forecastUpdated": "2026-12-12T06:34:30+00:00",
+ "freshness": [
+  {
+   "label": "Wind",
+   "stale": false,
+   "station": "CLKN7",
+   "time": "7:40 AM ET"
+  },
+  {
+   "label": "Seas",
+   "stale": false,
+   "station": "41159",
+   "time": "7:56 AM ET"
+  },
+  {
+   "label": "Swell",
+   "stale": false,
+   "station": "41159",
+   "time": "7:56 AM ET"
+  },
+  {
+   "label": "Barometer",
+   "stale": false,
+   "station": "8656483",
+   "time": "8:12 AM ET"
+  },
+  {
+   "label": "Water level",
+   "stale": false,
+   "station": "8656483",
+   "time": "8:12 AM ET"
+  },
+  {
+   "label": "Water temp",
+   "stale": false,
+   "station": "8656483",
+   "time": "8:12 AM ET"
+  }
+ ],
+ "hazards": {
+  "current": [],
+  "line": "No NWS marine advisories for this area.",
+  "status": "clear",
+  "upcoming": []
+ },
+ "issueDate": "2026-12-12",
+ "issuedAt": "2026-12-12T13:22:45.427872+00:00",
+ "issuedEt": "Sat Dec 12, 8:22 AM ET",
+ "items": [
+  [
+   "Advisories",
+   "No NWS marine advisories for this area."
+  ],
+  [
+   "Wind",
+   "10 kt from the N, gusting 14, at Cape Lookout; down from 14 kt 10 h earlier."
+  ],
+  [
+   "Seas",
+   "3.9 ft every 5 s from the N at Onslow Bay Outer (CDIP 217); easing from 5.2 ft 10 h earlier. Offshore buoy observation, not a beach surf height."
+  ],
+  [
+   "Swell",
+   "0.3 ft at 10.5 s from the ESE (split from the buoy spectrum). Offshore buoy observation, not a beach surf height."
+  ],
+  [
+   "Pressure",
+   "30.32 inHg, rising."
+  ],
+  [
+   "Marine forecast",
+   "Today: N winds 10 to 15 kt, becoming NE 5 to 10 kt this afternoon. (NWS AMZ158)"
+  ],
+  [
+   "Outlook",
+   "Tonight: SE winds 5 to 10 kt. Seas 1 to 2 ft. Sun: SE winds 10 to 15 kt. Seas 2 to 3 ft. (NWS AMZ158, issued Sat 3:19 AM ET)."
+  ],
+  [
+   "Rain",
+   "1% chance through tonight; sunny, high 53°F."
+  ],
+  [
+   "Tides",
+   "low 3:04 AM ET (0.1 ft), high 9:45 AM ET (3.3 ft), low 3:58 PM ET (0.4 ft), high 10:00 PM ET (2.5 ft) at Beaufort, Duke Marine Lab, MLLW."
+  ],
+  [
+   "Water temp",
+   "57°F inshore (Beaufort, Duke Marine Lab), 68°F offshore (buoy 41159)."
+  ]
+ ],
+ "marineUpdated": "2026-12-12T03:19:00-05:00",
+ "marineZone": "AMZ158",
+ "missing": [],
+ "ok": true,
+ "outlookPeriods": {
+  "periods": [
+   {
+    "name": "Tonight",
+    "text": "SE winds 5 to 10 kt. Seas 1 to 2 ft."
+   },
+   {
+    "name": "Sun",
+    "text": "SE winds 10 to 15 kt. Seas 2 to 3 ft."
+   }
+  ],
+  "source": "NWS AMZ158, issued Sat 3:19 AM ET"
+ },
+ "reason": "on-request",
+ "region": {
+  "anchor": {
+   "label": "Beaufort Inlet",
+   "lat": 34.695,
+   "lon": -76.668
+  },
+  "area": "Crystal Coast, North Carolina",
+  "id": "crystal-coast",
+  "map": {
+   "center": [
+    34.7,
+    -76.7
+   ],
+   "zoom": 8
+  },
+  "name": "Morehead City · Beaufort"
+ },
+ "regionId": "crystal-coast",
+ "sources": "NOAA NDBC, NOAA CO-OPS, NWS (api.weather.gov)",
+ "take": [
+  "Wind has eased 4 kt over the past 10 h.",
+  "Seas are short-period wind chop, so expect a steep, close-together ride.",
+  "Offshore water is 12°F warmer than inshore."
+ ],
+ "validation": {
+  "checkedAt": "2026-12-12T13:22:45.427872+00:00",
+  "checks": [
+   "region",
+   "location",
+   "issue date",
+   "timestamp",
+   "marine zone",
+   "forecast age",
+   "core readings"
+  ],
+  "missingCore": [],
+  "status": "ok"
+ },
+ "waterType": "saltwater",
+ "words": 200
+}
