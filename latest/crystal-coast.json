@@ -1,116 +1,271 @@
 {
  "astro": {
-  "date": "2026-12-12",
+  "date": "2026-12-13",
   "label": "Beaufort Inlet",
   "lat": 34.695,
   "lon": -76.668,
   "moon": {
    "calculatedFor": "local noon ET",
-   "fraction": 0.1118,
-   "illuminationPct": 11,
+   "fraction": 0.1776,
+   "illuminationPct": 18,
    "name": "Waxing Crescent",
    "waxing": true
   },
   "regionId": "crystal-coast",
   "source": "Computed locally from the NOAA Solar Calculator equations and Meeus (Astronomical Algorithms, ch. 48). Not a live USNO fetch.",
   "status": "ok",
-  "sunrise": "2026-12-12T07:04:28.568643-05:00",
-  "sunriseEt": "7:04 AM",
-  "sunset": "2026-12-12T16:56:23.613922-05:00",
+  "sunrise": "2026-12-13T07:05:10.705516-05:00",
+  "sunriseEt": "7:05 AM",
+  "sunset": "2026-12-13T16:56:38.585224-05:00",
   "sunsetEt": "4:56 PM",
   "tz": "America/New_York"
  },
- "forecastUpdated": "2026-12-12T06:34:30+00:00",
+ "forecastUpdated": "2026-12-13T10:56:14+00:00",
  "freshness": [
   {
    "label": "Wind",
    "stale": false,
    "station": "CLKN7",
-   "time": "7:40 AM ET"
+   "time": "10:00 AM ET"
   },
   {
    "label": "Seas",
    "stale": false,
    "station": "41159",
-   "time": "7:56 AM ET"
+   "time": "9:56 AM ET"
   },
   {
    "label": "Swell",
    "stale": false,
    "station": "41159",
-   "time": "7:56 AM ET"
+   "time": "9:56 AM ET"
   },
   {
    "label": "Barometer",
    "stale": false,
    "station": "8656483",
-   "time": "8:12 AM ET"
+   "time": "10:18 AM ET"
   },
   {
    "label": "Water level",
    "stale": false,
    "station": "8656483",
-   "time": "8:12 AM ET"
+   "time": "10:18 AM ET"
   },
   {
    "label": "Water temp",
    "stale": false,
    "station": "8656483",
-   "time": "8:12 AM ET"
+   "time": "10:18 AM ET"
   }
  ],
  "hazards": {
   "current": [],
-  "line": "No NWS marine advisories for this area.",
-  "status": "clear",
-  "upcoming": []
+  "line": "UPCOMING: Storm Watch begins Mon 10:00 AM ET until Mon 5:00 PM ET — S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM; S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM; S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM. High Surf Advisory begins Mon 6:00 AM ET until Tue 6:00 AM ET — West Carteret; East Carteret; Coastal Onslow. Wind Advisory begins Mon 9:00 AM ET until Mon 7:00 PM ET — East Carteret; Ocracoke Island; Hatteras Island; Mainland Dare; Mainland Hyde; West Carteret; Northern Outer Banks.",
+  "status": "active",
+  "upcoming": [
+   {
+    "areas": "S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM; S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM; S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM",
+    "ends": "2026-12-14T17:00:00-05:00",
+    "event": "Storm Watch",
+    "kind": "watch",
+    "local": [
+     "S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM",
+     "S of Cape Lookout NC to Surf City NC out to 20 NM"
+    ],
+    "localUgc": [
+     "AMZ156",
+     "AMZ158"
+    ],
+    "onset": "2026-12-14T10:00:00-05:00",
+    "products": [
+     {
+      "areas": "S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM; S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM; S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM",
+      "certainty": "Possible",
+      "description": "* WHAT...South winds 25 to 35 kt with gusts up to 50 kt and seas\n12 to 17 ft possible.\n\n* WHERE...The coastal waters from Oregon Inlet to Surf City.\n\n* WHEN...From Monday morning through Monday afternoon.\n\n* IMPACTS...Storm force winds and hazardous seas could capsize\nor damage vessels and reduce visibility.",
+      "headline": "Storm Watch issued December 13 at 12:33AM EST until December 14 at 5:00PM EST by NWS Newport/Morehead City NC",
+      "id": "urn:oid:2.49.0.1.840.0.d6e6ac16f52a8734883f22302287dd53b85d96f2.008.1",
+      "instruction": "Mariners should prepare to remain in port, alter course, and/or\nsecure the vessel before the onset of severe conditions.",
+      "messageType": "Update",
+      "sender": "NWS Newport/Morehead City NC",
+      "sent": "2026-12-13T00:33:00-05:00",
+      "severity": "Severe",
+      "ugc": [
+       "AMZ152",
+       "AMZ154",
+       "AMZ156",
+       "AMZ158"
+      ],
+      "urgency": "Future"
+     }
+    ],
+    "severity": "Severe",
+    "status": "upcoming",
+    "text": "Storm Watch begins Mon 10:00 AM ET until Mon 5:00 PM ET — S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM; S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM; S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM.",
+    "ugc": [
+     "AMZ152",
+     "AMZ154",
+     "AMZ156",
+     "AMZ158"
+    ]
+   },
+   {
+    "areas": "West Carteret; East Carteret; Coastal Onslow",
+    "ends": "2026-12-15T06:00:00-05:00",
+    "event": "High Surf Advisory",
+    "kind": "advisory",
+    "local": [
+     "West Carteret",
+     "East Carteret"
+    ],
+    "localUgc": [
+     "NCZ195",
+     "NCZ196"
+    ],
+    "onset": "2026-12-14T06:00:00-05:00",
+    "products": [
+     {
+      "areas": "West Carteret; East Carteret; Coastal Onslow",
+      "certainty": "Likely",
+      "description": "* WHAT...Large breaking waves of 6 to 10 feet expected in the\nsurf zone.\n\n* WHERE...The beaches from Ocracoke Inlet to Surf City.\n\n* WHEN...From 6 AM Monday to 6 AM EST Tuesday.\n\n* IMPACTS...Dangerous swimming and surfing conditions and\nlocalized beach erosion.",
+      "headline": "High Surf Advisory issued December 13 at 4:27AM EST until December 15 at 6:00AM EST by NWS Newport/Morehead City NC",
+      "id": "urn:oid:2.49.0.1.840.0.450c905b9d0019f86a5c78cbe66fdc1def60f875.002.1",
+      "instruction": "Inexperienced swimmers should remain out of the water due to\ndangerous surf conditions.",
+      "messageType": "Alert",
+      "sender": "NWS Newport/Morehead City NC",
+      "sent": "2026-12-13T04:27:00-05:00",
+      "severity": "Minor",
+      "ugc": [
+       "NCZ195",
+       "NCZ196",
+       "NCZ199"
+      ],
+      "urgency": "Expected"
+     }
+    ],
+    "severity": "Minor",
+    "status": "upcoming",
+    "text": "High Surf Advisory begins Mon 6:00 AM ET until Tue 6:00 AM ET — West Carteret; East Carteret; Coastal Onslow.",
+    "ugc": [
+     "NCZ195",
+     "NCZ196",
+     "NCZ199"
+    ]
+   },
+   {
+    "areas": "East Carteret; Ocracoke Island; Hatteras Island; Mainland Dare; Mainland Hyde; West Carteret; Northern Outer Banks",
+    "ends": "2026-12-14T19:00:00-05:00",
+    "event": "Wind Advisory",
+    "kind": "advisory",
+    "local": [
+     "East Carteret",
+     "West Carteret"
+    ],
+    "localUgc": [
+     "NCZ196",
+     "NCZ195"
+    ],
+    "onset": "2026-12-14T09:00:00-05:00",
+    "products": [
+     {
+      "areas": "East Carteret; Ocracoke Island; Hatteras Island",
+      "certainty": "Likely",
+      "description": "* WHAT...South winds 25 to 35 mph with gusts up to 55 mph expected.\n\n* WHERE...East Carteret County, and Hatteras Island and Ocracoke\nIsland.\n\n* WHEN...From 9 AM to 7 PM EST Monday.\n\n* IMPACTS...Gusty winds will blow around unsecured objects. Tree\nlimbs could be blown down and a few power outages may result.",
+      "headline": "Wind Advisory issued December 13 at 12:11AM EST until December 14 at 7:00PM EST by NWS Newport/Morehead City NC",
+      "id": "urn:oid:2.49.0.1.840.0.4f5a88a9ee7d334848abd103fac6458162b8843d.002.1",
+      "instruction": "Winds this strong can make driving difficult, especially for high\nprofile vehicles. Use extra caution.",
+      "messageType": "Alert",
+      "sender": "NWS Newport/Morehead City NC",
+      "sent": "2026-12-13T00:11:00-05:00",
+      "severity": "Moderate",
+      "ugc": [
+       "NCZ196",
+       "NCZ204",
+       "NCZ205"
+      ],
+      "urgency": "Expected"
+     },
+     {
+      "areas": "Mainland Dare; Mainland Hyde; West Carteret; Northern Outer Banks",
+      "certainty": "Likely",
+      "description": "* WHAT...Southeast winds 20 to 30 mph with gusts up to 50 mph\nexpected.\n\n* WHERE...Mainland Dare, Mainland Hyde, and West Carteret Counties,\nand Northern Outer Banks.\n\n* WHEN...From 9 AM to 7 PM EST Monday.\n\n* IMPACTS...Gusty winds will blow around unsecured objects. Tree\nlimbs could be blown down and a few power outages may result.",
+      "headline": "Wind Advisory issued December 13 at 12:11AM EST until December 14 at 7:00PM EST by NWS Newport/Morehead City NC",
+      "id": "urn:oid:2.49.0.1.840.0.4f5a88a9ee7d334848abd103fac6458162b8843d.001.1",
+      "instruction": "Winds this strong can make driving difficult, especially for high\nprofile vehicles. Use extra caution.",
+      "messageType": "Alert",
+      "sender": "NWS Newport/Morehead City NC",
+      "sent": "2026-12-13T00:11:00-05:00",
+      "severity": "Moderate",
+      "ugc": [
+       "NCZ047",
+       "NCZ081",
+       "NCZ195",
+       "NCZ203"
+      ],
+      "urgency": "Expected"
+     }
+    ],
+    "severity": "Moderate",
+    "status": "upcoming",
+    "text": "Wind Advisory begins Mon 9:00 AM ET until Mon 7:00 PM ET — East Carteret; Ocracoke Island; Hatteras Island; Mainland Dare; Mainland Hyde; West Carteret; Northern Outer Banks.",
+    "ugc": [
+     "NCZ196",
+     "NCZ204",
+     "NCZ205",
+     "NCZ047",
+     "NCZ081",
+     "NCZ195",
+     "NCZ203"
+    ]
+   }
+  ]
  },
- "issueDate": "2026-12-12",
- "issuedAt": "2026-12-12T13:22:45.427872+00:00",
- "issuedEt": "Sat Dec 12, 8:22 AM ET",
+ "issueDate": "2026-12-13",
+ "issuedAt": "2026-12-13T15:27:40.047133+00:00",
+ "issuedEt": "Sun Dec 13, 10:27 AM ET",
  "items": [
   [
    "Advisories",
-   "No NWS marine advisories for this area."
+   "UPCOMING: Storm Watch begins Mon 10:00 AM ET until Mon 5:00 PM ET — S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM; S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM; S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM. High Surf Advisory begins Mon 6:00 AM ET until Tue 6:00 AM ET — West Carteret; East Carteret; Coastal Onslow. Wind Advisory begins Mon 9:00 AM ET until Mon 7:00 PM ET — East Carteret; Ocracoke Island; Hatteras Island; Mainland Dare; Mainland Hyde; West Carteret; Northern Outer Banks."
   ],
   [
    "Wind",
-   "10 kt from the N, gusting 14, at Cape Lookout; down from 14 kt 10 h earlier."
+   "9 kt from the SE, gusting 10, at Cape Lookout; up from 4 kt 10 h earlier."
   ],
   [
    "Seas",
-   "3.9 ft every 5 s from the N at Onslow Bay Outer (CDIP 217); easing from 5.2 ft 10 h earlier. Offshore buoy observation, not a beach surf height."
+   "3.3 ft every 11 s from the E at Onslow Bay Outer (CDIP 217); building from 2.6 ft 10 h earlier. Offshore buoy observation, not a beach surf height."
   ],
   [
    "Swell",
-   "0.3 ft at 10.5 s from the ESE (split from the buoy spectrum). Offshore buoy observation, not a beach surf height."
+   "1.3 ft at 11.1 s from the E (split from the buoy spectrum). Offshore buoy observation, not a beach surf height."
   ],
   [
    "Pressure",
-   "30.32 inHg, rising."
+   "30.40 inHg, rising."
   ],
   [
    "Marine forecast",
-   "Today: N winds 10 to 15 kt, becoming NE 5 to 10 kt this afternoon. (NWS AMZ158)"
+   "Today: SE winds around 10 kt. (NWS AMZ158)"
   ],
   [
    "Outlook",
-   "Tonight: SE winds 5 to 10 kt. Seas 1 to 2 ft. Sun: SE winds 10 to 15 kt. Seas 2 to 3 ft. (NWS AMZ158, issued Sat 3:19 AM ET)."
+   "Tonight: SE winds 15 to 20 kt, increasing to 20 to 25 kt after midnight. Seas 2 to 4 ft, building to 5 to 7 ft after midnight. Mon: S winds 25 to 35 kt with gusts up to 40 kt. Seas 9 to 12 ft, building to 12 to 16 ft in the afternoon. (NWS AMZ158, issued Sun 5:55 AM ET)."
   ],
   [
    "Rain",
-   "1% chance through tonight; sunny, high 53°F."
+   "47% chance through tonight; partly sunny then slight chance rain showers, high 68°F."
   ],
   [
    "Tides",
-   "low 3:04 AM ET (0.1 ft), high 9:45 AM ET (3.3 ft), low 3:58 PM ET (0.4 ft), high 10:00 PM ET (2.5 ft) at Beaufort, Duke Marine Lab, MLLW."
+   "low 3:43 AM ET (0.2 ft), high 10:26 AM ET (3.2 ft), low 4:38 PM ET (0.4 ft), high 10:43 PM ET (2.5 ft) at Beaufort, Duke Marine Lab, MLLW."
   ],
   [
    "Water temp",
    "57°F inshore (Beaufort, Duke Marine Lab), 68°F offshore (buoy 41159)."
   ]
  ],
- "marineUpdated": "2026-12-12T03:19:00-05:00",
+ "marineUpdated": "2026-12-13T05:55:00-05:00",
  "marineZone": "AMZ158",
  "missing": [],
  "ok": true,
@@ -118,14 +273,14 @@
   "periods": [
    {
     "name": "Tonight",
-    "text": "SE winds 5 to 10 kt. Seas 1 to 2 ft."
+    "text": "SE winds 15 to 20 kt, increasing to 20 to 25 kt after midnight. Seas 2 to 4 ft, building to 5 to 7 ft after midnight."
    },
    {
-    "name": "Sun",
-    "text": "SE winds 10 to 15 kt. Seas 2 to 3 ft."
+    "name": "Mon",
+    "text": "S winds 25 to 35 kt with gusts up to 40 kt. Seas 9 to 12 ft, building to 12 to 16 ft in the afternoon."
    }
   ],
-  "source": "NWS AMZ158, issued Sat 3:19 AM ET"
+  "source": "NWS AMZ158, issued Sun 5:55 AM ET"
  },
  "reason": "on-request",
  "region": {
@@ -148,12 +303,12 @@
  "regionId": "crystal-coast",
  "sources": "NOAA NDBC, NOAA CO-OPS, NWS (api.weather.gov)",
  "take": [
-  "Wind has eased 4 kt over the past 10 h.",
-  "Seas are short-period wind chop, so expect a steep, close-together ride.",
-  "Offshore water is 12°F warmer than inshore."
+  "Storm Watch begins Mon 10:00 AM ET until Mon 5:00 PM ET — S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM; S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM; S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM.",
+  "Wind has built 5 kt over the past 10 h.",
+  "Offshore water is 10°F warmer than inshore."
  ],
  "validation": {
-  "checkedAt": "2026-12-12T13:22:45.427872+00:00",
+  "checkedAt": "2026-12-13T15:27:40.047133+00:00",
   "checks": [
    "region",
    "location",
@@ -167,5 +322,5 @@
   "status": "ok"
  },
  "waterType": "saltwater",
- "words": 200
+ "words": 389
 }
