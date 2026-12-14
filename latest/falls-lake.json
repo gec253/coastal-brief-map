@@ -1,22 +1,22 @@
 {
  "astro": {
-  "date": "2026-12-13",
+  "date": "2026-12-14",
   "label": "Falls Lake Dam",
   "lat": 35.9411,
   "lon": -78.5833,
   "moon": {
    "calculatedFor": "local noon ET",
-   "fraction": 0.1776,
-   "illuminationPct": 18,
+   "fraction": 0.2556,
+   "illuminationPct": 26,
    "name": "Waxing Crescent",
    "waxing": true
   },
   "regionId": "falls-lake",
   "source": "Computed locally from the NOAA Solar Calculator equations and Meeus (Astronomical Algorithms, ch. 48). Not a live USNO fetch.",
   "status": "ok",
-  "sunrise": "2026-12-13T07:16:06.874050-05:00",
+  "sunrise": "2026-12-14T07:16:48.411078-05:00",
   "sunriseEt": "7:16 AM",
-  "sunset": "2026-12-13T17:01:01.853040-05:00",
+  "sunset": "2026-12-14T17:01:18.054117-05:00",
   "sunsetEt": "5:01 PM",
   "tz": "America/New_York"
  },
@@ -25,13 +25,13 @@
    "label": "Lake level",
    "stale": false,
    "station": "02087182",
-   "time": "10:00 AM ET"
+   "time": "8:15 AM ET"
   },
   {
    "label": "Water temp",
    "stale": false,
    "station": "02087182",
-   "time": "10:00 AM ET"
+   "time": "8:15 AM ET"
   }
  ],
  "hazards": {
@@ -40,9 +40,9 @@
   "status": "clear",
   "upcoming": []
  },
- "issueDate": "2026-12-13",
- "issuedAt": "2026-12-13T15:27:41.143956+00:00",
- "issuedEt": "Sun Dec 13, 10:27 AM ET",
+ "issueDate": "2026-12-14",
+ "issuedAt": "2026-12-14T13:46:10.218631+00:00",
+ "issuedEt": "Mon Dec 14, 8:46 AM ET",
  "items": [
   [
    "Alerts",
@@ -54,11 +54,11 @@
   ],
   [
    "Dam release",
-   "29 cfs below Falls Dam (regulated), below lowest daily mean for this date."
+   "30 cfs below Falls Dam (regulated)."
   ],
   [
    "Inflows",
-   "Eno River near Durham 21.2 cfs, below normal; Flat River at Bahama 23.9 cfs, normal."
+   "Eno River near Durham 22.6 cfs; Flat River at Bahama 20.1 cfs."
   ],
   [
    "Water temp",
@@ -66,11 +66,11 @@
   ],
   [
    "Rain",
-   "0.00 in last 24 h at the dam; NWS forecast 0.58 in in next 24 h."
+   "0.12 in last 24 h at the dam; NWS forecast 0.50 in in next 24 h."
   ],
   [
    "Weather",
-   "Cloudy then Chance Light Rain, high 61°F, wind SE 5 mph."
+   "Rain, high 66°F, wind S 9 to 17 mph."
   ]
  ],
  "missing": [],
@@ -91,11 +91,10 @@
  "regionId": "falls-lake",
  "sources": "USGS, USACE Wilmington District, NWS",
  "take": [
-  "The lake is 5.4 ft below its guide curve, so more shoreline is exposed than usual; check NCWRC ramp notices before launching.",
-  "Flow below the dam is very low for the date."
+  "The lake is 5.4 ft below its guide curve, so more shoreline is exposed than usual; check NCWRC ramp notices before launching."
  ],
  "validation": {
-  "checkedAt": "2026-12-13T15:27:41.143956+00:00",
+  "checkedAt": "2026-12-14T13:46:10.218631+00:00",
   "checks": [
    "region",
    "location",
@@ -107,5 +106,5 @@
   "status": "ok"
  },
  "waterType": "freshwater",
- "words": 123
+ "words": 101
 }

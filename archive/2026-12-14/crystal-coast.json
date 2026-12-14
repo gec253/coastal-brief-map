@@ -1,0 +1,440 @@
+{
+ "astro": {
+  "date": "2026-12-14",
+  "label": "Beaufort Inlet",
+  "lat": 34.695,
+  "lon": -76.668,
+  "moon": {
+   "calculatedFor": "local noon ET",
+   "fraction": 0.2556,
+   "illuminationPct": 26,
+   "name": "Waxing Crescent",
+   "waxing": true
+  },
+  "regionId": "crystal-coast",
+  "source": "Computed locally from the NOAA Solar Calculator equations and Meeus (Astronomical Algorithms, ch. 48). Not a live USNO fetch.",
+  "status": "ok",
+  "sunrise": "2026-12-14T07:05:51.607055-05:00",
+  "sunriseEt": "7:05 AM",
+  "sunset": "2026-12-14T16:56:55.392914-05:00",
+  "sunsetEt": "4:56 PM",
+  "tz": "America/New_York"
+ },
+ "forecastUpdated": "2026-12-14T08:56:30+00:00",
+ "freshness": [
+  {
+   "label": "Wind",
+   "stale": false,
+   "station": "CLKN7",
+   "time": "8:10 AM ET"
+  },
+  {
+   "label": "Seas",
+   "stale": false,
+   "station": "41159",
+   "time": "7:56 AM ET"
+  },
+  {
+   "label": "Swell",
+   "stale": false,
+   "station": "41159",
+   "time": "7:56 AM ET"
+  },
+  {
+   "label": "Barometer",
+   "stale": false,
+   "station": "8656483",
+   "time": "8:36 AM ET"
+  },
+  {
+   "label": "Water level",
+   "stale": false,
+   "station": "8656483",
+   "time": "8:36 AM ET"
+  },
+  {
+   "label": "Water temp",
+   "stale": false,
+   "station": "8656483",
+   "time": "8:36 AM ET"
+  }
+ ],
+ "hazards": {
+  "current": [
+   {
+    "areas": "Mainland Dare; Beaufort; Mainland Hyde; Jones; Pamlico; Southern Craven; West Carteret; East Carteret; Inland Onslow; Coastal Onslow; Northern Outer Banks; Ocracoke Island; Hatteras Island",
+    "ends": "2026-12-14T19:00:00-05:00",
+    "event": "Flood Watch",
+    "kind": "watch",
+    "local": [
+     "West Carteret",
+     "East Carteret"
+    ],
+    "localUgc": [
+     "NCZ195",
+     "NCZ196"
+    ],
+    "onset": "2026-12-14T07:00:00-05:00",
+    "products": [
+     {
+      "areas": "Mainland Dare; Beaufort; Mainland Hyde; Jones; Pamlico; Southern Craven; West Carteret; East Carteret; Inland Onslow; Coastal Onslow; Northern Outer Banks; Ocracoke Island; Hatteras Island",
+      "certainty": "Possible",
+      "description": "* WHAT...Flooding caused by excessive rainfall continues to be\npossible.\n\n* WHERE...A portion of eastern North Carolina, including the\nfollowing areas, Beaufort, Coastal Onslow, East Carteret, Hatteras\nIsland, Inland Onslow, Jones, Mainland Dare, Mainland Hyde,\nNorthern Outer Banks, Ocracoke Island, Pamlico, Southern Craven and\nWest Carteret.\n\n* WHEN...From 7 AM EST this morning through this evening.\n\n* IMPACTS...Excessive runoff may result in flooding of rivers,\ncreeks, streams, and other low-lying and flood-prone locations.\nFlooding may occur in poor drainage and urban areas.\n\n* ADDITIONAL DETAILS...\n- Short duration of intense rainfall rates up to 2 to 3 inches per\nhour expected in the watch area. Storm total rainfall amounts up\nto 2 to 3 inches, with locally higher amounts, will be possible.\n- http://www.weather.gov/safety/flood",
+      "headline": "Flood Watch issued December 14 at 12:33AM EST until December 14 at 7:00PM EST by NWS Newport/Morehead City NC",
+      "id": "urn:oid:2.49.0.1.840.0.14e8866fd5720a21c071aaa171168cd22024b880.001.1",
+      "instruction": "You should monitor later forecasts and be alert for possible Flood\nWarnings. Those living in areas prone to flooding should be prepared\nto take action should flooding develop.",
+      "messageType": "Update",
+      "sender": "NWS Newport/Morehead City NC",
+      "sent": "2026-12-14T00:33:00-05:00",
+      "severity": "Severe",
+      "ugc": [
+       "NCZ047",
+       "NCZ080",
+       "NCZ081",
+       "NCZ092",
+       "NCZ094",
+       "NCZ194",
+       "NCZ195",
+       "NCZ196",
+       "NCZ198",
+       "NCZ199",
+       "NCZ203",
+       "NCZ204",
+       "NCZ205"
+      ],
+      "urgency": "Future"
+     }
+    ],
+    "severity": "Severe",
+    "status": "current",
+    "text": "Flood Watch now in effect until Mon 7:00 PM ET — Mainland Dare; Beaufort; Mainland Hyde; Jones; Pamlico; Southern Craven; West Carteret; East Carteret; Inland Onslow; Coastal Onslow; Northern Outer Banks; Ocracoke Island; Hatteras Island.",
+    "ugc": [
+     "NCZ047",
+     "NCZ080",
+     "NCZ081",
+     "NCZ092",
+     "NCZ094",
+     "NCZ194",
+     "NCZ195",
+     "NCZ196",
+     "NCZ198",
+     "NCZ199",
+     "NCZ203",
+     "NCZ204",
+     "NCZ205"
+    ]
+   },
+   {
+    "areas": "West Carteret; East Carteret; Coastal Onslow",
+    "ends": "2026-12-15T06:00:00-05:00",
+    "event": "Coastal Flood Advisory",
+    "kind": "advisory",
+    "local": [
+     "West Carteret",
+     "East Carteret"
+    ],
+    "localUgc": [
+     "NCZ195",
+     "NCZ196"
+    ],
+    "onset": "2026-12-14T07:00:00-05:00",
+    "products": [
+     {
+      "areas": "West Carteret; East Carteret; Coastal Onslow",
+      "certainty": "Likely",
+      "description": "* WHAT...For the Coastal Flood Advisory, up to 1 foot of\ninundation above ground level expected in low-lying areas near\nshorelines and tidal waterways. For the High Surf Advisory,\nlarge breaking waves of 6 to 10 feet expected in the surf zone.\n\n* WHERE...West Carteret, East Carteret and Coastal Onslow\nCounties.\n\n* WHEN...From 7 AM this morning to 6 AM EST Tuesday.\n\n* IMPACTS...Flooding of lots, parks, and roads with only\nisolated road closures expected. Dangerous swimming and\nsurfing conditions and localized beach erosion.",
+      "headline": "Coastal Flood Advisory issued December 14 at 12:32AM EST until December 15 at 6:00AM EST by NWS Newport/Morehead City NC",
+      "id": "urn:oid:2.49.0.1.840.0.40b3e51d699da0d6827b34d7604c7b9854854979.002.1",
+      "instruction": "If travel is required, allow extra time as some roads may be\nclosed. Do not drive around barricades or through water of\nunknown depth. Take the necessary actions to protect flood-prone\nproperty.\n\nInexperienced swimmers should remain out of the water due to\ndangerous surf conditions.",
+      "messageType": "Update",
+      "sender": "NWS Newport/Morehead City NC",
+      "sent": "2026-12-14T00:32:00-05:00",
+      "severity": "Minor",
+      "ugc": [
+       "NCZ195",
+       "NCZ196",
+       "NCZ199"
+      ],
+      "urgency": "Expected"
+     }
+    ],
+    "severity": "Minor",
+    "status": "current",
+    "text": "Coastal Flood Advisory now in effect until Tue 6:00 AM ET — West Carteret; East Carteret; Coastal Onslow.",
+    "ugc": [
+     "NCZ195",
+     "NCZ196",
+     "NCZ199"
+    ]
+   },
+   {
+    "areas": "West Carteret; East Carteret; Coastal Onslow",
+    "ends": "2026-12-15T06:00:00-05:00",
+    "event": "High Surf Advisory",
+    "kind": "advisory",
+    "local": [
+     "West Carteret",
+     "East Carteret"
+    ],
+    "localUgc": [
+     "NCZ195",
+     "NCZ196"
+    ],
+    "onset": "2026-12-14T07:00:00-05:00",
+    "products": [
+     {
+      "areas": "West Carteret; East Carteret; Coastal Onslow",
+      "certainty": "Likely",
+      "description": "* WHAT...For the Coastal Flood Advisory, up to 1 foot of\ninundation above ground level expected in low-lying areas near\nshorelines and tidal waterways. For the High Surf Advisory,\nlarge breaking waves of 6 to 10 feet expected in the surf zone.\n\n* WHERE...West Carteret, East Carteret and Coastal Onslow\nCounties.\n\n* WHEN...From 7 AM this morning to 6 AM EST Tuesday.\n\n* IMPACTS...Flooding of lots, parks, and roads with only\nisolated road closures expected. Dangerous swimming and\nsurfing conditions and localized beach erosion.",
+      "headline": "High Surf Advisory issued December 14 at 12:32AM EST until December 15 at 6:00AM EST by NWS Newport/Morehead City NC",
+      "id": "urn:oid:2.49.0.1.840.0.40b3e51d699da0d6827b34d7604c7b9854854979.002.2",
+      "instruction": "If travel is required, allow extra time as some roads may be\nclosed. Do not drive around barricades or through water of\nunknown depth. Take the necessary actions to protect flood-prone\nproperty.\n\nInexperienced swimmers should remain out of the water due to\ndangerous surf conditions.",
+      "messageType": "Update",
+      "sender": "NWS Newport/Morehead City NC",
+      "sent": "2026-12-14T00:32:00-05:00",
+      "severity": "Minor",
+      "ugc": [
+       "NCZ195",
+       "NCZ196",
+       "NCZ199"
+      ],
+      "urgency": "Expected"
+     }
+    ],
+    "severity": "Minor",
+    "status": "current",
+    "text": "High Surf Advisory now in effect until Tue 6:00 AM ET — West Carteret; East Carteret; Coastal Onslow.",
+    "ugc": [
+     "NCZ195",
+     "NCZ196",
+     "NCZ199"
+    ]
+   }
+  ],
+  "line": "CURRENT: Flood Watch now in effect until Mon 7:00 PM ET — Mainland Dare; Beaufort; Mainland Hyde; Jones; Pamlico; Southern Craven; West Carteret; East Carteret; Inland Onslow; Coastal Onslow; Northern Outer Banks; Ocracoke Island; Hatteras Island. Coastal Flood Advisory now in effect until Tue 6:00 AM ET — West Carteret; East Carteret; Coastal Onslow. High Surf Advisory now in effect until Tue 6:00 AM ET — West Carteret; East Carteret; Coastal Onslow. UPCOMING: Storm Warning begins Mon 10:00 AM ET until Mon 7:00 PM ET — S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM; S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM; S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM. Wind Advisory begins Mon 9:00 AM ET until Mon 7:00 PM ET — East Carteret; Ocracoke Island; Hatteras Island; Mainland Dare; Mainland Hyde; Pamlico; Southern Craven; West Carteret; Coastal Onslow; Northern Outer Banks.",
+  "status": "active",
+  "upcoming": [
+   {
+    "areas": "S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM; S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM; S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM",
+    "ends": "2026-12-14T19:00:00-05:00",
+    "event": "Storm Warning",
+    "kind": "warning",
+    "local": [
+     "S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM",
+     "S of Cape Lookout NC to Surf City NC out to 20 NM"
+    ],
+    "localUgc": [
+     "AMZ156",
+     "AMZ158"
+    ],
+    "onset": "2026-12-14T10:00:00-05:00",
+    "products": [
+     {
+      "areas": "S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM; S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM; S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM",
+      "certainty": "Observed",
+      "description": "* WHAT...South winds 25 to 35 kt with gusts up to 50 kt and seas\n11 to 16 ft expected.\n\n* WHERE...The coastal waters from Oregon Inlet to Surf City.\n\n* WHEN...From 10 AM this morning to 7 PM EST this evening.\n\n* IMPACTS...Storm force winds and hazardous seas will capsize or\ndamage vessels and reduce visibility.",
+      "headline": "Storm Warning issued December 14 at 12:36AM EST until December 14 at 7:00PM EST by NWS Newport/Morehead City NC",
+      "id": "urn:oid:2.49.0.1.840.0.4209be816459196caffd6f044d2814fb798af8f5.002.1",
+      "instruction": "Mariners should remain in port, alter course, and/or secure the\nvessel for severe conditions.",
+      "messageType": "Update",
+      "sender": "NWS Newport/Morehead City NC",
+      "sent": "2026-12-14T00:36:00-05:00",
+      "severity": "Severe",
+      "ugc": [
+       "AMZ152",
+       "AMZ154",
+       "AMZ156",
+       "AMZ158"
+      ],
+      "urgency": "Immediate"
+     }
+    ],
+    "severity": "Severe",
+    "status": "upcoming",
+    "text": "Storm Warning begins Mon 10:00 AM ET until Mon 7:00 PM ET — S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM; S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM; S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM.",
+    "ugc": [
+     "AMZ152",
+     "AMZ154",
+     "AMZ156",
+     "AMZ158"
+    ]
+   },
+   {
+    "areas": "East Carteret; Ocracoke Island; Hatteras Island; Mainland Dare; Mainland Hyde; Pamlico; Southern Craven; West Carteret; Coastal Onslow; Northern Outer Banks",
+    "ends": "2026-12-14T19:00:00-05:00",
+    "event": "Wind Advisory",
+    "kind": "advisory",
+    "local": [
+     "East Carteret",
+     "West Carteret"
+    ],
+    "localUgc": [
+     "NCZ196",
+     "NCZ195"
+    ],
+    "onset": "2026-12-14T09:00:00-05:00",
+    "products": [
+     {
+      "areas": "East Carteret; Ocracoke Island; Hatteras Island",
+      "certainty": "Likely",
+      "description": "* WHAT...South winds 25 to 35 mph with gusts up to 55 mph expected.\n\n* WHERE...East Carteret County, and Hatteras Island and Ocracoke\nIsland.\n\n* WHEN...From 9 AM this morning to 7 PM EST this evening.\n\n* IMPACTS...Gusty winds will blow around unsecured objects. Tree\nlimbs could be blown down and a few power outages may result.",
+      "headline": "Wind Advisory issued December 14 at 12:27AM EST until December 14 at 7:00PM EST by NWS Newport/Morehead City NC",
+      "id": "urn:oid:2.49.0.1.840.0.ac58b255e2b96eb2a41f19275b46294a03e8c884.002.1",
+      "instruction": "Winds this strong can make driving difficult, especially for high\nprofile vehicles. Use extra caution.",
+      "messageType": "Update",
+      "sender": "NWS Newport/Morehead City NC",
+      "sent": "2026-12-14T00:27:00-05:00",
+      "severity": "Moderate",
+      "ugc": [
+       "NCZ196",
+       "NCZ204",
+       "NCZ205"
+      ],
+      "urgency": "Expected"
+     },
+     {
+      "areas": "Mainland Dare; Mainland Hyde; Pamlico; Southern Craven; West Carteret; Coastal Onslow; Northern Outer Banks",
+      "certainty": "Likely",
+      "description": "* WHAT...South winds 20 to 30 mph with gusts up to 50 mph expected.\n\n* WHERE...Coastal Onslow, Mainland Dare, Mainland Hyde, Pamlico,\nSouthern Craven, and West Carteret Counties, and Northern Outer\nBanks.\n\n* WHEN...From 9 AM this morning to 7 PM EST this evening.\n\n* IMPACTS...Gusty winds will blow around unsecured objects. Tree\nlimbs could be blown down and a few power outages may result.",
+      "headline": "Wind Advisory issued December 14 at 12:27AM EST until December 14 at 7:00PM EST by NWS Newport/Morehead City NC",
+      "id": "urn:oid:2.49.0.1.840.0.ac58b255e2b96eb2a41f19275b46294a03e8c884.001.1",
+      "instruction": "Winds this strong can make driving difficult, especially for high\nprofile vehicles. Use extra caution.",
+      "messageType": "Update",
+      "sender": "NWS Newport/Morehead City NC",
+      "sent": "2026-12-14T00:27:00-05:00",
+      "severity": "Moderate",
+      "ugc": [
+       "NCZ047",
+       "NCZ081",
+       "NCZ094",
+       "NCZ194",
+       "NCZ195",
+       "NCZ199",
+       "NCZ203"
+      ],
+      "urgency": "Expected"
+     }
+    ],
+    "severity": "Moderate",
+    "status": "upcoming",
+    "text": "Wind Advisory begins Mon 9:00 AM ET until Mon 7:00 PM ET — East Carteret; Ocracoke Island; Hatteras Island; Mainland Dare; Mainland Hyde; Pamlico; Southern Craven; West Carteret; Coastal Onslow; Northern Outer Banks.",
+    "ugc": [
+     "NCZ196",
+     "NCZ204",
+     "NCZ205",
+     "NCZ047",
+     "NCZ081",
+     "NCZ094",
+     "NCZ194",
+     "NCZ195",
+     "NCZ199",
+     "NCZ203"
+    ]
+   }
+  ]
+ },
+ "issueDate": "2026-12-14",
+ "issuedAt": "2026-12-14T13:46:08.179353+00:00",
+ "issuedEt": "Mon Dec 14, 8:46 AM ET",
+ "items": [
+  [
+   "Advisories",
+   "CURRENT: Flood Watch now in effect until Mon 7:00 PM ET — Mainland Dare; Beaufort; Mainland Hyde; Jones; Pamlico; Southern Craven; West Carteret; East Carteret; Inland Onslow; Coastal Onslow; Northern Outer Banks; Ocracoke Island; Hatteras Island. Coastal Flood Advisory now in effect until Tue 6:00 AM ET — West Carteret; East Carteret; Coastal Onslow. High Surf Advisory now in effect until Tue 6:00 AM ET — West Carteret; East Carteret; Coastal Onslow. UPCOMING: Storm Warning begins Mon 10:00 AM ET until Mon 7:00 PM ET — S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM; S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM; S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM. Wind Advisory begins Mon 9:00 AM ET until Mon 7:00 PM ET — East Carteret; Ocracoke Island; Hatteras Island; Mainland Dare; Mainland Hyde; Pamlico; Southern Craven; West Carteret; Coastal Onslow; Northern Outer Banks."
+  ],
+  [
+   "Wind",
+   "26 kt from the SSE, gusting 32, at Cape Lookout; up from 15 kt 10 h earlier."
+  ],
+  [
+   "Seas",
+   "12.8 ft every 8 s from the SE at Onslow Bay Outer (CDIP 217); building from 5.9 ft 10 h earlier. Offshore buoy observation, not a beach surf height."
+  ],
+  [
+   "Swell",
+   "2.0 ft at 10.5 s from the SE (split from the buoy spectrum). Offshore buoy observation, not a beach surf height."
+  ],
+  [
+   "Pressure",
+   "30.01 inHg, falling."
+  ],
+  [
+   "Marine forecast",
+   "Today: SE winds 25 to 35 kt, becoming S 25 to 30 kt late. (NWS AMZ158)"
+  ],
+  [
+   "Outlook",
+   "Tonight: S winds 20 to 25 kt with gusts up to 35 kt, becoming SW 15 to 20 kt with gusts up to 25 kt after midnight. Seas 10 to 14 ft, except 8 to 11 ft near shore. Tue: SW winds 15 to 20 kt. Gusts up to 25 kt in the morning. (NWS AMZ158, issued Mon 3:43 AM ET)."
+  ],
+  [
+   "Rain",
+   "100% chance through tonight; showers and thunderstorms, high 70°F."
+  ],
+  [
+   "Tides",
+   "low 4:26 AM ET (0.3 ft), high 11:05 AM ET (3.1 ft), low 5:20 PM ET (0.4 ft), high 11:27 PM ET (2.5 ft) at Beaufort, Duke Marine Lab, MLLW."
+  ],
+  [
+   "Water temp",
+   "59°F inshore (Beaufort, Duke Marine Lab), 68°F offshore (buoy 41159)."
+  ]
+ ],
+ "marineUpdated": "2026-12-14T03:43:00-05:00",
+ "marineZone": "AMZ158",
+ "missing": [],
+ "ok": true,
+ "outlookPeriods": {
+  "periods": [
+   {
+    "name": "Tonight",
+    "text": "S winds 20 to 25 kt with gusts up to 35 kt, becoming SW 15 to 20 kt with gusts up to 25 kt after midnight. Seas 10 to 14 ft, except 8 to 11 ft near shore."
+   },
+   {
+    "name": "Tue",
+    "text": "SW winds 15 to 20 kt. Gusts up to 25 kt in the morning."
+   }
+  ],
+  "source": "NWS AMZ158, issued Mon 3:43 AM ET"
+ },
+ "reason": "on-request",
+ "region": {
+  "anchor": {
+   "label": "Beaufort Inlet",
+   "lat": 34.695,
+   "lon": -76.668
+  },
+  "area": "Crystal Coast, North Carolina",
+  "id": "crystal-coast",
+  "map": {
+   "center": [
+    34.7,
+    -76.7
+   ],
+   "zoom": 8
+  },
+  "name": "Morehead City · Beaufort"
+ },
+ "regionId": "crystal-coast",
+ "sources": "NOAA NDBC, NOAA CO-OPS, NWS (api.weather.gov)",
+ "take": [
+  "Storm Warning begins Mon 10:00 AM ET until Mon 7:00 PM ET — S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM; S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM; S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM.",
+  "Wind has built 11 kt over the past 10 h.",
+  "The NWS marine forecast has wind or seas building later today.",
+  "Offshore water is 9°F warmer than inshore."
+ ],
+ "validation": {
+  "checkedAt": "2026-12-14T13:46:08.179353+00:00",
+  "checks": [
+   "region",
+   "location",
+   "issue date",
+   "timestamp",
+   "marine zone",
+   "forecast age",
+   "core readings"
+  ],
+  "missingCore": [],
+  "status": "ok"
+ },
+ "waterType": "saltwater",
+ "words": 460
+}
