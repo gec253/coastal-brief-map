@@ -1,62 +1,62 @@
 {
  "astro": {
-  "date": "2026-12-14",
+  "date": "2026-12-15",
   "label": "Cape Hatteras",
   "lat": 35.2515,
   "lon": -75.5288,
   "moon": {
    "calculatedFor": "local noon ET",
-   "fraction": 0.2556,
-   "illuminationPct": 26,
+   "fraction": 0.3441,
+   "illuminationPct": 34,
    "name": "Waxing Crescent",
    "waxing": true
   },
   "regionId": "hatteras",
   "source": "Computed locally from the NOAA Solar Calculator equations and Meeus (Astronomical Algorithms, ch. 48). Not a live USNO fetch.",
   "status": "ok",
-  "sunrise": "2026-12-14T07:02:45.175368-05:00",
-  "sunriseEt": "7:02 AM",
-  "sunset": "2026-12-14T16:50:54.741763-05:00",
-  "sunsetEt": "4:50 PM",
+  "sunrise": "2026-12-15T07:03:25.049967-05:00",
+  "sunriseEt": "7:03 AM",
+  "sunset": "2026-12-15T16:51:13.123944-05:00",
+  "sunsetEt": "4:51 PM",
   "tz": "America/New_York"
  },
- "forecastUpdated": "2026-12-14T08:56:30+00:00",
+ "forecastUpdated": "2026-12-15T08:29:05+00:00",
  "freshness": [
   {
    "label": "Wind (coastal backup)",
    "stale": false,
    "station": "8654467",
-   "time": "8:36 AM ET"
+   "time": "5:06 AM ET"
   },
   {
    "label": "Seas",
    "stale": false,
    "station": "41120",
-   "time": "8:26 AM ET"
+   "time": "4:56 AM ET"
   },
   {
    "label": "Swell",
    "stale": false,
    "station": "41120",
-   "time": "8:26 AM ET"
+   "time": "4:56 AM ET"
   },
   {
    "label": "Barometer",
    "stale": false,
    "station": "8654467",
-   "time": "8:36 AM ET"
+   "time": "5:06 AM ET"
   },
   {
    "label": "Water level",
    "stale": false,
    "station": "8654467",
-   "time": "8:36 AM ET"
+   "time": "5:06 AM ET"
   },
   {
    "label": "Water temp",
    "stale": false,
    "station": "8654467",
-   "time": "8:36 AM ET"
+   "time": "5:06 AM ET"
   }
  ],
  "hazards": {
@@ -72,18 +72,18 @@
     "localUgc": [
      "NCZ205"
     ],
-    "onset": "2026-12-14T07:00:00-05:00",
+    "onset": "2026-12-15T05:08:00-05:00",
     "products": [
      {
       "areas": "Ocracoke Island; Hatteras Island",
       "certainty": "Likely",
-      "description": "* WHAT...For the Coastal Flood Warning, up to 3 feet of\ninundation above ground level expected in low-lying areas near\nshorelines and tidal waterways. For the High Surf Advisory,\nlarge breaking waves of 8 to 12 feet expected in the surf zone.\n\n* WHERE...Ocracoke Island and Hatteras Island.\n\n* WHEN...From 7 AM this morning to 1 PM EST Tuesday.\n\n* IMPACTS...Up to 3 feet of inundation above ground level is\npossible in some areas near shorelines and tidal waterways\nresulting in an elevated threat of property damage. Flooding\nwill extend inland from the waterfront threatening some homes\nand businesses. Numerous road closures and flooding of\nvehicles will be possible. Vulnerable portions of NC-12 may be\nclosed. Dangerous swimming and surfing conditions and\nlocalized beach erosion.",
-      "headline": "Coastal Flood Warning issued December 14 at 12:32AM EST until December 15 at 1:00PM EST by NWS Newport/Morehead City NC",
-      "id": "urn:oid:2.49.0.1.840.0.40b3e51d699da0d6827b34d7604c7b9854854979.001.1",
+      "description": "* WHAT...For the High Surf Advisory, large breaking waves of 7 to\n11 feet in the surf zone. For the Coastal Flood Warning, 1 to 3\nfeet of inundation above ground level in low-lying areas near\nshorelines and tidal waterways.\n\n* WHERE...Ocracoke Island and Hatteras Island.\n\n* WHEN...For the High Surf Advisory, until 7 AM EST Wednesday.\nFor the Coastal Flood Warning, until 1 PM EST this afternoon.\n\n* IMPACTS...Up to 1 to 3 feet of inundation above ground level is\npossible in some areas near shorelines and tidal waterways\nresulting in an elevated threat of property damage. Flooding\nwill extend inland from the waterfront threatening some homes\nand businesses. Numerous road closures and flooding of vehicles\nwill be possible. Vulnerable portions of NC-12 may be closed.\nDangerous swimming and surfing conditions and localized beach\nerosion.",
+      "headline": "Coastal Flood Warning issued December 15 at 5:08AM EST until December 15 at 1:00PM EST by NWS Newport/Morehead City NC",
+      "id": "urn:oid:2.49.0.1.840.0.23f412f94c77866dd24750cd31221d006bf7d7d7.002.2",
       "instruction": "Take the necessary actions to protect flood-prone property. If\ntravel is required, do not drive around barricades or through\nwater of unknown depth.\n\nInexperienced swimmers should remain out of the water due to\ndangerous surf conditions.",
-      "messageType": "Update",
+      "messageType": "Alert",
       "sender": "NWS Newport/Morehead City NC",
-      "sent": "2026-12-14T00:32:00-05:00",
+      "sent": "2026-12-15T05:08:00-05:00",
       "severity": "Severe",
       "ugc": [
        "NCZ204",
@@ -101,69 +101,86 @@
     ]
    },
    {
-    "areas": "Mainland Dare; Beaufort; Mainland Hyde; Jones; Pamlico; Southern Craven; West Carteret; East Carteret; Inland Onslow; Coastal Onslow; Northern Outer Banks; Ocracoke Island; Hatteras Island",
-    "ends": "2026-12-14T19:00:00-05:00",
-    "event": "Flood Watch",
-    "kind": "watch",
+    "areas": "Pamlico Sound",
+    "ends": "2026-12-15T07:00:00-05:00",
+    "event": "Dense Fog Advisory",
+    "kind": "advisory",
     "local": [
-     "Hatteras Island"
+     "Pamlico Sound"
     ],
     "localUgc": [
-     "NCZ205"
+     "AMZ135"
     ],
-    "onset": "2026-12-14T07:00:00-05:00",
+    "onset": "2026-12-15T00:13:00-05:00",
     "products": [
      {
-      "areas": "Mainland Dare; Beaufort; Mainland Hyde; Jones; Pamlico; Southern Craven; West Carteret; East Carteret; Inland Onslow; Coastal Onslow; Northern Outer Banks; Ocracoke Island; Hatteras Island",
-      "certainty": "Possible",
-      "description": "* WHAT...Flooding caused by excessive rainfall continues to be\npossible.\n\n* WHERE...A portion of eastern North Carolina, including the\nfollowing areas, Beaufort, Coastal Onslow, East Carteret, Hatteras\nIsland, Inland Onslow, Jones, Mainland Dare, Mainland Hyde,\nNorthern Outer Banks, Ocracoke Island, Pamlico, Southern Craven and\nWest Carteret.\n\n* WHEN...From 7 AM EST this morning through this evening.\n\n* IMPACTS...Excessive runoff may result in flooding of rivers,\ncreeks, streams, and other low-lying and flood-prone locations.\nFlooding may occur in poor drainage and urban areas.\n\n* ADDITIONAL DETAILS...\n- Short duration of intense rainfall rates up to 2 to 3 inches per\nhour expected in the watch area. Storm total rainfall amounts up\nto 2 to 3 inches, with locally higher amounts, will be possible.\n- http://www.weather.gov/safety/flood",
-      "headline": "Flood Watch issued December 14 at 12:33AM EST until December 14 at 7:00PM EST by NWS Newport/Morehead City NC",
-      "id": "urn:oid:2.49.0.1.840.0.14e8866fd5720a21c071aaa171168cd22024b880.001.1",
-      "instruction": "You should monitor later forecasts and be alert for possible Flood\nWarnings. Those living in areas prone to flooding should be prepared\nto take action should flooding develop.",
+      "areas": "Pamlico Sound",
+      "certainty": "Likely",
+      "description": "* WHAT...For the Dense Fog Advisory, dense fog will reduce\nvisibility to 1/4 to 1/2 NM. For the Small Craft Advisory,\nsouthwest to west winds 15 to 25 kt with gusts up to 30 kt and\nrough waters expected.\n\n* WHERE...Pamlico Sound.\n\n* WHEN...For the Dense Fog Advisory, until 7 AM EST this\nmorning. For the Small Craft Advisory, from 7 PM this evening\nto 7 PM EST Wednesday.\n\n* IMPACTS...Conditions will be hazardous to small craft. Low\nvisibility will make navigation difficult.",
+      "headline": "Dense Fog Advisory issued December 15 at 12:13AM EST until December 15 at 7:00AM EST by NWS Newport/Morehead City NC",
+      "id": "urn:oid:2.49.0.1.840.0.2ea6e9635dfabfc9f09bbd9fc9d01c0d24706f7a.004.1",
+      "instruction": "Inexperienced mariners, especially those operating smaller\nvessels, should avoid navigating in hazardous conditions.\n\nIf you must navigate, proceed with caution. Use proper fog\nsignals. Make sure all running lights are on. Remember to use\nyour radar and compass.",
       "messageType": "Update",
       "sender": "NWS Newport/Morehead City NC",
-      "sent": "2026-12-14T00:33:00-05:00",
-      "severity": "Severe",
+      "sent": "2026-12-15T00:13:00-05:00",
+      "severity": "Minor",
       "ugc": [
-       "NCZ047",
-       "NCZ080",
-       "NCZ081",
-       "NCZ092",
-       "NCZ094",
-       "NCZ194",
-       "NCZ195",
-       "NCZ196",
-       "NCZ198",
-       "NCZ199",
-       "NCZ203",
-       "NCZ204",
-       "NCZ205"
+       "AMZ135"
       ],
-      "urgency": "Future"
+      "urgency": "Expected"
      }
     ],
-    "severity": "Severe",
+    "severity": "Minor",
     "status": "current",
-    "text": "Flood Watch now in effect until Mon 7:00 PM ET — Mainland Dare; Beaufort; Mainland Hyde; Jones; Pamlico; Southern Craven; West Carteret; East Carteret; Inland Onslow; Coastal Onslow; Northern Outer Banks; Ocracoke Island; Hatteras Island.",
+    "text": "Dense Fog Advisory now in effect until Tue 7:00 AM ET — Pamlico Sound.",
     "ugc": [
-     "NCZ047",
-     "NCZ080",
-     "NCZ081",
-     "NCZ092",
-     "NCZ094",
-     "NCZ194",
-     "NCZ195",
-     "NCZ196",
-     "NCZ198",
-     "NCZ199",
-     "NCZ203",
-     "NCZ204",
-     "NCZ205"
+     "AMZ135"
+    ]
+   },
+   {
+    "areas": "S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM; S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM",
+    "ends": "2026-12-17T07:00:00-05:00",
+    "event": "Small Craft Advisory",
+    "kind": "advisory",
+    "local": [
+     "S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM",
+     "S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM"
+    ],
+    "localUgc": [
+     "AMZ152",
+     "AMZ154"
+    ],
+    "onset": "2026-12-15T00:13:00-05:00",
+    "products": [
+     {
+      "areas": "S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM; S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM",
+      "certainty": "Likely",
+      "description": "* WHAT...Southwest to west winds beginning Tuesday night at 15 to\n25 kt with gusts up to 35 kt and seas 11 to 16 ft.\n\n* WHERE...The coastal waters from Oregon Inlet to Ocracoke Inlet.\n\n* WHEN...Until 7 AM EST Thursday.\n\n* IMPACTS...Conditions will be hazardous to small craft.",
+      "headline": "Small Craft Advisory issued December 15 at 12:13AM EST until December 17 at 7:00AM EST by NWS Newport/Morehead City NC",
+      "id": "urn:oid:2.49.0.1.840.0.2ea6e9635dfabfc9f09bbd9fc9d01c0d24706f7a.008.1",
+      "instruction": "Inexperienced mariners, especially those operating smaller\nvessels, should avoid navigating in hazardous conditions.",
+      "messageType": "Update",
+      "sender": "NWS Newport/Morehead City NC",
+      "sent": "2026-12-15T00:13:00-05:00",
+      "severity": "Minor",
+      "ugc": [
+       "AMZ152",
+       "AMZ154"
+      ],
+      "urgency": "Expected"
+     }
+    ],
+    "severity": "Minor",
+    "status": "current",
+    "text": "Small Craft Advisory now in effect until Thu 7:00 AM ET — S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM; S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM.",
+    "ugc": [
+     "AMZ152",
+     "AMZ154"
     ]
    },
    {
     "areas": "Ocracoke Island; Hatteras Island",
-    "ends": "2026-12-15T13:00:00-05:00",
+    "ends": "2026-12-16T07:00:00-05:00",
     "event": "High Surf Advisory",
     "kind": "advisory",
     "local": [
@@ -172,18 +189,18 @@
     "localUgc": [
      "NCZ205"
     ],
-    "onset": "2026-12-14T07:00:00-05:00",
+    "onset": "2026-12-15T05:08:00-05:00",
     "products": [
      {
       "areas": "Ocracoke Island; Hatteras Island",
       "certainty": "Likely",
-      "description": "* WHAT...For the Coastal Flood Warning, up to 3 feet of\ninundation above ground level expected in low-lying areas near\nshorelines and tidal waterways. For the High Surf Advisory,\nlarge breaking waves of 8 to 12 feet expected in the surf zone.\n\n* WHERE...Ocracoke Island and Hatteras Island.\n\n* WHEN...From 7 AM this morning to 1 PM EST Tuesday.\n\n* IMPACTS...Up to 3 feet of inundation above ground level is\npossible in some areas near shorelines and tidal waterways\nresulting in an elevated threat of property damage. Flooding\nwill extend inland from the waterfront threatening some homes\nand businesses. Numerous road closures and flooding of\nvehicles will be possible. Vulnerable portions of NC-12 may be\nclosed. Dangerous swimming and surfing conditions and\nlocalized beach erosion.",
-      "headline": "High Surf Advisory issued December 14 at 12:32AM EST until December 15 at 1:00PM EST by NWS Newport/Morehead City NC",
-      "id": "urn:oid:2.49.0.1.840.0.40b3e51d699da0d6827b34d7604c7b9854854979.001.2",
+      "description": "* WHAT...For the High Surf Advisory, large breaking waves of 7 to\n11 feet in the surf zone. For the Coastal Flood Warning, 1 to 3\nfeet of inundation above ground level in low-lying areas near\nshorelines and tidal waterways.\n\n* WHERE...Ocracoke Island and Hatteras Island.\n\n* WHEN...For the High Surf Advisory, until 7 AM EST Wednesday.\nFor the Coastal Flood Warning, until 1 PM EST this afternoon.\n\n* IMPACTS...Up to 1 to 3 feet of inundation above ground level is\npossible in some areas near shorelines and tidal waterways\nresulting in an elevated threat of property damage. Flooding\nwill extend inland from the waterfront threatening some homes\nand businesses. Numerous road closures and flooding of vehicles\nwill be possible. Vulnerable portions of NC-12 may be closed.\nDangerous swimming and surfing conditions and localized beach\nerosion.",
+      "headline": "High Surf Advisory issued December 15 at 5:08AM EST until December 16 at 7:00AM EST by NWS Newport/Morehead City NC",
+      "id": "urn:oid:2.49.0.1.840.0.23f412f94c77866dd24750cd31221d006bf7d7d7.002.1",
       "instruction": "Take the necessary actions to protect flood-prone property. If\ntravel is required, do not drive around barricades or through\nwater of unknown depth.\n\nInexperienced swimmers should remain out of the water due to\ndangerous surf conditions.",
-      "messageType": "Update",
+      "messageType": "Alert",
       "sender": "NWS Newport/Morehead City NC",
-      "sent": "2026-12-14T00:32:00-05:00",
+      "sent": "2026-12-15T05:08:00-05:00",
       "severity": "Minor",
       "ugc": [
        "NCZ204",
@@ -194,187 +211,101 @@
     ],
     "severity": "Minor",
     "status": "current",
-    "text": "High Surf Advisory now in effect until Tue 1:00 PM ET — Ocracoke Island; Hatteras Island.",
+    "text": "High Surf Advisory now in effect until Wed 7:00 AM ET — Ocracoke Island; Hatteras Island.",
     "ugc": [
      "NCZ204",
      "NCZ205"
     ]
    }
   ],
-  "line": "CURRENT: Coastal Flood Warning now in effect until Tue 1:00 PM ET — Ocracoke Island; Hatteras Island. Flood Watch now in effect until Mon 7:00 PM ET — Mainland Dare; Beaufort; Mainland Hyde; Jones; Pamlico; Southern Craven; West Carteret; East Carteret; Inland Onslow; Coastal Onslow; Northern Outer Banks; Ocracoke Island; Hatteras Island. High Surf Advisory now in effect until Tue 1:00 PM ET — Ocracoke Island; Hatteras Island. UPCOMING: Gale Warning begins Mon 10:00 AM ET until Mon 7:00 PM ET — Pamlico Sound. Storm Warning begins Mon 10:00 AM ET until Mon 7:00 PM ET — S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM; S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM; S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM. Wind Advisory begins Mon 9:00 AM ET until Mon 7:00 PM ET — East Carteret; Ocracoke Island; Hatteras Island.",
+  "line": "CURRENT: Coastal Flood Warning now in effect until Tue 1:00 PM ET — Ocracoke Island; Hatteras Island. Dense Fog Advisory now in effect until Tue 7:00 AM ET — Pamlico Sound. Small Craft Advisory now in effect until Thu 7:00 AM ET — S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM; S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM. High Surf Advisory now in effect until Wed 7:00 AM ET — Ocracoke Island; Hatteras Island. UPCOMING: Small Craft Advisory begins Tue 7:00 PM ET until Wed 7:00 PM ET — Pamlico Sound.",
   "status": "active",
   "upcoming": [
    {
     "areas": "Pamlico Sound",
-    "ends": "2026-12-14T19:00:00-05:00",
-    "event": "Gale Warning",
-    "kind": "warning",
+    "ends": "2026-12-16T19:00:00-05:00",
+    "event": "Small Craft Advisory",
+    "kind": "advisory",
     "local": [
      "Pamlico Sound"
     ],
     "localUgc": [
      "AMZ135"
     ],
-    "onset": "2026-12-14T10:00:00-05:00",
+    "onset": "2026-12-15T19:00:00-05:00",
     "products": [
      {
       "areas": "Pamlico Sound",
       "certainty": "Likely",
-      "description": "* WHAT...Southeast winds 20 to 30 kt with gusts up to 40 kt and\nvery rough waters expected.\n\n* WHERE...Pamlico Sound.\n\n* WHEN...From 10 AM this morning to 7 PM EST this evening.\n\n* IMPACTS...Strong winds will cause hazardous seas which could\ncapsize or damage vessels and reduce visibility.",
-      "headline": "Gale Warning issued December 14 at 12:36AM EST until December 14 at 7:00PM EST by NWS Newport/Morehead City NC",
-      "id": "urn:oid:2.49.0.1.840.0.4209be816459196caffd6f044d2814fb798af8f5.005.1",
-      "instruction": "Mariners should alter plans to avoid these hazardous conditions.\nRemain in port, seek safe harbor, alter course, and/or secure the\nvessel for hazardous conditions.",
-      "messageType": "Update",
+      "description": "* WHAT...For the Dense Fog Advisory, dense fog will reduce\nvisibility to 1/4 to 1/2 NM. For the Small Craft Advisory,\nsouthwest to west winds 15 to 25 kt with gusts up to 30 kt and\nrough waters expected.\n\n* WHERE...Pamlico Sound.\n\n* WHEN...For the Dense Fog Advisory, until 7 AM EST this\nmorning. For the Small Craft Advisory, from 7 PM this evening\nto 7 PM EST Wednesday.\n\n* IMPACTS...Conditions will be hazardous to small craft. Low\nvisibility will make navigation difficult.",
+      "headline": "Small Craft Advisory issued December 15 at 12:13AM EST until December 16 at 7:00PM EST by NWS Newport/Morehead City NC",
+      "id": "urn:oid:2.49.0.1.840.0.2ea6e9635dfabfc9f09bbd9fc9d01c0d24706f7a.004.2",
+      "instruction": "Inexperienced mariners, especially those operating smaller\nvessels, should avoid navigating in hazardous conditions.\n\nIf you must navigate, proceed with caution. Use proper fog\nsignals. Make sure all running lights are on. Remember to use\nyour radar and compass.",
+      "messageType": "Alert",
       "sender": "NWS Newport/Morehead City NC",
-      "sent": "2026-12-14T00:36:00-05:00",
-      "severity": "Moderate",
+      "sent": "2026-12-15T00:13:00-05:00",
+      "severity": "Minor",
       "ugc": [
        "AMZ135"
       ],
       "urgency": "Expected"
      }
     ],
-    "severity": "Moderate",
+    "severity": "Minor",
     "status": "upcoming",
-    "text": "Gale Warning begins Mon 10:00 AM ET until Mon 7:00 PM ET — Pamlico Sound.",
+    "text": "Small Craft Advisory begins Tue 7:00 PM ET until Wed 7:00 PM ET — Pamlico Sound.",
     "ugc": [
      "AMZ135"
-    ]
-   },
-   {
-    "areas": "S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM; S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM; S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM",
-    "ends": "2026-12-14T19:00:00-05:00",
-    "event": "Storm Warning",
-    "kind": "warning",
-    "local": [
-     "S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM",
-     "S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM"
-    ],
-    "localUgc": [
-     "AMZ152",
-     "AMZ154"
-    ],
-    "onset": "2026-12-14T10:00:00-05:00",
-    "products": [
-     {
-      "areas": "S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM; S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM; S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM",
-      "certainty": "Observed",
-      "description": "* WHAT...South winds 25 to 35 kt with gusts up to 50 kt and seas\n11 to 16 ft expected.\n\n* WHERE...The coastal waters from Oregon Inlet to Surf City.\n\n* WHEN...From 10 AM this morning to 7 PM EST this evening.\n\n* IMPACTS...Storm force winds and hazardous seas will capsize or\ndamage vessels and reduce visibility.",
-      "headline": "Storm Warning issued December 14 at 12:36AM EST until December 14 at 7:00PM EST by NWS Newport/Morehead City NC",
-      "id": "urn:oid:2.49.0.1.840.0.4209be816459196caffd6f044d2814fb798af8f5.002.1",
-      "instruction": "Mariners should remain in port, alter course, and/or secure the\nvessel for severe conditions.",
-      "messageType": "Update",
-      "sender": "NWS Newport/Morehead City NC",
-      "sent": "2026-12-14T00:36:00-05:00",
-      "severity": "Severe",
-      "ugc": [
-       "AMZ152",
-       "AMZ154",
-       "AMZ156",
-       "AMZ158"
-      ],
-      "urgency": "Immediate"
-     }
-    ],
-    "severity": "Severe",
-    "status": "upcoming",
-    "text": "Storm Warning begins Mon 10:00 AM ET until Mon 7:00 PM ET — S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM; S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM; S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM.",
-    "ugc": [
-     "AMZ152",
-     "AMZ154",
-     "AMZ156",
-     "AMZ158"
-    ]
-   },
-   {
-    "areas": "East Carteret; Ocracoke Island; Hatteras Island",
-    "ends": "2026-12-14T19:00:00-05:00",
-    "event": "Wind Advisory",
-    "kind": "advisory",
-    "local": [
-     "Hatteras Island"
-    ],
-    "localUgc": [
-     "NCZ205"
-    ],
-    "onset": "2026-12-14T09:00:00-05:00",
-    "products": [
-     {
-      "areas": "East Carteret; Ocracoke Island; Hatteras Island",
-      "certainty": "Likely",
-      "description": "* WHAT...South winds 25 to 35 mph with gusts up to 55 mph expected.\n\n* WHERE...East Carteret County, and Hatteras Island and Ocracoke\nIsland.\n\n* WHEN...From 9 AM this morning to 7 PM EST this evening.\n\n* IMPACTS...Gusty winds will blow around unsecured objects. Tree\nlimbs could be blown down and a few power outages may result.",
-      "headline": "Wind Advisory issued December 14 at 12:27AM EST until December 14 at 7:00PM EST by NWS Newport/Morehead City NC",
-      "id": "urn:oid:2.49.0.1.840.0.ac58b255e2b96eb2a41f19275b46294a03e8c884.002.1",
-      "instruction": "Winds this strong can make driving difficult, especially for high\nprofile vehicles. Use extra caution.",
-      "messageType": "Update",
-      "sender": "NWS Newport/Morehead City NC",
-      "sent": "2026-12-14T00:27:00-05:00",
-      "severity": "Moderate",
-      "ugc": [
-       "NCZ196",
-       "NCZ204",
-       "NCZ205"
-      ],
-      "urgency": "Expected"
-     }
-    ],
-    "severity": "Moderate",
-    "status": "upcoming",
-    "text": "Wind Advisory begins Mon 9:00 AM ET until Mon 7:00 PM ET — East Carteret; Ocracoke Island; Hatteras Island.",
-    "ugc": [
-     "NCZ196",
-     "NCZ204",
-     "NCZ205"
     ]
    }
   ]
  },
- "issueDate": "2026-12-14",
- "issuedAt": "2026-12-14T13:46:09.361334+00:00",
- "issuedEt": "Mon Dec 14, 8:46 AM ET",
+ "issueDate": "2026-12-15",
+ "issuedAt": "2026-12-15T10:15:01.271633+00:00",
+ "issuedEt": "Tue Dec 15, 5:15 AM ET",
  "items": [
   [
    "Advisories",
-   "CURRENT: Coastal Flood Warning now in effect until Tue 1:00 PM ET — Ocracoke Island; Hatteras Island. Flood Watch now in effect until Mon 7:00 PM ET — Mainland Dare; Beaufort; Mainland Hyde; Jones; Pamlico; Southern Craven; West Carteret; East Carteret; Inland Onslow; Coastal Onslow; Northern Outer Banks; Ocracoke Island; Hatteras Island. High Surf Advisory now in effect until Tue 1:00 PM ET — Ocracoke Island; Hatteras Island. UPCOMING: Gale Warning begins Mon 10:00 AM ET until Mon 7:00 PM ET — Pamlico Sound. Storm Warning begins Mon 10:00 AM ET until Mon 7:00 PM ET — S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM; S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM; S of Ocracoke Inlet NC to Cape Lookout NC out to 20 NM; S of Cape Lookout NC to Surf City NC out to 20 NM. Wind Advisory begins Mon 9:00 AM ET until Mon 7:00 PM ET — East Carteret; Ocracoke Island; Hatteras Island."
+   "CURRENT: Coastal Flood Warning now in effect until Tue 1:00 PM ET — Ocracoke Island; Hatteras Island. Dense Fog Advisory now in effect until Tue 7:00 AM ET — Pamlico Sound. Small Craft Advisory now in effect until Thu 7:00 AM ET — S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM; S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM. High Surf Advisory now in effect until Wed 7:00 AM ET — Ocracoke Island; Hatteras Island. UPCOMING: Small Craft Advisory begins Tue 7:00 PM ET until Wed 7:00 PM ET — Pamlico Sound."
   ],
   [
    "Wind",
-   "Coastal backup, USCG Station Hatteras (shore station at Hatteras Inlet), observed 8:36 AM ET: 18 kt from the SSE, gusting 23. Offshore buoy 41025 not reporting, not used. Shore wind usually reads lighter than offshore."
+   "Coastal backup, USCG Station Hatteras (shore station at Hatteras Inlet), observed 5:06 AM ET: 7 kt from the WSW, gusting 10. Offshore buoy 41025 not reporting, not used. Shore wind usually reads lighter than offshore."
   ],
   [
    "Seas",
-   "11.2 ft every 8 s from the SE at Cape Hatteras East (CDIP 250); building from 3.9 ft 10 h earlier. Offshore buoy observation, not a beach surf height."
+   "12.5 ft every 12 s from the SE at Cape Hatteras East (CDIP 250); easing from 18.4 ft 10 h earlier. Offshore buoy observation, not a beach surf height."
   ],
   [
    "Swell",
-   "1.0 ft at 11.1 s from the E (split from the buoy spectrum). Offshore buoy observation, not a beach surf height."
+   "9.2 ft at 11.8 s from the SE (split from the buoy spectrum). Offshore buoy observation, not a beach surf height."
   ],
   [
    "Pressure",
-   "30.10 inHg, falling."
+   "29.75 inHg, steady."
   ],
   [
    "Marine forecast",
-   "Today: SE winds 20 to 25 kt with gusts up to 35 kt, becoming S 30 to 35 kt with gusts up to 50 kt. (NWS AMZ154)"
+   "Today: SW winds 10 to 15 kt, increasing to 15 to 20 kt with gusts up to 25 kt this afternoon. (NWS AMZ154)"
   ],
   [
    "Outlook",
-   "Tonight: S winds 25 to 30 kt with gusts up to 45 kt, becoming SW 20 to 25 kt with gusts up to 30 kt after midnight. Seas 13 to 18 ft, subsiding to 12 to 16 ft after midnight. Tue: SW winds 15 to 20 kt. Gusts up to 25 kt in the morning. (NWS AMZ154, issued Mon 3:43 AM ET)."
+   "Tonight: SW winds 20 to 25 kt, becoming W after midnight. Gusts up to 30 kt. Wed: W winds 20 to 25 kt with gusts up to 30 kt. Seas 8 to 11 ft. (NWS AMZ154, issued Tue 3:26 AM ET)."
   ],
   [
    "Rain",
-   "100% chance through tonight; rain showers, high 65°F."
+   "67% chance through tonight; rain showers likely, high 65°F."
   ],
   [
    "Tides",
-   "high 12:27 AM ET (0.3 ft), low 6:24 AM ET (0.1 ft), high 12:24 PM ET (0.4 ft), low 6:55 PM ET (0.1 ft) at USCG Station Hatteras, MLLW."
+   "high 1:12 AM ET (0.3 ft), low 7:14 AM ET (0.1 ft), high 1:09 PM ET (0.3 ft), low 7:27 PM ET (0.0 ft) at USCG Station Hatteras, MLLW."
   ],
   [
    "Water temp",
-   "56°F inshore (USCG Station Hatteras), 63°F offshore (buoy 41120)."
+   "61°F inshore (USCG Station Hatteras), 66°F offshore (buoy 41120)."
   ]
  ],
- "marineUpdated": "2026-12-14T03:43:00-05:00",
+ "marineUpdated": "2026-12-15T03:26:00-05:00",
  "marineZone": "AMZ154",
  "missing": [
   "offshore wind, offshore buoy 41025 (not reporting, not used; coastal backup shown)"
@@ -384,16 +315,16 @@
   "periods": [
    {
     "name": "Tonight",
-    "text": "S winds 25 to 30 kt with gusts up to 45 kt, becoming SW 20 to 25 kt with gusts up to 30 kt after midnight. Seas 13 to 18 ft, subsiding to 12 to 16 ft after midnight."
+    "text": "SW winds 20 to 25 kt, becoming W after midnight. Gusts up to 30 kt."
    },
    {
-    "name": "Tue",
-    "text": "SW winds 15 to 20 kt. Gusts up to 25 kt in the morning."
+    "name": "Wed",
+    "text": "W winds 20 to 25 kt with gusts up to 30 kt. Seas 8 to 11 ft."
    }
   ],
-  "source": "NWS AMZ154, issued Mon 3:43 AM ET"
+  "source": "NWS AMZ154, issued Tue 3:26 AM ET"
  },
- "reason": "on-request",
+ "reason": "scheduled",
  "region": {
   "anchor": {
    "label": "Cape Hatteras",
@@ -416,10 +347,10 @@
  "take": [
   "Coastal Flood Warning now in effect until Tue 1:00 PM ET — Ocracoke Island; Hatteras Island.",
   "The NWS marine forecast has wind or seas building later today.",
-  "Offshore water is 8°F warmer than inshore."
+  "Offshore water is 4°F warmer than inshore."
  ],
  "validation": {
-  "checkedAt": "2026-12-14T13:46:09.361334+00:00",
+  "checkedAt": "2026-12-15T10:15:01.271633+00:00",
   "checks": [
    "region",
    "location",
@@ -435,7 +366,7 @@
  "waterType": "saltwater",
  "windSource": {
   "name": "USCG Station Hatteras",
-  "observed": "2026-12-14T13:36:00Z",
+  "observed": "2026-12-15T10:06:00Z",
   "primary": {
    "lastReport": null,
    "state": "not reporting",
@@ -445,5 +376,5 @@
   "station": "8654467",
   "type": "coastal"
  },
- "words": 425
+ "words": 335
 }
