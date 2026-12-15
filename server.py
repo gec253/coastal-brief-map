@@ -352,6 +352,19 @@ _STATIC_EXT = {".html", ".css", ".js", ".svg", ".png", ".jpg", ".jpeg", ".webp",
 _STATIC_DENY_PREFIX = ("/.", "/admin", "/preview/", "/branding/og-masthead.html", "/branding/render-og-masthead.", "/wind-lab.", "/wind.", "/wind-viewer.", "/wind-coast", "/radar.", "/radar-", "/showcase.", "/lake.", "/tiles-lab.", "/docs/", "/tests/", "/scripts/", "/stations/", "/__pycache__/", "/requirements")
 
 
+# Exact public-path denials under /data/ (compared after normalization, percent-decoding and lower-casing).
+# /data/ads.json is the server-rewritten ad-pause runtime copy (Ed t942u). The site reads /api/ads, never this path.
+# Every other data/*.json file keeps its current behavior (allowed by extension).
+_STATIC_DENY_EXACT = ("/data/ads.json",)
+
+
+def _collapsed_target_path(target: str) -> str:
+    """Request target path with query and fragment dropped and any run of leading slashes collapsed
+    ("//data/x" -> "/data/x"). Python 3.12+ http.server already does this; the deny check must not depend on it."""
+    raw = (target or "/").split("?", 1)[0].split("#", 1)[0]
+    return "/" + raw.lstrip("/")
+
+
 def _static_allowed(path: str) -> bool:
     p = posixpath.normpath(unquote(path or "/"))
     if path.endswith("/") and not p.endswith("/"):
@@ -359,6 +372,8 @@ def _static_allowed(path: str) -> bool:
     if p in ("/", "/index.html"):
         return True
     if any(p.startswith(d) for d in _STATIC_DENY_PREFIX) or "/." in p:
+        return False
+    if p.lower() in _STATIC_DENY_EXACT:
         return False
     return posixpath.splitext(p)[1].lower() in _STATIC_EXT
 
@@ -4189,7 +4204,7 @@ class Handler(SimpleHTTPRequestHandler):
         parsed = urlparse(self.path)
         if self._send_brand_icon(parsed):
             return
-        if not (parsed.path.startswith("/api/") or parsed.path in ("/catch-wall", "/catch-wall/")) and not _static_allowed(parsed.path):
+        if not (parsed.path.startswith("/api/") or parsed.path in ("/catch-wall", "/catch-wall/")) and not (_static_allowed(parsed.path) and _static_allowed(_collapsed_target_path(self.path))):
             self.send_error(404, "not found")
             return
         if (parsed.path.startswith("/branding/favicon")
@@ -4840,7 +4855,7 @@ class Handler(SimpleHTTPRequestHandler):
             return self._radar_tile(parsed)
         if parsed.path.startswith("/proxy/"):
             return self._proxy(parsed)
-        if not _static_allowed(parsed.path):
+        if not (_static_allowed(parsed.path) and _static_allowed(_collapsed_target_path(self.path))):
             self.send_error(404, "not found")
             return
         if parsed.path.startswith("/fonts/") and parsed.path.endswith(".woff2"):
