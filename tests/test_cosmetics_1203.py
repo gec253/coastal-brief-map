@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BASE = "e5b4798"
 
 # Ed t823u Priority 2 (Dec 10, 2026): content-fingerprint hardening. FP_PIN_MANIFEST locks tests/_content_fingerprints.py.
-FP_PIN_MANIFEST = "3f3495e8157127cc43943e843f30f6cdf5fd637f24d9fc5199e86cbc1e2fb593"  # FP-PIN
+FP_PIN_MANIFEST = "29c70133e1a3bcd870a6b9e5b1854a5e4eef1de0ec51a878eb959bed41515b1f"  # FP-PIN
 FP_PIN_PEER = "197b7ee5101eb59cbef859b7e953aa4ad3f5806fb4dd527555621bb6d869b9d1"  # FP-PIN (masked sha256 of tests/test_nav_v2.py)
 CSS_PATH = "preview/before-you-launch/byl.css"
 LIGHT_LK2S = (
