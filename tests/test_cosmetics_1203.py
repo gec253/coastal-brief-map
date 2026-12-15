@@ -22,8 +22,8 @@ ROOT = Path(__file__).resolve().parents[1]
 BASE = "e5b4798"
 
 # Ed t823u Priority 2 (Dec 10, 2026): content-fingerprint hardening. FP_PIN_MANIFEST locks tests/_content_fingerprints.py.
-FP_PIN_MANIFEST = "f917804d7abe6e01539ba714bea65e7deee255385361c2a3eadb8aefcd4e8345"  # FP-PIN
-FP_PIN_PEER = "197b7ee5101eb59cbef859b7e953aa4ad3f5806fb4dd527555621bb6d869b9d1"  # FP-PIN (masked sha256 of tests/test_nav_v2.py)
+FP_PIN_MANIFEST = "a8a1607c98350fd171f69c3facc613b0a582bb8bbb984c2622aa4dea59c7c920"  # FP-PIN
+FP_PIN_PEER = "bd5798ae5e75707a2689381b7c8f22a5a834665db0cf50b9f1e3a4f524990fc6"  # FP-PIN (masked sha256 of tests/test_nav_v2.py)
 CSS_PATH = "preview/before-you-launch/byl.css"
 LIGHT_LK2S = (
     ".lk2s{color:var(--carolina);font-weight:600;text-decoration:underline;"
@@ -278,6 +278,8 @@ class Isolation(unittest.TestCase):
             "tests/test_salt_upstream_log.py",
             # Ed t827u Priority 1 (Dec 10, 2026 evening): X-CB-Release tests and the permanent fingerprint authorization ledger.
             "tests/test_release_header_1211.py",
+            # Ed (Dec 15, 2026), proposed authorization reference CB-2026-12-15-P3-PROD-01-TESTS: regression tests for the snapshot 410 retirement and the ads.json restriction (server.py already listed).
+            "tests/test_endpoint_corrections_1215.py",
             "docs/engineering/fingerprint-authorization-ledger.md",
             # Ed t852u/t853u (Dec 12, 2026): Morning Brief prevention candidate dd83c0b, exactly these three new-to-this-base files (brief.py and server.py already listed).
             ".github/scripts/morning_brief.py",

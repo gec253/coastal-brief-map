@@ -21,8 +21,8 @@ KEY = "preview-test-key-24-chars-ok"
 PROD = "b9dec48"
 
 # Ed t823u Priority 2 (Dec 10, 2026): content-fingerprint hardening. FP_PIN_MANIFEST locks tests/_content_fingerprints.py.
-FP_PIN_MANIFEST = "f917804d7abe6e01539ba714bea65e7deee255385361c2a3eadb8aefcd4e8345"  # FP-PIN
-FP_PIN_PEER = "c6f97eb15277dbf00bb94b0430cc0b53da7f18ea53c433128795dde5555c10d5"  # FP-PIN (masked sha256 of tests/test_cosmetics_1203.py)
+FP_PIN_MANIFEST = "a8a1607c98350fd171f69c3facc613b0a582bb8bbb984c2622aa4dea59c7c920"  # FP-PIN
+FP_PIN_PEER = "181f7682fc3292cce24b1143c8c70470af4e08e8cb33797d4678ae60ecc49ca5"  # FP-PIN (masked sha256 of tests/test_cosmetics_1203.py)
 ENV_KEYS = ("PREVIEW_KEY", "NAV_V2", "MORNING_BRIEF_ENABLED", "FRESHWATER_ENABLED",
             "PUBLIC_WHATS_BITING", "PUBLIC_RAMPS", "PUBLIC_RAMP_MAP")
 LIVE = {"PUBLIC_WHATS_BITING": "1", "PUBLIC_RAMPS": "1", "MORNING_BRIEF_ENABLED": "1", "FRESHWATER_ENABLED": "1"}
@@ -411,6 +411,8 @@ class Budget(unittest.TestCase):
             "tests/test_salt_upstream_log.py",
             # Ed t827u Priority 1 (Dec 10, 2026 evening): X-CB-Release tests and the permanent fingerprint authorization ledger.
             "tests/test_release_header_1211.py",
+            # Ed (Dec 15, 2026), proposed authorization reference CB-2026-12-15-P3-PROD-01-TESTS: regression tests for the snapshot 410 retirement and the ads.json restriction (server.py already listed).
+            "tests/test_endpoint_corrections_1215.py",
             "docs/engineering/fingerprint-authorization-ledger.md",
             # Ed t852u/t853u (Dec 12, 2026): Morning Brief prevention candidate dd83c0b, exactly these three new-to-this-base files (brief.py and server.py already listed).
             ".github/scripts/morning_brief.py",
