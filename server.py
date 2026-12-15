@@ -4123,6 +4123,32 @@ def _refine_step(name, fn, data):
         return data
 
 
+# Retired Dec 15 2026 (Ed t942u). /api/snapshot served data/snapshot.json, a one-time capture from Nov 10 2026 that
+# nothing on the site reads, and the same file was also public as /data/snapshot.json. Both now answer 410 Gone.
+# The body carries no readings, no alert list, no counts and no clear/all-clear field.
+_SNAPSHOT_RETIRED_PATHS = ("/api/snapshot", "/data/snapshot.json")
+_SNAPSHOT_GONE = {
+    "ok": False,
+    "retired": True,
+    "error": "gone",
+    "status": 410,
+    "message": ("This endpoint was retired. It held a one-time capture from Nov 10 2026 and is not current conditions. "
+                "Nothing in it may be read as current, and it is not an all-clear. For current conditions use "
+                "/api/conditions (its response carries a generatedAt time). For official alerts use "
+                "https://www.weather.gov/alerts"),
+    "currentConditions": "/api/conditions",
+    "officialAlerts": "https://www.weather.gov/alerts",
+}
+
+
+def _snapshot_retired_path(target: str) -> bool:
+    """True for /api/snapshot and /data/snapshot.json however the request target is spelled: query and fragment
+    dropped, percent-decoding, dot segments, repeated or leading slashes, trailing slash and letter case."""
+    raw = (target or "/").split("?", 1)[0].split("#", 1)[0]
+    p = "/" + posixpath.normpath(unquote(raw)).lstrip("/")
+    return p.lower() in _SNAPSHOT_RETIRED_PATHS
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
@@ -4157,6 +4183,8 @@ class Handler(SimpleHTTPRequestHandler):
         super().end_headers()
 
     def do_HEAD(self):
+        if _snapshot_retired_path(self.path):
+            return self._send_snapshot_gone(head=True)
         _theme_live(self)
         parsed = urlparse(self.path)
         if self._send_brand_icon(parsed):
@@ -4469,8 +4497,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self._feedback_get(parsed)
         if parsed.path == "/api/health":
             return self._send_json({"ok": True})
-        if parsed.path == "/api/snapshot":
-            return self._send_file(ROOT / "data" / "snapshot.json", "application/json")
+        if _snapshot_retired_path(self.path):
+            return self._send_snapshot_gone()
         if parsed.path == "/api/ads":
             force = "refresh=1" in (parsed.query or "")
             return self._send_json(get_ads(force=force), cache_s=60)
@@ -5592,6 +5620,15 @@ class Handler(SimpleHTTPRequestHandler):
             self._cache_header_sent = True
         self.end_headers()
         self.wfile.write(data)
+
+    def _send_snapshot_gone(self, head: bool = False):
+        data = json.dumps(_SNAPSHOT_GONE).encode("utf-8")
+        self.send_response(410)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()   # adds Cache-Control: no-store and X-CB-Release
+        if not head:
+            self.wfile.write(data)
 
     def _send_file(self, path: Path, ctype: str):
         if not path.is_file():
