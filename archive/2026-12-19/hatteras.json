@@ -1,0 +1,272 @@
+{
+ "astro": {
+  "date": "2026-12-19",
+  "label": "Cape Hatteras",
+  "lat": 35.2515,
+  "lon": -75.5288,
+  "moon": {
+   "calculatedFor": "local noon ET",
+   "fraction": 0.7486,
+   "illuminationPct": 75,
+   "name": "Waxing Gibbous",
+   "waxing": true
+  },
+  "regionId": "hatteras",
+  "source": "Computed locally from the NOAA Solar Calculator equations and Meeus (Astronomical Algorithms, ch. 48). Not a live USNO fetch.",
+  "status": "ok",
+  "sunrise": "2026-12-19T07:05:50.555787-05:00",
+  "sunriseEt": "7:05 AM",
+  "sunset": "2026-12-19T16:52:44.728068-05:00",
+  "sunsetEt": "4:52 PM",
+  "tz": "America/New_York"
+ },
+ "forecastUpdated": "2026-12-19T14:00:11+00:00",
+ "freshness": [
+  {
+   "label": "Wind (coastal backup)",
+   "stale": false,
+   "station": "8654467",
+   "time": "9:18 AM ET"
+  },
+  {
+   "label": "Seas",
+   "stale": false,
+   "station": "41120",
+   "time": "8:56 AM ET"
+  },
+  {
+   "label": "Swell",
+   "stale": false,
+   "station": "41120",
+   "time": "8:56 AM ET"
+  },
+  {
+   "label": "Barometer",
+   "stale": false,
+   "station": "8654467",
+   "time": "9:18 AM ET"
+  },
+  {
+   "label": "Water level",
+   "stale": false,
+   "station": "8654467",
+   "time": "9:18 AM ET"
+  },
+  {
+   "label": "Water temp",
+   "stale": false,
+   "station": "8654467",
+   "time": "9:18 AM ET"
+  }
+ ],
+ "hazards": {
+  "current": [],
+  "line": "UPCOMING: Small Craft Advisory begins Sat 12:00 PM ET until Sun 3:00 PM ET — S of Currituck Beach Light NC to Oregon Inlet NC out to 20 NM; S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM; S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM. Small Craft Advisory begins Sat 12:00 PM ET until Sun 7:00 AM ET — Alligator River; Pamlico Sound; Albemarle Sound; Croatan and Roanoke Sounds.",
+  "status": "active",
+  "upcoming": [
+   {
+    "areas": "S of Currituck Beach Light NC to Oregon Inlet NC out to 20 NM; S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM; S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM",
+    "ends": "2026-12-20T15:00:00-05:00",
+    "event": "Small Craft Advisory",
+    "kind": "advisory",
+    "local": [
+     "S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM",
+     "S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM"
+    ],
+    "localUgc": [
+     "AMZ152",
+     "AMZ154"
+    ],
+    "onset": "2026-12-19T12:00:00-05:00",
+    "products": [
+     {
+      "areas": "S of Currituck Beach Light NC to Oregon Inlet NC out to 20 NM; S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM; S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM",
+      "certainty": "Likely",
+      "description": "* WHAT...North winds 15 to 25 kt with gusts up to 30 kt and seas\n5 to 8 ft expected.\n\n* WHERE...The coastal waters from Duck to Ocracoke Inlet.\n\n* WHEN...From noon today to 3 PM EST Sunday.\n\n* IMPACTS...Conditions will be hazardous to small craft.",
+      "headline": "Small Craft Advisory issued December 19 at 1:11AM EST until December 20 at 3:00PM EST by NWS Newport/Morehead City NC",
+      "id": "urn:oid:2.49.0.1.840.0.3c4527586c5105aebd4778cfc9ab7344996fce80.004.1",
+      "instruction": "Inexperienced mariners, especially those operating smaller\nvessels, should avoid navigating in hazardous conditions.",
+      "messageType": "Update",
+      "sender": "NWS Newport/Morehead City NC",
+      "sent": "2026-12-19T01:11:00-05:00",
+      "severity": "Minor",
+      "ugc": [
+       "AMZ150",
+       "AMZ152",
+       "AMZ154"
+      ],
+      "urgency": "Expected"
+     }
+    ],
+    "severity": "Minor",
+    "status": "upcoming",
+    "text": "Small Craft Advisory begins Sat 12:00 PM ET until Sun 3:00 PM ET — S of Currituck Beach Light NC to Oregon Inlet NC out to 20 NM; S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM; S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM.",
+    "ugc": [
+     "AMZ150",
+     "AMZ152",
+     "AMZ154"
+    ]
+   },
+   {
+    "areas": "Alligator River; Pamlico Sound; Albemarle Sound; Croatan and Roanoke Sounds",
+    "ends": "2026-12-20T07:00:00-05:00",
+    "event": "Small Craft Advisory",
+    "kind": "advisory",
+    "local": [
+     "Pamlico Sound"
+    ],
+    "localUgc": [
+     "AMZ135"
+    ],
+    "onset": "2026-12-19T12:00:00-05:00",
+    "products": [
+     {
+      "areas": "Alligator River; Pamlico Sound; Albemarle Sound; Croatan and Roanoke Sounds",
+      "certainty": "Likely",
+      "description": "* WHAT...North winds 15 to 25 kt with gusts up to 30 kt and\nrough waters expected.\n\n* WHERE...Albemarle, Croatan, and Roanoke Sounds and the\nAlligator River, and Pamlico Sound.\n\n* WHEN...From noon today to 7 AM EST Sunday.\n\n* IMPACTS...Conditions will be hazardous to small craft.",
+      "headline": "Small Craft Advisory issued December 19 at 1:11AM EST until December 20 at 7:00AM EST by NWS Newport/Morehead City NC",
+      "id": "urn:oid:2.49.0.1.840.0.3c4527586c5105aebd4778cfc9ab7344996fce80.002.1",
+      "instruction": "Inexperienced mariners, especially those operating smaller\nvessels, should avoid navigating in hazardous conditions.",
+      "messageType": "Update",
+      "sender": "NWS Newport/Morehead City NC",
+      "sent": "2026-12-19T01:11:00-05:00",
+      "severity": "Minor",
+      "ugc": [
+       "AMZ131",
+       "AMZ135",
+       "AMZ230",
+       "AMZ231"
+      ],
+      "urgency": "Expected"
+     }
+    ],
+    "severity": "Minor",
+    "status": "upcoming",
+    "text": "Small Craft Advisory begins Sat 12:00 PM ET until Sun 7:00 AM ET — Alligator River; Pamlico Sound; Albemarle Sound; Croatan and Roanoke Sounds.",
+    "ugc": [
+     "AMZ131",
+     "AMZ135",
+     "AMZ230",
+     "AMZ231"
+    ]
+   }
+  ]
+ },
+ "issueDate": "2026-12-19",
+ "issuedAt": "2026-12-19T14:28:41.082356+00:00",
+ "issuedEt": "Sat Dec 19, 9:28 AM ET",
+ "items": [
+  [
+   "Advisories",
+   "UPCOMING: Small Craft Advisory begins Sat 12:00 PM ET until Sun 3:00 PM ET — S of Currituck Beach Light NC to Oregon Inlet NC out to 20 NM; S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM; S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM. Small Craft Advisory begins Sat 12:00 PM ET until Sun 7:00 AM ET — Alligator River; Pamlico Sound; Albemarle Sound; Croatan and Roanoke Sounds."
+  ],
+  [
+   "Wind",
+   "Coastal backup, USCG Station Hatteras (shore station at Hatteras Inlet), observed 9:18 AM ET: 20 kt from the N, gusting 22. Offshore buoy 41025 not reporting, not used. Shore wind usually reads lighter than offshore."
+  ],
+  [
+   "Seas",
+   "4.6 ft every 10 s from the ESE at Cape Hatteras East (CDIP 250); building from 3.6 ft 10 h earlier. Offshore buoy observation, not a beach surf height."
+  ],
+  [
+   "Swell",
+   "2.6 ft at 10.5 s from the SE (split from the buoy spectrum). Offshore buoy observation, not a beach surf height."
+  ],
+  [
+   "Pressure",
+   "29.99 inHg, steady."
+  ],
+  [
+   "Marine forecast",
+   "Today: N winds 10 to 15 kt, increasing to 20 to 25 kt with gusts up to 30 kt. (NWS AMZ154)"
+  ],
+  [
+   "Outlook",
+   "Tonight: N winds 20 to 25 kt with gusts up to 30 kt. Seas 5 to 8 ft. Sun: NW winds 15 to 20 kt with gusts up to 25 kt, diminishing to 10 to 15 kt in the afternoon. Seas 5 to 7 ft. (NWS AMZ154, issued Sat 3:46 AM ET)."
+  ],
+  [
+   "Rain",
+   "28% chance through tonight; mostly cloudy then chance rain showers, high 52°F."
+  ],
+  [
+   "Tides",
+   "high 4:21 AM ET (0.4 ft), low 11:23 AM ET (0.1 ft), high 4:20 PM ET (0.2 ft), low 10:56 PM ET (0.0 ft) at USCG Station Hatteras, MLLW."
+  ],
+  [
+   "Water temp",
+   "52°F inshore (USCG Station Hatteras), 66°F offshore (buoy 41120)."
+  ]
+ ],
+ "marineUpdated": "2026-12-19T03:46:00-05:00",
+ "marineZone": "AMZ154",
+ "missing": [
+  "offshore wind, offshore buoy 41025 (not reporting, not used; coastal backup shown)"
+ ],
+ "ok": true,
+ "outlookPeriods": {
+  "periods": [
+   {
+    "name": "Tonight",
+    "text": "N winds 20 to 25 kt with gusts up to 30 kt. Seas 5 to 8 ft."
+   },
+   {
+    "name": "Sun",
+    "text": "NW winds 15 to 20 kt with gusts up to 25 kt, diminishing to 10 to 15 kt in the afternoon. Seas 5 to 7 ft."
+   }
+  ],
+  "source": "NWS AMZ154, issued Sat 3:46 AM ET"
+ },
+ "reason": "on-request",
+ "region": {
+  "anchor": {
+   "label": "Cape Hatteras",
+   "lat": 35.2515,
+   "lon": -75.5288
+  },
+  "area": "Cape Hatteras, Outer Banks",
+  "id": "hatteras",
+  "map": {
+   "center": [
+    35.2,
+    -75.6
+   ],
+   "zoom": 8
+  },
+  "name": "Hatteras Island"
+ },
+ "regionId": "hatteras",
+ "sources": "NOAA NDBC, NOAA CO-OPS, NWS (api.weather.gov)",
+ "take": [
+  "Small Craft Advisory begins Sat 12:00 PM ET until Sun 3:00 PM ET — S of Currituck Beach Light NC to Oregon Inlet NC out to 20 NM; S of Oregon Inlet NC to Cape Hatteras NC out to 20 NM; S of Cape Hatteras NC to Ocracoke Inlet NC out to 20 NM.",
+  "The NWS marine forecast has wind or seas building later today.",
+  "Offshore water is 13°F warmer than inshore."
+ ],
+ "validation": {
+  "checkedAt": "2026-12-19T14:28:41.082356+00:00",
+  "checks": [
+   "region",
+   "location",
+   "issue date",
+   "timestamp",
+   "marine zone",
+   "forecast age",
+   "core readings"
+  ],
+  "missingCore": [],
+  "status": "partial"
+ },
+ "waterType": "saltwater",
+ "windSource": {
+  "name": "USCG Station Hatteras",
+  "observed": "2026-12-19T14:18:00Z",
+  "primary": {
+   "lastReport": null,
+   "state": "not reporting",
+   "station": "41025"
+  },
+  "role": "backup",
+  "station": "8654467",
+  "type": "coastal"
+ },
+ "words": 362
+}
